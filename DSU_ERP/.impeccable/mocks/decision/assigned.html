@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>File cover</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..800&display=swap" rel="stylesheet">
+<style>
+:root{--char:#1d1c1a;--char2:#2a2926;--sand:#d8c6a2;--sand-hi:#e4d6b8;--sand-lo:#b9a47e;--ink:#22201d}
+*{box-sizing:border-box;margin:0}html,body{width:1440px;height:900px;overflow:hidden;background:var(--char);font-family:Archivo,Arial,sans-serif;color:var(--ink)}
+header{height:76px;display:flex;align-items:center;justify-content:space-between;padding:0 56px;color:var(--sand)}
+header img{height:40px}header nav{display:flex;gap:28px;font:600 12px/1 Archivo;font-stretch:112%;letter-spacing:.14em}
+.cover{position:absolute;left:56px;right:56px;top:76px;bottom:-40px;background:var(--sand);display:grid;grid-template-columns:88px 1fr}
+.rail{border-right:1.5px solid var(--ink);position:relative}.rail i{position:absolute;left:34px;width:20px;height:20px;border-radius:50%;background:var(--char)}
+.rail i:nth-child(1){top:180px}.rail i:nth-child(2){top:520px}
+.sheet{padding:28px 56px 0 48px;position:relative}
+.band{display:grid;grid-template-columns:1fr auto auto;gap:40px;border-bottom:1.5px solid var(--ink);padding-bottom:14px;font:600 12px Archivo;font-stretch:118%;letter-spacing:.16em}
+.row{display:grid;grid-template-columns:132px 1fr;border-bottom:1px solid var(--ink)}.row b{font:600 11px Archivo;font-stretch:118%;letter-spacing:.18em;padding-top:22px}
+h1{font-weight:760;font-stretch:125%;font-size:168px;line-height:.86;letter-spacing:-.04em;padding:22px 0 18px}
+.sub{font:500 22px Archivo;font-stretch:125%;letter-spacing:.2em;padding:18px 0}
+.act{display:flex;gap:0;margin-top:26px}.act a{display:flex;align-items:center;justify-content:space-between;gap:48px;height:64px;padding:0 26px;background:var(--ink);color:var(--sand-hi);font:600 15px Archivo;font-stretch:118%;letter-spacing:.14em;text-decoration:none}
+.act a+a{background:transparent;color:var(--ink);border:1.5px solid var(--ink);border-left:0}
+.draw{position:absolute;right:40px;bottom:40px;width:820px;mix-blend-mode:multiply;filter:grayscale(1) contrast(1.15)}
+.stamp{position:absolute;right:120px;top:120px;width:230px;height:230px;border-radius:50%;filter:grayscale(1) contrast(1.4);mix-blend-mode:multiply;opacity:.55;transform:rotate(-9deg)}
+</style></head><body>
+<header><img src="../../../public/assets/college/dsu-official-logo.png" alt=""><nav><span>SIGN IN</span><span>NEW STUDENT</span></nav></header>
+<div class="cover"><div class="rail"><i></i><i></i></div><div class="sheet">
+<div class="band"><span>DAYANANDA SAGAR UNIVERSITY · DSU AGENTIC ERP</span><span>FILE NO. DSU/ERP/2026</span><span>SHEET 01</span></div>
+<div class="row"><b>SUBJECT</b><h1>ONE<br>CAMPUS.</h1></div>
+<div class="row"><b>NOTE</b><p class="sub">INFINITE POSSIBILITIES.</p></div>
+<div class="act"><a href="#">SIGN IN <span>→</span></a><a href="#">NEW STUDENT</a></div>
+<img class="stamp" src="../../../public/assets/college/dsu-seal-crest.png" alt="">
+<img class="draw" src="../../../public/assets/college/grand-exploded-reference.png" alt="">
+</div></div></body></html>

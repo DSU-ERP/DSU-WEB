@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "geist",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-11-19T17:46:34.934Z",
+        "reason": "User confirmed landing-only scope (2026-11-19): DESIGN.md governs / only; sign-in and portals keep their existing Geist/Georgia type in globals.css"
+      },
+      {
+        "rule": "design-system-font",
+        "value": "georgia",
+        "files": [
+          "src/app/globals.css"
+        ],
+        "createdAt": "2026-11-19T17:46:35.305Z",
+        "reason": "User confirmed landing-only scope (2026-11-19): DESIGN.md governs / only; sign-in and portals keep their existing Geist/Georgia type in globals.css"
+      }
+    ]
+  }
+}
