@@ -11,7 +11,7 @@ export default function ForgotPasswordPage() {
       <Link href="/login" className="erp-back">
         ← Back to sign in
       </Link>
-      <p className="erp-eyebrow">FORGOT PASSWORD</p>
+      <p className="erp-eyebrow">Forgot password</p>
       <h2>Reset your password.</h2>
       <p className="erp-muted">Enter the email you sign in with. We will email you a link to choose a new password.</p>
       <ForgotPasswordForm />

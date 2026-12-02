@@ -1,0 +1,160 @@
+/* Account pages (sign in, sign up, password reset): DSU × NVIDIA AI Factory.
+   The AI Factory image on the left, the form on white on the right. Green only in the NVIDIA lockup. Overrides the shared erp-/st- form
+   classes only inside .ax. */
+
+.ax {
+  --ax-bg: #ffffff;
+  --ax-bg-2: #f6f6f4;
+  --ax-field: #ffffff;
+  --ax-ink: #141615;
+  --ax-ink-2: #555a56;
+  --ax-ink-3: #8a8f8a;
+  --ax-line: #e7e7e3;
+  --ax-line-strong: #d2d3ce;
+  --ax-green: #76b900;
+  --ax-red: #b3261e;
+  --ax-ease: cubic-bezier(0.22, 1, 0.36, 1);
+
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(420px, 1fr);
+  min-height: 100svh;
+  background: var(--ax-bg);
+  color: var(--ax-ink);
+  --ax-face: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI Variable Text', 'Segoe UI', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+  font-family: var(--ax-face);
+  font-synthesis: none;
+  -webkit-font-smoothing: antialiased;
+}
+html:has(.ax), html:has(.ax) body { background: #fff; }
+.ax ::selection { background: var(--ax-ink); color: #fff; }
+.ax a:focus-visible, .ax button:focus-visible, .ax summary:focus-visible { outline: 2px solid var(--ax-ink); outline-offset: 4px; }
+
+/* ---------- Stage ---------- */
+.ax-stage { position: relative; overflow: hidden; min-height: 100svh; display: flex; flex-direction: column; justify-content: space-between; padding: 32px clamp(24px, 4vw, 56px) 48px; isolation: isolate; background: #050607; color: #f5f5f7; }
+.ax-scene-wrap { position: absolute; inset: 0; z-index: -1; }
+.ax-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 72% 50%; }
+.ax-scene-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgb(20 19 17 / 0.94) 0%, rgb(20 19 17 / 0.8) 38%, rgb(20 19 17 / 0.2) 62%, rgb(20 19 17 / 0) 75%); }
+.ax-stage-top { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
+.ax-logo img { display: block; height: 36px; width: auto; }
+.ax .fx-lockup { display: inline-flex; align-items: baseline; gap: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; color: #f5f5f7; }
+.ax .fx-lockup b { color: var(--ax-green); font-weight: 800; letter-spacing: 0.04em; }
+.ax .fx-lockup-x { color: rgb(245 245 247 / 0.5); font-weight: 400; }
+.ax .fx-lockup-tail { color: rgb(245 245 247 / 0.72); font-weight: 500; }
+
+.ax-display {
+  font-size: clamp(40px, min(4.6vw, 8.4svh), 76px); font-weight: 600;
+  line-height: 1.04; letter-spacing: -0.035em; margin-bottom: 32px;
+}
+.ax-display span { color: rgb(245 245 247 / 0.55); }
+.ax-doors { list-style: none; margin: 0; padding: 0; display: grid; max-width: 560px; }
+.ax-doors li {
+  display: grid; grid-template-columns: 14px 1fr auto; align-items: center; gap: 12px;
+  padding: 12px 0; border-top: 1px solid rgb(245 245 247 / 0.2); font-size: 14px;
+}
+.ax-doors b { font-weight: 600; }
+.ax-doors li > span:last-child { color: rgb(245 245 247 / 0.65); }
+.ax-live { width: 5px; height: 5px; border-radius: 50%; background: rgb(245 245 247 / 0.5); }
+
+/* ---------- Panel ---------- */
+.ax-panel { position: relative; display: flex; flex-direction: column; justify-content: center; background: var(--ax-bg); border-left: 1px solid var(--ax-line); padding: 48px clamp(24px, 4vw, 64px) 24px; }
+.ax-panel-inner { width: min(100%, 400px); margin: auto; }
+
+.ax .erp-back { display: inline-flex; margin-bottom: 40px; font-size: 13px; color: var(--ax-ink-2); transition: color 0.2s ease; }
+.ax .erp-back:hover { color: var(--ax-ink); }
+.ax .erp-eyebrow, .ax .st-eyebrow { font: 500 14px/1.4 var(--ax-face); letter-spacing: 0; color: var(--ax-ink-2); margin-bottom: 10px; }
+.ax .erp-eyebrow::before, .ax .st-eyebrow::before, .ax .st-eyebrow i { display: none; }
+.ax h2, .ax-panel h1 { font-size: clamp(30px, 2.6vw, 40px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 12px; color: var(--ax-ink); }
+.ax .erp-muted, .ax .st-muted { font-size: 15px; line-height: 1.6; color: var(--ax-ink-2); }
+.ax .st-muted a, .ax .erp-muted a { color: var(--ax-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ax-line-strong); }
+
+/* Fields */
+.ax .erp-form, .ax .st-form { display: flex; flex-direction: column; gap: 8px; margin-top: 32px; }
+.ax .erp-form label, .ax .st-form label { font-size: 13px; font-weight: 500; color: var(--ax-ink); }
+.ax .st-form label { display: grid; gap: 8px; margin-bottom: 8px; }
+.ax .erp-form input + label, .ax .ax-password + label { margin-top: 12px; }
+.ax .erp-form input, .ax .st-form input {
+  width: 100%; min-height: 48px; padding: 0 14px; border-radius: 10px;
+  background: var(--ax-field); color: var(--ax-ink); border: 1px solid var(--ax-line-strong);
+  font: 400 15px var(--ax-face);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.ax .erp-form input::placeholder { color: var(--ax-ink-3); }
+.ax .erp-form input:hover, .ax .st-form input:hover { border-color: #a9aba6; }
+.ax .erp-form input:focus-visible, .ax .st-form input:focus-visible {
+  outline: none; border-color: var(--ax-ink); box-shadow: 0 0 0 3px rgb(20 22 21 / 0.08);
+}
+.ax-password { position: relative; }
+.ax-password input { padding-right: 52px; }
+.ax-reveal { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 40px; height: 40px; display: grid; place-items: center; border-radius: 8px; background: transparent; color: var(--ax-ink-2); transition: color 0.2s ease, background-color 0.2s ease; }
+.ax-reveal:hover { color: var(--ax-ink); background: var(--ax-bg-2); }
+.ax .erp-forgot { align-self: flex-end; margin-top: 4px; font-size: 13px; color: var(--ax-ink-2); text-decoration: none; }
+.ax .erp-forgot:hover { color: var(--ax-ink); }
+.ax .erp-form-error, .ax .st-error { min-height: 20px; font-size: 13px; line-height: 1.5; color: var(--ax-red); }
+.ax .st-success { font-size: 14px; color: #2f6b1f; }
+.ax-banner { padding: 12px 14px; border: 1px solid rgb(179 38 30 / 0.25); border-radius: 10px; background: rgb(179 38 30 / 0.05); margin-top: 20px; }
+
+/* Primary action */
+.ax .erp-primary, .ax .st-button {
+  position: relative; overflow: hidden;
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  width: 100%; min-height: 50px; padding: 0 18px 0 20px; border-radius: 10px; border: 0;
+  background: var(--ax-ink); color: #fff; font: 500 15px var(--ax-face);
+  transition: transform 0.16s var(--ax-ease), background-color 0.2s ease;
+}
+.ax .st-button { justify-content: center; }
+.ax .erp-primary svg { transition: transform 0.3s var(--ax-ease); }
+.ax .erp-primary:hover:not(:disabled), .ax .st-button:hover:not(:disabled) { background: #2c302d; transform: none; }
+.ax .erp-primary:hover:not(:disabled) svg { transform: translateX(3px); }
+.ax .erp-primary:active:not(:disabled), .ax .st-button:active:not(:disabled) { transform: scale(0.99); }
+.ax .erp-primary:disabled, .ax .st-button:disabled { cursor: progress; opacity: 1; }
+/* While the request runs, a thin bar moves along the bottom edge. */
+.ax .erp-primary[data-pending]::after {
+  content: ''; position: absolute; left: 0; bottom: 0; height: 2px; width: 40%;
+  background: rgb(255 255 255 / 0.7); animation: ax-scan 1.2s var(--ax-ease) infinite;
+}
+.ax-spinner { width: 16px; height: 16px; border-radius: 50%; border: 2px solid rgb(255 255 255 / 0.3); border-top-color: #fff; animation: ax-spin 0.7s linear infinite; }
+.ax .erp-form .erp-muted { font-size: 13px; margin-top: 16px; color: var(--ax-ink-3); }
+.ax .st-button-secondary { background: #fff; color: var(--ax-ink); border: 1px solid var(--ax-line-strong); }
+.ax .st-button-secondary:hover:not(:disabled) { background: var(--ax-bg-2); }
+
+.ax-switch { display: flex; justify-content: space-between; align-items: center; margin-top: 32px; padding: 16px 18px; border: 1px solid var(--ax-line); border-radius: 12px; font-size: 14px; color: var(--ax-ink-2); transition: border-color 0.2s ease, background-color 0.2s ease; }
+.ax-switch b { color: var(--ax-ink); font-weight: 600; }
+.ax-switch:hover { border-color: var(--ax-line-strong); background: var(--ax-bg-2); }
+
+.ax .st-confirmation-help { margin-top: 24px; border-top: 1px solid var(--ax-line); padding-top: 16px; }
+.ax .st-confirmation-help summary { cursor: pointer; font-size: 14px; color: var(--ax-ink-2); }
+.ax .st-confirmation-help[open] summary { color: var(--ax-ink); }
+
+/* Signed out: a ring and tick drawn once. */
+.ax-signedout { display: flex; align-items: center; gap: 14px; margin-bottom: 32px; padding: 14px 16px; border-radius: 12px; border: 1px solid var(--ax-line); background: var(--ax-bg-2); }
+.ax-signedout svg { fill: none; stroke: var(--ax-ink); stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.ax-signedout-ring { stroke-dasharray: 114; stroke-dashoffset: 114; animation: ax-draw 0.9s var(--ax-ease) 0.25s forwards; transform: rotate(-90deg); transform-origin: center; }
+.ax-signedout-tick { stroke-dasharray: 24; stroke-dashoffset: 24; animation: ax-draw 0.5s var(--ax-ease) 0.9s forwards; }
+.ax-signedout div { display: grid; gap: 2px; }
+.ax-signedout b { font-size: 15px; font-weight: 600; }
+.ax-signedout span { font-size: 13px; color: var(--ax-ink-2); }
+
+.ax-legal { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 20px; margin-top: 40px; font-size: 12px; color: var(--ax-ink-3); }
+.ax-legal a:hover { color: var(--ax-ink); }
+
+@keyframes ax-draw { to { stroke-dashoffset: 0; } }
+@keyframes ax-scan { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
+@keyframes ax-spin { to { transform: rotate(360deg); } }
+
+@media (max-width: 960px) {
+  .ax { grid-template-columns: 1fr; }
+  .ax-stage { height: 38svh; min-height: 280px; padding: 20px 20px 24px; }
+  .ax-display { font-size: min(10vw, 6.6svh); margin-bottom: 0; }
+  .ax-doors { display: none; }
+  .ax-panel { border-left: 0; border-top: 1px solid var(--ax-line); padding: 32px 20px 24px; }
+  .ax-panel-inner { margin: 0 auto; }
+  .ax .erp-back { margin-bottom: 24px; }
+}
+@media (max-width: 480px) {
+  .ax-logo img { height: 30px; }
+  .ax .fx-lockup > span:first-child, .ax .fx-lockup-x, .ax .fx-lockup-tail { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ax *, .ax *::before, .ax *::after { animation: none !important; }
+  .ax-signedout-ring, .ax-signedout-tick { stroke-dashoffset: 0; }
+}

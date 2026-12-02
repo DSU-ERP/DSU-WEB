@@ -1,4 +1,5 @@
 "use client";
+import { FactoryMark } from "@/components/factory/FactoryMark";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -156,6 +157,7 @@ export function Workspace({ children, competencyTesting = false }: { children: R
         <Link href="/placement" className="erp-wordmark">
           DSU <span>/ PLACEMENTS</span>
         </Link>
+        <FactoryMark />
         <p className="erp-eyebrow">PLACEMENT OFFICER</p>
         {navigation()}
         <div className="erp-sidebar-bottom">

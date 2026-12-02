@@ -66,7 +66,7 @@ export function SignUpForm() {
           </p>
         )}
         <button className="st-button" disabled={pending}>
-          {pending ? "Creating account…" : "Create student account ↗"}
+          {pending ? "Creating account…" : "Create student account"}
         </button>
       </form>
       <details className="st-confirmation-help">

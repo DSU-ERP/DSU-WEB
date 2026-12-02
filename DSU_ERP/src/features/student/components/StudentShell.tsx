@@ -1,4 +1,5 @@
 "use client";
+import { FactoryMark } from "@/components/factory/FactoryMark";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -183,6 +184,7 @@ export function StudentShell({
         <Link className="st-brand" href="/student/dashboard">
           <StudentBrand />
         </Link>
+        <FactoryMark />
         <nav aria-label="Student modules" tabIndex={0}>
           {["Workspace", "Placement kit", "Campus", "Account"].map((group) => (
             <div className="st-nav-group" key={group}>

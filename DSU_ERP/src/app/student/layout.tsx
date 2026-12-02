@@ -17,6 +17,7 @@ import "./interview/interview-workspace.css";
 import "./skills.css";
 import "./company-drives.css";
 import "@/shared/notifications/notifications.css";
+import "../factory-mark.css";
 export const dynamic = "force-dynamic";
 
 /**

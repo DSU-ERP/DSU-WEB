@@ -13,6 +13,7 @@ import "./glass-home.css";
 import "./ranking.css";
 import "./company-portal.css";
 import "@/shared/notifications/notifications.css";
+import "../factory-mark.css";
 export const dynamic = "force-dynamic";
 export default async function PlacementLayout({
   children,

@@ -28,5 +28,5 @@ export async function signIn(_previous: { error: string }, form: FormData) {
 export async function signOut() {
   const client = await supabaseServer();
   await client.auth.signOut();
-  redirect("/login");
+  redirect("/login?signed_out=1");
 }

@@ -22,7 +22,7 @@ export default async function ResetPasswordPage() {
       <Link href="/login" className="erp-back">
         ← Back to sign in
       </Link>
-      <p className="erp-eyebrow">NEW PASSWORD</p>
+      <p className="erp-eyebrow">New password</p>
       {email ? (
         <>
           <h2>Choose a new password.</h2>

@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { SignUpForm } from "./SignUpForm";
-import { StudentBrand } from "@/features/student/components/StudentBrand";
-import "../student/student.css";
+import { AuthShell } from "../login/AuthShell";
 export default async function Page({
   searchParams,
 }: {
@@ -9,34 +8,28 @@ export default async function Page({
 }) {
   const failed = (await searchParams).verification === "failed";
   return (
-    <main className="st-app st-auth">
-      <Link className="st-brand" href="/" aria-label="Dayananda Sagar University — home">
-        <StudentBrand />
+    <AuthShell headline={<>Your next chapter<br /><span>starts here.</span></>}>
+      <Link href="/" className="erp-back">
+        ← Back to campus
       </Link>
-      <section className="st-panel">
-        <p className="st-eyebrow">
-          <i />
-          YOUR NEXT CHAPTER
+      <p className="st-eyebrow">New student</p>
+      <h1>Create your account</h1>
+      <p className="st-muted">
+        Verify your email, then complete five steps: profile, education,
+        interests, career goals and review. Details already held against your
+        email will be filled in automatically.
+      </p>
+      {failed && (
+        <p className="st-error ax-banner" role="alert">
+          This confirmation link has expired or could not be verified. Sign in
+          if you already confirmed your email, or request a new confirmation
+          below.
         </p>
-        <h1>Create your account.</h1>
-        <p className="st-muted">
-          Verify your email, then complete five steps: profile, education,
-          interests, career goals and review. Details already held against your
-          email will be filled in automatically.
-        </p>
-        {failed && (
-          <p className="st-error" role="alert">
-            This confirmation link has expired or could not be verified. Sign in
-            if you already confirmed your email, or request a new confirmation
-            below.
-          </p>
-        )}
-        <SignUpForm />
-        <p className="st-muted">
-          Already have an account?{" "}
-          <Link href="/login">Sign in ↗</Link>
-        </p>
-      </section>
-    </main>
+      )}
+      <SignUpForm />
+      <Link className="ax-switch" href="/login">
+        Already have an account? <b>Sign in</b>
+      </Link>
+    </AuthShell>
   );
 }
