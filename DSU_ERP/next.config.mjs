@@ -19,6 +19,9 @@ const config = {
   outputFileTracingRoot: appRoot,
   // Validate production output separately while a development server is running.
   distDir: process.env.DSU_NEXT_DIST_DIR || ".next",
+  // The VPS Docker image (Dockerfile) builds a self-contained server with only
+  // the files it needs. Other hosts keep the regular `next start` output.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   // The desktop preview opens the app through loopback rather than localhost.
   // Next also checks this host for development scripts and hot reload. This
   // machine's own network addresses are added so a phone on the same Wi-Fi
