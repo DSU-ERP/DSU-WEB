@@ -100,7 +100,8 @@ microphone permission; typed requests work without it.
 Optional server settings are listed in `.env.example`. `BRAVE_API_KEY` enables
 embedded web results; without it, a working external search link is provided.
 `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_EMAIL` and `SMTP_APP_PASSWORD` enable
-email delivery. Drafting works without SMTP; sending remains disabled. Provider
+email delivery (with Brevo or SES also set `SMTP_USER` for the login and `SMTP_FROM`/`SMTP_FROM_NAME`
+for the verified sender; see `src/shared/email/smtp.ts`). Drafting works without SMTP; sending remains disabled. Provider
 availability was not verified, no real email was sent, and no paid service was enabled.
 
 Each reviewed email proposal is claimed once in Supabase before delivery. Ambiguous

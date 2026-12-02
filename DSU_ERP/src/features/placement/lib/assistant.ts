@@ -1,5 +1,6 @@
 import "server-only";
 import nodemailer from "nodemailer";
+import { smtpSettings } from "@/shared/email/smtp";
 import { placementRead, placementMutate } from "./server";
 import {
   interpret,
@@ -20,11 +21,7 @@ export const diagnostics = () => ({
     : "Email provider not configured",
 });
 function mailConfigured() {
-  return !!(
-    process.env.SMTP_HOST &&
-    process.env.SMTP_EMAIL &&
-    process.env.SMTP_APP_PASSWORD
-  );
+  return smtpSettings() !== null;
 }
 export type AssistantAnswer = {
   text: string;
@@ -271,30 +268,15 @@ export async function confirmEmail(id: string) {
       throw new Error(
         "The recorded email changed. Create and review a new draft.",
       );
-    const transport = nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT || 587),
-      secure: process.env.SMTP_SECURE === "true",
-      requireTLS: true,
-      auth: {
-        user: process.env.SMTP_EMAIL,
-        pass: process.env.SMTP_APP_PASSWORD,
-      },
-      tls: { rejectUnauthorized: true },
-      connectionTimeout: 10000,
-      greetingTimeout: 10000,
-      socketTimeout: 15000,
-      disableFileAccess: true,
-      disableUrlAccess: true,
-      logger: false,
-      debug: false,
-    });
+    const smtp = smtpSettings();
+    if (!smtp) throw new Error("Email provider not configured.");
+    const transport = nodemailer.createTransport(smtp.transport);
     const info = await transport.sendMail({
-      from: process.env.SMTP_EMAIL,
+      from: smtp.from,
       to: to.email,
       subject: draft.subject,
       text: draft.body,
-      messageId: `<placement-${id}@${process.env.SMTP_EMAIL!.split("@")[1]}>`,
+      messageId: `<placement-${id}@${smtp.messageDomain}>`,
     });
     if (!info.accepted?.length)
       throw new Error("Email provider did not accept the message.");

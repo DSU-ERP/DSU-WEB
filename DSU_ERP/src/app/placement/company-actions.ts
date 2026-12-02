@@ -1,5 +1,6 @@
 "use server";
 import nodemailer from "nodemailer";
+import { smtpSettings } from "@/shared/email/smtp";
 import { revalidatePath } from "next/cache";
 import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
@@ -78,7 +79,7 @@ export async function releaseApplicants(driveId: string, release: boolean) {
 }
 
 function mailConfigured() {
-  return !!(process.env.SMTP_HOST && process.env.SMTP_EMAIL && process.env.SMTP_APP_PASSWORD);
+  return smtpSettings() !== null;
 }
 
 /**
@@ -101,24 +102,11 @@ export async function inviteContact(
   let emailError: string | undefined;
   if (mailConfigured()) {
     try {
-      const transport = nodemailer.createTransport({
-        host: process.env.SMTP_HOST,
-        port: Number(process.env.SMTP_PORT || 587),
-        secure: process.env.SMTP_SECURE === "true",
-        requireTLS: true,
-        auth: { user: process.env.SMTP_EMAIL, pass: process.env.SMTP_APP_PASSWORD },
-        tls: { rejectUnauthorized: true },
-        connectionTimeout: 10000,
-        greetingTimeout: 10000,
-        socketTimeout: 15000,
-        disableFileAccess: true,
-        disableUrlAccess: true,
-        logger: false,
-        debug: false,
-      });
+      const smtp = smtpSettings()!;
+      const transport = nodemailer.createTransport(smtp.transport);
       const expires = new Date(result.data.expiresAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" });
       const info = await transport.sendMail({
-        from: process.env.SMTP_EMAIL,
+        from: smtp.from,
         to: result.data.email,
         subject: `Invitation to the DSU placement portal for ${result.data.company}`,
         text:
