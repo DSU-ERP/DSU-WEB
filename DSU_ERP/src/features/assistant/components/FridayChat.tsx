@@ -13,6 +13,7 @@ import {
   IdCard,
   Info,
   Keyboard,
+  Mail,
   Mic,
   Plus,
   Search,
@@ -23,14 +24,17 @@ import {
 import type { Row } from "@/features/placement/lib/types";
 import {
   MAX_PROFILE_LINKS,
+  parseEmailSuggestion,
   parseProfileLink,
   speakable,
   sentences,
+  type EmailSuggestion,
   type ProfileLink,
 } from "@/features/assistant/lib/protocol";
 import { pickVoice } from "@/shared/speech/voice";
 import { Answer } from "./friday/Answer";
 import { History } from "./friday/History";
+import { EmailDraft } from "./friday/EmailDraft";
 
 type Turn = {
   id: string;
@@ -44,6 +48,9 @@ type Turn = {
   // arrive as profile_link events and are not stored with the saved text, so
   // a reloaded conversation shows the answer without these buttons.
   links?: ProfileLink[];
+  // Emails FRIDAY prepared this turn (latest per student). They only fill the
+  // Draft email panel; the officer reviews and confirms before anything sends.
+  emails?: EmailSuggestion[];
 };
 
 type Capabilities = {
@@ -139,6 +146,8 @@ export function FridayChat({
   const [voiceFlow, setVoiceFlow] = useState(false);
   const [inputLabel, setInputLabel] = useState("");
   const [speaking, setSpeaking] = useState(false);
+  // One email composer at a time, attached to the answer it was opened from.
+  const [emailFor, setEmailFor] = useState<{ turn: string; student: ProfileLink; draft?: EmailSuggestion }>();
   const [copied, setCopied] = useState<string>();
   const [historyOpen, setHistoryOpen] = useState(false);
   const caps = initialCapabilities;
@@ -528,6 +537,20 @@ export function FridayChat({
                   return t;
                 return { ...t, links: [...links, link] };
               });
+          } else if (event.type === "email_draft") {
+            // Strictly validated; it must belong to a profile shown this turn.
+            const draft = parseEmailSuggestion(event);
+            if (draft) {
+              let student: ProfileLink | undefined;
+              patchTurn(answerId, (t) => {
+                student = t.links?.find((l) => l.id === draft.student_id);
+                if (!student) return t;
+                const emails = (t.emails ?? []).filter((e) => e.student_id !== draft.student_id);
+                return { ...t, emails: [...emails, draft] };
+              });
+              // Open the filled panel straight away for the officer to review.
+              if (student) setEmailFor({ turn: answerId, student, draft });
+            }
           } else if (event.type === "text_delta") {
             text += String(event.text ?? "");
             patchTurn(answerId, (t) => ({ ...t, content: text }));
@@ -1128,10 +1151,35 @@ export function FridayChat({
                                       className="fr-profile-link-go"
                                     />
                                   </Link>
+                                  <button
+                                    type="button"
+                                    className="fr-btn fr-btn--outline fr-btn--small fr-email-open"
+                                    aria-label={`Draft email to ${l.name}, ${l.usn}`}
+                                    aria-expanded={emailFor?.turn === t.id && emailFor.student.id === l.id}
+                                    onClick={() =>
+                                      setEmailFor({
+                                        turn: t.id,
+                                        student: l,
+                                        draft: t.emails?.find((e) => e.student_id === l.id),
+                                      })
+                                    }
+                                  >
+                                    <Mail size={15} aria-hidden="true" />
+                                    <span>Draft email</span>
+                                  </button>
                                 </li>
                               ))}
                             </ul>
                           )}
+
+                        {emailFor?.turn === t.id && (
+                          <EmailDraft
+                            key={`${emailFor.student.id}:${emailFor.draft?.subject ?? ""}:${emailFor.draft?.body.length ?? 0}`}
+                            student={emailFor.student}
+                            draft={emailFor.draft}
+                            onClose={() => setEmailFor(undefined)}
+                          />
+                        )}
 
                         {t.state === "complete" && t.content && (
                           <div className="fr-turn-actions">

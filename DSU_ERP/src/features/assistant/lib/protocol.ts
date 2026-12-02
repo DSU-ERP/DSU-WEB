@@ -219,3 +219,28 @@ export function parseProfileLink(event: unknown): ProfileLink | null {
   if (!link || e.id !== link.id || e.url !== link.url) return null;
   return link;
 }
+
+/**
+ * An email FRIDAY prepared for the officer: it fills the "Draft email" panel
+ * and is never sent by the model. The officer still reviews and confirms it,
+ * and the server re-validates the draft and the recipient at that point.
+ */
+export type EmailSuggestion = { student_id: string; subject: string; body: string };
+
+export function emailSuggestion(input: { student_id: unknown; subject: unknown; body: unknown }): EmailSuggestion | null {
+  if (typeof input.student_id !== "string" || !PROFILE_UUID.test(input.student_id)) return null;
+  if (typeof input.subject !== "string" || typeof input.body !== "string") return null;
+  const subject = input.subject.replace(/\s+/g, " ").trim();
+  const body = input.body.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim();
+  if (!subject || subject.length > 180 || !body || body.length > 10000) return null;
+  return { student_id: input.student_id.toLowerCase(), subject, body };
+}
+
+/** Strictly validate an email_draft stream event in the browser. */
+export function parseEmailSuggestion(event: unknown): EmailSuggestion | null {
+  if (!event || typeof event !== "object" || Array.isArray(event)) return null;
+  const e = event as Record<string, unknown>;
+  if (e.type !== "email_draft") return null;
+  if (Object.keys(e).sort().join(",") !== "body,student_id,subject,type") return null;
+  return emailSuggestion({ student_id: e.student_id, subject: e.subject, body: e.body });
+}

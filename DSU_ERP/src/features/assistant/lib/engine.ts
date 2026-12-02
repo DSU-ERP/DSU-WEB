@@ -42,6 +42,8 @@ export type FridayEvent =
   // A student profile resolved by a tool in this turn. The URL is built by
   // the server from a validated UUID, never from model text.
   | { type: "profile_link"; id: string; usn: string; name: string; url: string }
+  // An email the officer asked FRIDAY to prepare; it only fills the panel.
+  | { type: "email_draft"; student_id: string; subject: string; body: string }
   | { type: "done"; text: string }
   | { type: "error"; message: string; recoverable: boolean };
 
@@ -94,6 +96,7 @@ export async function* runFriday(opts: {
   // Ids returned by tools in this request and the profiles they resolved.
   const tools = createToolContext();
   let linked = 0;
+  let drafted = 0;
 
   for (let iteration = 0; iteration <= MAX_TOOL_ITERATIONS; iteration++) {
     if (opts.signal.aborted) {
@@ -244,6 +247,10 @@ export async function* runFriday(opts: {
       while (linked < tools.profiles.length && linked < MAX_PROFILE_LINKS) {
         const p = tools.profiles[linked++];
         yield { type: "profile_link", id: p.id, usn: p.usn, name: p.name, url: p.url };
+      }
+      while (drafted < tools.emails.length) {
+        const e = tools.emails[drafted++];
+        yield { type: "email_draft", student_id: e.student_id, subject: e.subject, body: e.body };
       }
 
       yield {

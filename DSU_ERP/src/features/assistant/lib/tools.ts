@@ -3,7 +3,7 @@ import {COMPETENCY_TOOLS,runCompetencyTool} from '@/features/competency/friday-t
 import { placementRead } from "@/features/placement/lib/server";
 import type { Report, Row } from "@/features/placement/lib/types";
 import { backendApi } from "@/shared/http/backend";
-import { profileLink, type ProfileLink } from "./protocol";
+import { emailSuggestion, profileLink, type EmailSuggestion, type ProfileLink } from "./protocol";
 
 // Every tool is narrow, validated, bounded and read-only. Writes stay in the
 // existing proposal/confirmation flow and are never callable by the model.
@@ -17,10 +17,10 @@ export type ToolResult = { ok: true; data: unknown } | { ok: false; error: strin
  * carried over from an earlier answer. Resolved profiles are collected for
  * the profile_link stream event.
  */
-export type ToolContext = { students: Set<string>; profiles: ProfileLink[] };
+export type ToolContext = { students: Set<string>; profiles: ProfileLink[]; emails: EmailSuggestion[] };
 
 export function createToolContext(): ToolContext {
-  return { students: new Set(), profiles: [] };
+  return { students: new Set(), profiles: [], emails: [] };
 }
 
 const BATCH = /^20\d{2}$/;
@@ -256,6 +256,24 @@ export const FRIDAY_TOOLS = [
   {
     type: "function" as const,
     function: {
+      name: "prepare_email",
+      description:
+        "Fill the officer's \"Draft email\" panel for one student with a subject and message. This does NOT send anything: the officer reviews the draft, sees the recorded address and confirms to send. Use it whenever the officer asks to email, message or notify a student. First open that student's record in this same answer with student_profile or student_detail, then pass the returned student id.",
+      parameters: {
+        type: "object",
+        properties: {
+          student_id: { type: "string", description: "Student UUID returned by student_profile or student_detail in this request" },
+          subject: { type: "string", description: "One-line subject, at most 180 characters" },
+          body: { type: "string", description: "Plain-text message, including greeting and sign-off" },
+        },
+        required: ["student_id", "subject", "body"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
       name: "batch_summary",
       description:
         "Aggregate academic and eligibility figures for a passing-out batch: student counts, valid CGPA counts, unclassified records, averages, eligible totals, per-category breakdown, branch breakdown and CGPA distribution. Use for cohort-level questions rather than listing students.",
@@ -485,6 +503,8 @@ export function toolLabel(name: string): string {
       return "Opening student record";
     case "student_profile":
       return "Opening student profile";
+    case "prepare_email":
+      return "Preparing email draft";
     case "skill_profiles":
       return "Checking skills profiles";
     case "list_drives":
@@ -536,6 +556,24 @@ export async function runTool(
   try {
     if(name.startsWith('competency_'))return {ok:true,data:await withTimeout(runCompetencyTool(name,args,ctx.students))};
     switch (name) {
+      case "prepare_email": {
+        // Only a student whose record was opened in this same answer, so the
+        // panel always belongs to a profile button the officer can see.
+        const id = typeof args.student_id === "string" ? args.student_id.toLowerCase() : "";
+        if (!ctx.profiles.some((p) => p.id === id))
+          return { ok: false, error: "Open the student's record with student_profile or student_detail in this answer first, then pass its id." };
+        const draft = emailSuggestion({ student_id: id, subject: args.subject, body: args.body });
+        if (!draft)
+          return { ok: false, error: "Use a one-line subject of up to 180 characters and a message of up to 10,000 characters." };
+        ctx.emails.push(draft); // the browser keeps the latest draft per student
+        return {
+          ok: true,
+          data: {
+            status: "prepared",
+            note: "The Draft email panel under your answer is now filled with this subject and message. Nothing has been sent: the officer reviews it and confirms to send.",
+          },
+        };
+      }
       case "eligibility_rules": {
         // Thresholds are configured in the database (erp.cgpa_rules and
         // erp.placement_policy) and surfaced through every report's options.
@@ -676,6 +714,11 @@ export async function runTool(
         if (!id || !UUID.test(id))
           return { ok: false, error: "A student UUID from a previous search is required." };
         const s = await withTimeout(placementRead<Row>("student", { id }));
+        // Opening a full record adds the same profile + "Draft email" actions
+        // under the answer as student_profile does (built from the validated id).
+        const link = profileLink({ id, usn: s.usn, name: s.name });
+        ctx.students.add(id);
+        if (link && !ctx.profiles.some((p) => p.id === link.id)) ctx.profiles.push(link);
         // Same source as StudentProfile's contact section. Keep the student's
         // number as text and never substitute a parent's or WhatsApp number.
         const contact = s.contact && typeof s.contact === "object" && !Array.isArray(s.contact)

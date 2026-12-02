@@ -1,7 +1,7 @@
 import "server-only";
 import nodemailer from "nodemailer";
 import { smtpSettings } from "@/shared/email/smtp";
-import { placementRead, placementMutate } from "./server";
+import { placementRead, placementMutate, officerSession } from "./server";
 import {
   interpret,
   validateDraft,
@@ -233,6 +233,8 @@ async function recipient(studentId: string) {
   return { name: String(student.name), email };
 }
 export async function proposeEmail(input: unknown, requestId: string) {
+  // Email is a placement-officer action only; students never reach this.
+  await officerSession();
   const draft = validateDraft(input),
     to = await recipient(draft.student_id);
   const proposal = await placementMutate<Row>(
@@ -249,6 +251,7 @@ export async function proposeEmail(input: unknown, requestId: string) {
   };
 }
 export async function confirmEmail(id: string) {
+  await officerSession();
   if (!mailConfigured())
     throw new Error(
       "Email delivery is not configured. The draft has not been sent.",
