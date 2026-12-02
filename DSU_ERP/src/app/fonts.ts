@@ -1,15 +1,3 @@
-<<<<<<< Updated upstream
-import { Geist } from 'next/font/google';
-
-/** Geist Light for large display text. The app's own Geist files only cover
- * weights 400-600; next/font downloads this weight at build time and serves it
- * from our own origin, so visitors make no requests to Google. */
-export const geistLight = Geist({
-  subsets: ['latin'],
-  weight: '300',
-  display: 'swap',
-  variable: '--font-geist-light',
-=======
 import { Hanken_Grotesk, IBM_Plex_Mono, Newsreader } from 'next/font/google';
 
 /** The landing page's three faces, self-hosted by next/font (no requests to
@@ -35,5 +23,4 @@ export const plexMono = IBM_Plex_Mono({
   weight: ['400'],
   display: 'swap',
   variable: '--font-plex-mono',
->>>>>>> Stashed changes
 });
