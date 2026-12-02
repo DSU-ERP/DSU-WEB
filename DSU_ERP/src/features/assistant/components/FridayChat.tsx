@@ -123,6 +123,21 @@ function starters(batch: string | null) {
   ];
 }
 
+/**
+ * The chat message that asks FRIDAY to rewrite a prepared email. It carries the
+ * current draft (bounded to the 1,000-character message limit) so the model
+ * edits what the officer sees rather than starting over.
+ */
+function refineRequest(student: ProfileLink, instruction: string, current: { subject: string; body: string }) {
+  const head = `Refine the email draft to ${student.name} (${student.usn}). Change requested: ${instruction.trim().slice(0, 300)}
+Current subject: ${current.subject}
+Current message:
+`;
+  const room = Math.max(0, 990 - head.length);
+  const body = current.body.length > room ? `${current.body.slice(0, Math.max(0, room - 1))}…` : current.body;
+  return head + body;
+}
+
 export function FridayChat({
   initialHistory,
   initialCapabilities,
@@ -458,6 +473,10 @@ export function FridayChat({
     abort.current = controller;
     let text = "";
     let finished = false;
+    // Tracked locally (not inside state updaters, which React runs later) so
+    // the filled Draft email panel can open as soon as the answer completes.
+    const turnLinks: ProfileLink[] = [];
+    let prepared: { student: ProfileLink; draft: EmailSuggestion } | undefined;
 
     try {
       const res = await fetch("/placement/friday-api", {
@@ -527,6 +546,7 @@ export function FridayChat({
           } else if (event.type === "profile_link") {
             // Strictly validated; anything malformed is ignored.
             const link = parseProfileLink(event);
+            if (link && !turnLinks.some((l) => l.id === link.id)) turnLinks.push(link);
             if (link)
               patchTurn(answerId, (t) => {
                 const links = t.links ?? [];
@@ -540,16 +560,13 @@ export function FridayChat({
           } else if (event.type === "email_draft") {
             // Strictly validated; it must belong to a profile shown this turn.
             const draft = parseEmailSuggestion(event);
-            if (draft) {
-              let student: ProfileLink | undefined;
-              patchTurn(answerId, (t) => {
-                student = t.links?.find((l) => l.id === draft.student_id);
-                if (!student) return t;
-                const emails = (t.emails ?? []).filter((e) => e.student_id !== draft.student_id);
-                return { ...t, emails: [...emails, draft] };
-              });
-              // Open the filled panel straight away for the officer to review.
-              if (student) setEmailFor({ turn: answerId, student, draft });
+            const student = draft && turnLinks.find((l) => l.id === draft.student_id);
+            if (draft && student) {
+              prepared = { student, draft };
+              patchTurn(answerId, (t) => ({
+                ...t,
+                emails: [...(t.emails ?? []).filter((e) => e.student_id !== draft.student_id), draft],
+              }));
             }
           } else if (event.type === "text_delta") {
             text += String(event.text ?? "");
@@ -577,7 +594,8 @@ export function FridayChat({
       if (token !== turnToken.current) return;
       if (!finished) throw new Error("The response ended before it completed.");
       setState("ready");
-      setAnnounce("F.R.I.D.A.Y. has replied.");
+      setAnnounce(prepared ? "F.R.I.D.A.Y. prepared an email for your approval." : "F.R.I.D.A.Y. has replied.");
+      if (prepared) setEmailFor({ turn: answerId, ...prepared });
       if (voiceOut && ttsAvailable) speak(text);
       else setVoiceFlow(false);
       void refreshHistory();
@@ -1178,6 +1196,10 @@ export function FridayChat({
                             student={emailFor.student}
                             draft={emailFor.draft}
                             onClose={() => setEmailFor(undefined)}
+                            onRefine={(instruction, current) => {
+                              setEmailFor(undefined);
+                              void send(refineRequest(emailFor.student, instruction, current));
+                            }}
                           />
                         )}
 

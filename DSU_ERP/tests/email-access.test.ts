@@ -72,3 +72,10 @@ test("prepare_email only fills the panel and cannot target an unopened student",
   assert.match(handler, /ctx\.profiles\.some\(/, "student must have been opened in this answer");
   assert.doesNotMatch(handler, /nodemailer|confirmEmail|proposeEmail|placementMutate|backendApi/, "the tool never sends or records anything");
 });
+
+test("closing the panel after sending never cancels the sent draft", () => {
+  const panel = read("src/features/assistant/components/friday/EmailDraft.tsx");
+  const approve = panel.slice(panel.indexOf('operation: "confirm"'), panel.indexOf("Approve and send"));
+  assert.match(approve, /setProposal\(undefined\)/, "the used draft is forgotten after a successful send");
+  assert.match(panel, /if \(!proposal \|\| sent\) return;/, "discard is a no-op once the email was sent");
+});
