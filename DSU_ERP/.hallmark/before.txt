@@ -1,0 +1,68 @@
+FAIL 7a src\app\factory.css:32 pure #fff: background: #fff (html:has(.fx), html:has(.fx) body) | fix: Tint the base toward the anchor hue
+FAIL 7a src\app\factory.css:33 pure #fff: color: #fff (.fx ::selection) | fix: Tint the base toward the anchor hue
+FAIL 7a src\app\factory.css:60 pure #fff: color: #fff (.fx-header-link) | fix: Tint the base toward the anchor hue
+FAIL 7a src\app\factory.css:78 pure #fff: color: #fff (.fx-btn) | fix: Tint the base toward the anchor hue
+FAIL 7a src\app\factory.css:83 pure #fff: background: #fff (.fx-btn-light) | fix: Tint the base toward the anchor hue
+FAIL 40 http://localhost:3000/:1 [1280px] contrast 2.41:1 against the pixels behind < 4.5:1 on b "NVIDIA" | fix: Raise the contrast to threshold
+FAIL 40 http://localhost:3000/:1 [1280px] contrast 3.62:1 against the pixels behind < 4.5:1 on p.fx-footnote "Specifications as publis" | fix: Raise the contrast to threshold
+FAIL 40 http://localhost:3000/:1 [1280px] contrast 3.62:1 against the pixels behind < 4.5:1 on span "© Dayananda Sagar Univer" | fix: Raise the contrast to threshold
+FAIL 40 http://localhost:3000/:1 [1280px] contrast 3.62:1 against the pixels behind < 4.5:1 on a "Privacy" | fix: Raise the contrast to threshold
+FAIL 44d http://localhost:3000/:1 [1920px] hero runs past the 1920x1080 screen (hero ends at 1334px) | fix: Cap vw-sized visuals and display sizes
+FAIL 48 src\app\factory.css:8 colour literal #ffffff outside tokens (--fx-bg on .fx) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:9 colour literal #f5f5f7 outside tokens (--fx-bg-2 on .fx) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:10 colour literal #1d1d1f outside tokens (--fx-ink on .fx) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:11 colour literal #6e6e73 outside tokens (--fx-ink-2 on .fx) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:12 colour literal #86868b outside tokens (--fx-ink-3 on .fx) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:13 colour literal #d2d2d7 outside tokens (--fx-line on .fx) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:14 colour literal #76b900 outside tokens (--fx-green on .fx) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:32 colour literal #fff outside tokens (background on html:has(.fx), html:has(.fx) …) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:33 colour literal #1d1d1f outside tokens (background on .fx ::selection) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:33 colour literal #fff outside tokens (color on .fx ::selection) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:43 colour literal rgb(255 255 255 / 0.8) outside tokens (background on .fx-header) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:45 colour literal rgb(0 0 0 / 0.08) outside tokens (border-bottom on .fx-header) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:60 colour literal #fff outside tokens (color on .fx-header-link) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:63 colour literal #3a3a3c outside tokens (background on .fx-header-link:hover) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:78 colour literal #fff outside tokens (color on .fx-btn) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:81 colour literal #3a3a3c outside tokens (background on .fx-btn:hover) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:83 colour literal #fff outside tokens (background on .fx-btn-light) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:84 colour literal #e8e8ed outside tokens (background on .fx-btn-light:hover) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:94 colour literal #f5f5f7 outside tokens (color on .fx-dark) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:94 colour literal #0b0c0d outside tokens (background on .fx-dark) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:107 colour literal #050607 outside tokens (background on .fx-hero-tile) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:112 colour literal #f5f5f7 outside tokens (color on .fx-hero-caption) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:114 colour literal rgb(245 245 247 / 0.65) outside tokens (color on .fx-hero-caption span) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:159 colour literal rgb(0 0 0 / 0.14) outside tokens (background on .fx-building::before) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:159 colour literal rgb(0 0 0 / 0.04) outside tokens (background on .fx-building::before) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:171 colour literal rgb(245 245 247 / 0.6) outside tokens (color on .fx-access-copy .fx-eyebrow) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:173 colour literal rgb(245 245 247 / 0.72) outside tokens (color on .fx-access-copy > p:not(.fx-e…) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:175 colour literal #f5f5f7 outside tokens (color on .fx-access-copy .fx-link) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:176 colour literal rgb(245 245 247 / 0.18) outside tokens (border-top on .fx-note) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:176 colour literal rgb(245 245 247 / 0.55) outside tokens (color on .fx-note) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:177 colour literal rgb(0 0 0 / 0.35) outside tokens (filter on .fx-crest) | fix: Lift the value into the token block
+FAIL 48 src\app\factory.css:183 colour literal rgb(0 0 0 / 0.08) outside tokens (border-top on .fx-footer) | fix: Lift the value into the token block
+FAIL 54 src\components\factory\FactoryLanding.tsx:46 eyebrow "Dayananda Sagar University" before <h1> | fix: Cut it; the heading already says this (craft.md § 7 has twelve other openings)
+FAIL 54 src\components\factory\FactoryLanding.tsx:76 eyebrow "DSU × NVIDIA" before <h2> | fix: Cut it; the heading already says this (craft.md § 7 has twelve other openings)
+FAIL 54 src\components\factory\FactoryLanding.tsx:97 eyebrow "Dayananda Sagar University, Har…" before <h2> | fix: Cut it; the heading already says this (craft.md § 7 has twelve other openings)
+FAIL 54 src\components\factory\FactoryLanding.tsx:114 eyebrow "Access portal" before <h2> | fix: Cut it; the heading already says this (craft.md § 7 has twelve other openings)
+FAIL 58 http://localhost:3000/:1 [1440px] hero carries 3 text blocks before its actions | fix: Headline, one sentence, actions; delete the rest
+REFLEX 24b src\app\factory.css:50 margin-left: 14px (off the 4px scale) on .fx-brand-product | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:50 padding-left: 14px (off the 4px scale) on .fx-brand-product | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:54 gap: 6px (off the 4px scale) on .fx-lockup | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:59 gap: 6px (off the 4px scale) on .fx-header-link | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:59 padding: 0 14px (off the 4px scale) on .fx-header-link | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:77 padding: 0 26px (off the 4px scale) on .fx-btn | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:112 gap: 6px (off the 4px scale) on .fx-hero-caption | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:138 margin-bottom: 10px (off the 4px scale) on .fx-card-kicker | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:139 margin: 4px 0 14px (off the 4px scale) on .fx-figure | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:146 gap: 10px (off the 4px scale) on .fx-labs li | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:147 margin-left: -18px (off the 4px scale) on .fx-labs li + li::before | fix: Use the 4px spacing scale
+REFLEX 24b src\app\factory.css:173 margin-top: 18px (off the 4px scale) on .fx-access-copy > p:not(.fx-eyebrow):not(.fx-note) | fix: Use the 4px spacing scale
+REFLEX 44a http://localhost:3000/:1 [1440px] hero content sits low: 104px above it, 0px below | fix: Centre the content in its screen: the space below 1.0 to 1.5 times the space above (a Ledge sits low on purpose; say Ledge in the stamp)
+REFLEX 44c http://localhost:3000/:1 [1440px] hero runs past the 1440x900 fold (hero ends at 1300px) | fix: Size the display and the visual so the hero is one screen
+REFLEX 83 http://localhost:3000/:1 [1440px] photographs cover 47% of the page below the hero (5 pictures) | fix: Balance the page: cut or shrink pictures until they cover a quarter to a third of it, and carry the freed sections in type, figures, the product or a list (imagery.md § 5)
+WARN 25 src\app\factory.css:141 measure 40ch on .fx-card-body > p:last-child (45-75ch range) | fix: Set prose measure between 45 and 75ch; a one-sentence lede or caption from 28ch
+WARN 29 src\app\factory.css:44 glass panel: backdrop-filter blur over a translucent white on .fx-header | fix: Solid or grained surface; elevation by lightness
+WARN 41 src\app\factory.css:107 dark surface (L 12%) on .fx-hero-tile sets no text colour | fix: Swap text to paper in the same rule
+WARN 58 http://localhost:3000/:1 [1440px] 86 words on one screen (from y=1750) | fix: Close to the 80-word screen budget
+WARN 58 src\components\factory\FactoryLanding.tsx:48 hero paragraph runs 23 words | fix: One sentence, twelve words or fewer
+WARN 77 http://localhost:3000/:1 [1440px] 1 sections, hero and footer included | fix: A landing strip, not a page: six to nine sections, five on a thin prompt (layout.md § 3)

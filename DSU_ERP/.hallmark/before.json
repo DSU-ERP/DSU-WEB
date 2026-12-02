@@ -1,0 +1,119 @@
+{
+ "v": 1,
+ "at": "2026-12-01T09:51:27.259Z",
+ "scope": "page",
+ "summary": {
+  "fails": 47,
+  "reflex": 15,
+  "warns": 6
+ },
+ "files": {
+  "src\\components\\factory\\FactoryHeader.tsx": {
+   "handlers": [],
+   "links": [
+    "#vision",
+    "/login"
+   ],
+   "fields": [],
+   "hooks": [],
+   "ids": [],
+   "scripts": []
+  },
+  "src\\components\\factory\\FactoryLanding.tsx": {
+   "handlers": [],
+   "links": [
+    "/login",
+    "/privacy",
+    "/sign-up",
+    "/terms"
+   ],
+   "fields": [
+    "art-access",
+    "art-hero"
+   ],
+   "hooks": [],
+   "ids": [
+    "fx-access-title",
+    "fx-adv-title",
+    "fx-campus-title",
+    "fx-specs-title",
+    "fx-title"
+   ],
+   "scripts": []
+  },
+  "src\\components\\factory\\FactoryMark.tsx": {
+   "handlers": [],
+   "links": [],
+   "fields": [],
+   "hooks": [],
+   "ids": [],
+   "scripts": []
+  }
+ },
+ "wiring": {
+  "handlers": [],
+  "links": [
+   "#vision",
+   "/login",
+   "/privacy",
+   "/sign-up",
+   "/terms"
+  ],
+  "fields": [
+   "art-access",
+   "art-hero"
+  ],
+  "hooks": [],
+  "ids": [
+   "fx-access-title",
+   "fx-adv-title",
+   "fx-campus-title",
+   "fx-specs-title",
+   "fx-title"
+  ]
+ },
+ "scripts": {},
+ "pages": {
+  "http://localhost:3000/": {
+   "links": [
+    "#vision",
+    "/login",
+    "/sign-up",
+    "/privacy",
+    "/terms"
+   ],
+   "fields": [],
+   "actions": [],
+   "forms": [],
+   "hooked": [],
+   "headings": [
+    "one campus. infinite possibilities.",
+    "the system at the centre of the factory.",
+    "what the ai factory changes at dsu.",
+    "india's first ai-first factory, on a university campus",
+    "industry-integrated centres",
+    "to be skilled for ai roles",
+    "one campus, one connected system.",
+    "your workspace is one sign-in away."
+   ],
+   "figures": [
+    "1,440",
+    "14.4tb",
+    "2026",
+    "20,000"
+   ],
+   "images": [
+    "dsu-official-logo-dark.png",
+    "art-hero.webp",
+    "art-factory.webp",
+    "art-centres.webp",
+    "art-students.webp",
+    "campus-exterior.webp",
+    "art-access.webp",
+    "dsu-seal-crest.png"
+   ],
+   "controls": 0,
+   "words": 313
+  }
+ }
+}
