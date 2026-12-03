@@ -4,7 +4,8 @@ import { SUPPORT_TOPICS, supportEmail, supportRequest } from "../src/features/st
 
 test("a support request needs a known topic and a real message", () => {
   assert.deepEqual(supportRequest({ topic: "nope", message: "Please help me with this" }), { error: "Choose what your request is about." });
-  assert.ok("error" in supportRequest({ topic: SUPPORT_TOPICS[0], message: "  short " }));
+  assert.deepEqual(supportRequest({ topic: SUPPORT_TOPICS[0], message: "   " }), { error: "Type your query." });
+  assert.deepEqual(supportRequest({ topic: SUPPORT_TOPICS[0], message: " hi " }), { topic: SUPPORT_TOPICS[0], message: "hi" });
   assert.ok("error" in supportRequest({ topic: SUPPORT_TOPICS[0], message: "x".repeat(3001) }));
   assert.ok("error" in supportRequest({ topic: SUPPORT_TOPICS[0], message: 42 }));
   assert.deepEqual(supportRequest({ topic: SUPPORT_TOPICS[1], message: "  My phone number is wrong\r\nplease fix  " }), {

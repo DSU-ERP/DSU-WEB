@@ -10,7 +10,6 @@ export const SUPPORT_TOPICS = [
 ] as const;
 export type SupportTopic = (typeof SUPPORT_TOPICS)[number];
 
-export const SUPPORT_MESSAGE_MIN = 10;
 export const SUPPORT_MESSAGE_MAX = 3000;
 
 export type SupportResult = { ok: true } | { ok: false; error: string };
@@ -20,7 +19,7 @@ export function supportRequest(input: { topic?: unknown; message?: unknown }): {
   const topic = SUPPORT_TOPICS.find((item) => item === input.topic);
   if (!topic) return { error: "Choose what your request is about." };
   const message = typeof input.message === "string" ? input.message.replace(/\r\n?/g, "\n").trim() : "";
-  if (message.length < SUPPORT_MESSAGE_MIN) return { error: "Describe what you need in a few words (at least 10 characters)." };
+  if (!message) return { error: "Type your query." };
   if (message.length > SUPPORT_MESSAGE_MAX) return { error: `Keep your message under ${SUPPORT_MESSAGE_MAX} characters.` };
   return { topic, message };
 }

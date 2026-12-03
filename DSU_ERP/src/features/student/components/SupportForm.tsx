@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Send } from "lucide-react";
 import { sendSupportRequest } from "../lib/support-actions";
-import { SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, SUPPORT_TOPICS } from "../lib/support";
+import { SUPPORT_MESSAGE_MAX, SUPPORT_TOPICS } from "../lib/support";
 
 /** Help & support: the student describes the problem and it is emailed to the placement team. */
 export function SupportForm() {
@@ -41,13 +41,12 @@ export function SupportForm() {
           value={message}
           required
           rows={6}
-          minLength={SUPPORT_MESSAGE_MIN}
           maxLength={SUPPORT_MESSAGE_MAX}
           disabled={busy}
           placeholder="Describe the problem or what you would like changed."
           onChange={(e) => setMessage(e.target.value)}
         />
-        <small className="st-muted">At least {SUPPORT_MESSAGE_MIN} characters · {message.trim().length} / {SUPPORT_MESSAGE_MAX}</small>
+        <small className="st-muted">{message.trim().length} / {SUPPORT_MESSAGE_MAX}</small>
       </label>
       {error && <p className="st-error" role="alert">{error}</p>}
       <div className="st-form-actions">
@@ -59,8 +58,7 @@ export function SupportForm() {
           disabled={busy}
           onClick={async () => {
             if (!topic) return setError("Choose what your request is about.");
-            if (message.trim().length < SUPPORT_MESSAGE_MIN)
-              return setError(`Describe what you need in a few words (at least ${SUPPORT_MESSAGE_MIN} characters).`);
+            if (!message.trim()) return setError("Type your query.");
             setBusy(true);
             setError("");
             try {
