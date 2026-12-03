@@ -11,6 +11,12 @@ const LIMIT = 5;
 const WINDOW_MS = 60 * 60 * 1000;
 const sent = new Map<string, number[]>();
 
+/** One log line per request outcome, without personal details. */
+function log(outcome: string, detail?: unknown) {
+  const reason = detail instanceof Error ? `${detail.name}: ${detail.message}`.slice(0, 300) : detail === undefined ? undefined : String(detail).slice(0, 300);
+  console.warn(JSON.stringify({ event: "student_support_request", outcome, ...(reason ? { reason } : {}) }));
+}
+
 function allow(userId: string, now = Date.now()) {
   const recent = (sent.get(userId) || []).filter((at) => now - at < WINDOW_MS);
   if (recent.length >= LIMIT) return false;
@@ -26,17 +32,21 @@ function allow(userId: string, now = Date.now()) {
  */
 export async function sendSupportRequest(input: { topic: string; message: string }): Promise<SupportResult> {
   const request = supportRequest(input);
-  if ("error" in request) return { ok: false, error: request.error };
+  if ("error" in request) { log("invalid"); return { ok: false, error: request.error }; }
   let session, profile;
   try {
     [session, profile] = await Promise.all([userSession(), studentProfile()]);
-  } catch {
+  } catch (error) {
+    log("no_session", error);
     return { ok: false, error: "Your session expired. Sign in again and resend." };
   }
   const smtp = smtpSettings();
+  if (!smtp) log("mail_not_configured");
   if (!smtp) return { ok: false, error: "Support email is not available right now. Contact the placement office directly." };
-  if (!allow(session.user.id))
+  if (!allow(session.user.id)) {
+    log("rate_limited");
     return { ok: false, error: `You can send ${LIMIT} support requests an hour. Please wait before sending another.` };
+  }
   const mail = supportEmail({
     request,
     student: {
@@ -57,10 +67,12 @@ export async function sendSupportRequest(input: { topic: string; message: string
       text: mail.text,
     });
     if (!info.accepted?.length) throw new Error("not accepted");
-  } catch {
+  } catch (error) {
+    log("send_failed", error);
     // A failed send does not use up the student's allowance.
     sent.get(session.user.id)?.pop();
     return { ok: false, error: "Your request could not be sent. Please try again in a few minutes." };
   }
+  log("sent");
   return { ok: true };
 }
