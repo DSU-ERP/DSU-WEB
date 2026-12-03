@@ -18,16 +18,30 @@ function sources(dir: string): string[] {
 }
 const all = sources("src");
 
-test("only placement-officer code can send email", () => {
+// The only student mail path is the support request, which always goes to
+// the fixed placement inbox and never to an address a student chooses.
+const SUPPORT = "src/features/student/lib/support-actions.ts";
+
+test("only placement-officer code and the student support request can send email", () => {
   const senders = all.filter((f) => /from "nodemailer"|smtpSettings\(/.test(read(f)) && !f.endsWith("shared/email/smtp.ts"));
   assert.deepEqual(senders.sort(), [
     "src/app/placement/company-actions.ts",
     "src/features/placement/lib/assistant.ts",
+    SUPPORT,
   ]);
 });
 
-test("student pages and components have no path to email", () => {
-  const studentFiles = all.filter((f) => f.startsWith("src/app/student/") || f.startsWith("src/features/student/"));
+test("a student support request only reaches the placement inbox", () => {
+  const action = read(SUPPORT);
+  const sendMail = action.slice(action.indexOf(".sendMail("), action.indexOf("});", action.indexOf(".sendMail(")));
+  assert.match(sendMail, /to: process\.env\.SUPPORT_EMAIL\?\.trim\(\) \|\| "erpdsu@gmail\.com"/);
+  assert.doesNotMatch(sendMail, /input\.|request\.(to|email)/, "no recipient comes from the form");
+  assert.ok(action.indexOf("await Promise.all([userSession(), studentProfile()])") < action.indexOf(".sendMail("), "the student is identified before sending");
+  assert.match(action, /if \(!allow\(session\.user\.id\)\)/, "sending is rate limited per student");
+});
+
+test("student pages and components have no other path to email", () => {
+  const studentFiles = all.filter((f) => (f.startsWith("src/app/student/") || f.startsWith("src/features/student/")) && f !== SUPPORT);
   assert.ok(studentFiles.length > 10, "student sources were found");
   for (const f of studentFiles)
     assert.doesNotMatch(read(f), /assistant-api|EmailDraft|nodemailer|smtpSettings|proposeEmail|confirmEmail|operation:\s*"(draft|confirm)"/, relative(root, f));

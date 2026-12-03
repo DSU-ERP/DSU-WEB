@@ -1,5 +1,5 @@
 "use client";
-import { useStudentScope } from "../lib/scope-context";
+import { SupportForm } from "./SupportForm";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -84,7 +84,6 @@ export function ProfileForm({
   useEffect(() => {
     if (!onboarding && tab === "Documents") void loadDocuments();
   }, [onboarding, tab]);
-  const scope = useStudentScope();
   // Student details on the Profile tab come from the university record and
   // are shown read only; they can be changed only through the campus.
   const locked = !onboarding && tab === "Profile";
@@ -148,7 +147,7 @@ export function ProfileForm({
       />
       {!onboarding && (
         <div className="st-tabs" role="tablist" aria-label="Profile settings">
-          {["Profile", "Career links", "Documents", ...(scope === "full" ? ["Preferences"] : []), "Help & support"].map(
+          {["Profile", "Career links", "Documents", "Help & support"].map(
             (item) => (
               <button
                 key={item}
@@ -472,19 +471,7 @@ export function ProfileForm({
               </>
             )}
             {!onboarding && tab === "Help & support" ? (
-              <>
-                <p className="st-muted">
-                  For a change to your USN, academic record or account access,
-                  contact your campus administrator or placement office.
-                  {scope === "full" && " For a preparation question, ask F.R.I.D.A.Y."}
-                </p>
-                {scope === "full" && <Link
-                  className="st-button st-button-secondary"
-                  href="/student/friday"
-                >
-                  Open F.R.I.D.A.Y. ↗
-                </Link>}
-              </>
+              <SupportForm />
             ) : (
               <>
                 <ErrorNote message={error} />

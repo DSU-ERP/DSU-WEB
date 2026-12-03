@@ -277,3 +277,9 @@
 /* Profile details are read only: shown greyed, never editable. */
 .st-profile-locked .st-form input[readonly], .st-profile-locked .st-form textarea[readonly] { background: var(--st-panel-alt); color: var(--st-muted); border-color: var(--st-line); cursor: not-allowed; box-shadow: none; }
 .st-profile-locked .st-form input[readonly]:focus, .st-profile-locked .st-form textarea[readonly]:focus { outline: 1px dashed var(--st-line); outline-offset: 2px; }
+
+/* Help & support request form. */
+.st-support { display: grid; gap: 16px; max-width: 720px; }
+.st-support small { display: block; text-align: right; margin-top: 4px; font-size: 11px; }
+.st-support .st-button { display: inline-flex; align-items: center; gap: 8px; }
+.st-support-done { display: grid; gap: 14px; justify-items: start; }
