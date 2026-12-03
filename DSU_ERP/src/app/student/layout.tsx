@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { competencyTestingEnabled } from "@/features/competency/server";
 import { redirect } from "next/navigation";
-import { studentProfile } from "@/features/student/lib/server";
+import { studentProfile, studentScope } from "@/features/student/lib/server";
+import { scopeRedirect } from "@/features/student/lib/scope";
 import { PATHNAME_HEADER, skillsGateRedirect, studentSegments } from "@/features/student/lib/skills";
 import { StudentShell } from "@/features/student/components/StudentShell";
 import { workspaceAccess } from "@/shared/auth/workspace";
@@ -32,6 +33,9 @@ export const dynamic = "force-dynamic";
 async function gateTarget(): Promise<string | null> {
   const segments = studentSegments((await headers()).get(PATHNAME_HEADER));
   if (!segments) return null;
+  // Pages switched off by the portal scope are never served.
+  const off = scopeRedirect(studentScope(), segments);
+  if (off) return off;
   try {
     return skillsGateRedirect(await workspaceAccess(), segments);
   } catch {
@@ -87,7 +91,8 @@ async function AuthenticatedStudentLayout({ children }: { children: React.ReactN
   }
   return (
     <StudentShell
-      competencyTesting={competencyTestingEnabled()}
+      competencyTesting={studentScope() === "full" && competencyTestingEnabled()}
+      scope={studentScope()}
       name={profile.details.fullName || profile.official.full_name}
       usn={profile.official.enrollment_no}
       // While skills onboarding is required only the onboarding flow is

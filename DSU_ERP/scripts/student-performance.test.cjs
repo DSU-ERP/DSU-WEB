@@ -1,5 +1,8 @@
 const test = require('node:test'), assert = require('node:assert/strict');
 const { build } = require('esbuild');
+// These tests exercise the proxy across every student feature; placement-only
+// rules are covered by tests/student-scope.test.ts.
+process.env.STUDENT_PORTAL_SCOPE = "full";
 async function load(entry, mocks) {
   const result = await build({ entryPoints: [entry], bundle: true, platform: 'node', format: 'cjs', jsx: 'automatic', write: false, loader: { '.css': 'empty' }, external: ['react', 'react/*'], plugins: [{ name: 'performance-boundaries', setup(b) {
     b.onResolve({ filter: /.*/ }, a => Object.hasOwn(mocks, a.path) ? { path: a.path, namespace: 'fixture' } : undefined);

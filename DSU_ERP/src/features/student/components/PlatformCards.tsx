@@ -43,6 +43,8 @@ import {
   type SkillsProfile,
   type StateBadge,
 } from "../lib/skills";
+import { platformsFor } from "../lib/scope";
+import { useStudentScope } from "../lib/scope-context";
 import { errorCode, errorDetails, errorText, skillsApi, type useSkillsProfile } from "../lib/skills-client";
 
 type Skills = ReturnType<typeof useSkillsProfile>;
@@ -83,12 +85,13 @@ export function NameMatchBadge({ value }: { value: PlatformAccount["nameMatch"] 
   );
 }
 
-/** Six platform cards: GitHub first, then the link-based platforms. */
+/** Platform cards (GitHub first, then link-based platforms), limited by the portal scope. */
 export function PlatformCards({ skills, mode }: { skills: Skills; mode: Mode }) {
+  const scope = useStudentScope();
   const byPlatform = new Map(skills.profile.accounts.map((a) => [a.platform, a]));
   return (
     <div className="st-si-cards">
-      {PLATFORMS.map((platform) =>
+      {platformsFor(scope, PLATFORMS).map((platform) =>
         platform === "github" ? (
           <GitHubCard key={platform} skills={skills} mode={mode} account={byPlatform.get("github")} />
         ) : (
@@ -738,10 +741,11 @@ function Rows<T>({
 
 /** Platform states as a compact list (review step and dashboard). */
 export function PlatformStateList({ profile }: { profile: SkillsProfile }) {
+  const scope = useStudentScope();
   const byPlatform = new Map(profile.accounts.map((a) => [a.platform, a]));
   return (
     <ul className="st-si-statelist">
-      {PLATFORMS.map((platform) => {
+      {platformsFor(scope, PLATFORMS).map((platform) => {
         const account = byPlatform.get(platform);
         const status = accountStatus(account);
         return (

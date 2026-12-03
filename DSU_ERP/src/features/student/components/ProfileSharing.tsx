@@ -22,7 +22,7 @@ import { Badge } from "./PlatformCards";
 type Skills = ReturnType<typeof useSkillsProfile>;
 
 export const VISIBILITY_OPTIONS: { key: keyof Visibility; label: string; detail: string }[] = [
-  { key: "platforms", label: "Platform links and figures", detail: "Your linked profiles, the figures you entered and figures read from GitHub and Hugging Face." },
+  { key: "platforms", label: "Platform links and figures", detail: "Your linked profiles, the figures you entered and figures read from the platforms you connected." },
   { key: "projects", label: "Featured projects", detail: "Up to three public GitHub repositories, pinned on GitHub or selected by you." },
   { key: "activity", label: "Coding activity", detail: "Public GitHub contribution counts and streaks." },
   { key: "summary", label: "AI skill summary", detail: "The latest summary you generate, unless you hide it." },
