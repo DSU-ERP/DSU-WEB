@@ -1,4 +1,4 @@
-import { Panel, Metric } from "./UI";
+import { Check, CircleCheck, ClipboardList, Trophy, Users, X } from "lucide-react";
 import { applicationStage, statusText } from "../lib/progress";
 
 export type PlacementRecordData = {
@@ -62,75 +62,79 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
           Recorded by the placement office after each round and offer decision.
         </p>
       </div>
-      <div className="st-metrics">
-        <Metric label="Drives applied" value={summary.applied} note={`${summary.inProgress} in progress`} />
-        <Metric
-          label="Interview opportunities"
-          value={summary.interviews}
-          note={`${summary.roundsAttended} rounds attended${summary.absences ? ` · ${summary.absences} missed` : ""}`}
-        />
-        <Metric label="Rounds cleared" value={summary.roundsCleared} note={`${summary.selected} final selections`} />
-        <Metric
-          label="Offers"
-          value={summary.activeOffers}
-          note={
-            summary.highestPackage === null
-              ? `${summary.offers} recorded in total`
-              : `Highest ${summary.highestPackage} LPA · ${statusText(summary.highestCategory || "")}`
-          }
-        />
-      </div>
-      <div className="st-two-col">
-        <Panel title="Applications and rounds">
+      <dl className="st-dash-kpis" aria-label="Your track record at a glance">
+        {[
+          { label: "Drives applied", value: summary.applied, note: `${summary.inProgress} in progress`, Icon: ClipboardList },
+          { label: "Interview opportunities", value: summary.interviews, note: `${summary.roundsAttended} rounds attended${summary.absences ? ` · ${summary.absences} missed` : ""}`, Icon: Users },
+          { label: "Rounds cleared", value: summary.roundsCleared, note: `${summary.selected} final selections`, Icon: CircleCheck },
+          {
+            label: "Offers",
+            value: summary.activeOffers,
+            note: summary.highestPackage === null ? `${summary.offers} recorded in total` : `Highest ${summary.highestPackage} LPA · ${statusText(summary.highestCategory || "")}`,
+            Icon: Trophy,
+          },
+        ].map(({ label, value, note, Icon }) => (
+          <div key={label} className="st-dash-card">
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+            <dd className="st-dash-kpi-note">{note}</dd>
+            <span className="st-dash-kpi-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8} /></span>
+          </div>
+        ))}
+      </dl>
+      <div className="st-pl-record">
+        <section className="st-dash-card st-dash-panel" aria-labelledby="st-record-applications">
+          <header><h2 id="st-record-applications">Applications and rounds</h2></header>
           {record.registrations.length ? (
-            <div className="st-list">
+            <ul className="st-pl-apps">
               {record.registrations.map((item) => (
-                <div className="st-list-row st-record-row" key={item.id}>
-                  <div>
-                    <p>
-                      {item.company} · {item.title}
-                    </p>
-                    <small>
-                      {item.package_lpa} LPA
-                      {item.job_category ? ` · ${item.job_category}` : ""}
-                      {" · "}
-                      {applicationStage(item, item.rounds)?.label}
-                    </small>
-                    <div className="st-opportunity-chips">
-                      {item.rounds.map((round, index) => {
-                        const result = item.results.find((r) => r.round === index + 1);
-                        return (
-                          <span
-                            key={index}
-                            className={`st-chip st-chip-${result ? tone(result.result) : "neutral"}`}
-                            title={result ? `Recorded ${new Date(result.recorded_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })}` : "Not yet held"}
-                          >
-                            {round}: {result ? statusText(result.result) : "Pending"}
-                          </span>
-                        );
-                      })}
+                <li key={item.id}>
+                  <div className="st-pl-app-head">
+                    <div>
+                      <strong>{item.company}</strong>
+                      <span>
+                        {item.title} · {item.package_lpa} LPA
+                        {item.job_category ? ` · ${item.job_category}` : ""}
+                      </span>
                     </div>
+                    <span className={`st-chip st-chip-${tone(item.status)}`}>{statusText(item.status)}</span>
                   </div>
-                  <span className={`st-chip st-chip-${tone(item.status)}`}>{statusText(item.status)}</span>
-                </div>
+                  <ol className="st-pl-rounds" aria-label={`${item.company} rounds: ${applicationStage(item, item.rounds)?.label ?? ""}`}>
+                    {item.rounds.map((round, index) => {
+                      const result = item.results.find((r) => r.round === index + 1);
+                      return (
+                        <li
+                          key={index}
+                          data-result={result ? tone(result.result) : "pending"}
+                          title={result ? `Recorded ${new Date(result.recorded_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })}` : "Not yet held"}
+                        >
+                          <span aria-hidden="true">{result?.result === "pass" ? <Check size={11} strokeWidth={3} /> : result?.result === "fail" ? <X size={11} strokeWidth={3} /> : index + 1}</span>
+                          <small>{round}</small>
+                          <em>{result ? statusText(result.result) : "Pending"}</em>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <p className="st-muted">
               You have not applied to any drive yet. Eligible drives appear above,
               and you are notified when a new one matches your profile.
             </p>
           )}
-        </Panel>
-        <Panel title="Offers received">
+        </section>
+        <section className="st-dash-card st-dash-panel" aria-labelledby="st-record-offers">
+          <header><h2 id="st-record-offers">Offers received</h2></header>
           {record.offers.length ? (
-            <div className="st-list">
+            <ul className="st-pl-offers">
               {record.offers.map((offer) => (
-                <div className="st-list-row" key={offer.id}>
+                <li key={offer.id}>
+                  <span className="st-pl-logo" aria-hidden="true">{offer.company.trim().charAt(0).toUpperCase()}</span>
                   <div>
-                    <p>
-                      {offer.company} · {offer.title}
-                    </p>
+                    <strong>{offer.company}</strong>
+                    <span>{offer.title}</span>
                     <small>
                       {offer.package_lpa} LPA · {statusText(offer.category)} ·{" "}
                       {new Date(offer.created_at).toLocaleDateString("en-IN", {
@@ -140,17 +144,17 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                     </small>
                   </div>
                   <span className={`st-chip st-chip-${tone(offer.status)}`}>{statusText(offer.status)}</span>
-                </div>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <p className="st-muted">No offers recorded yet.</p>
           )}
-          <p className="st-muted" style={{ marginTop: 12 }}>
+          <p className="st-pl-rule">
             Upward-only rule: after an active offer, you can apply only to a
             higher package category.
           </p>
-        </Panel>
+        </section>
       </div>
     </section>
   );

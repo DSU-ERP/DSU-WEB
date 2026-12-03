@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { BriefcaseBusiness, MapPin, CalendarDays, FileText, X } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, CalendarClock, CalendarDays, CircleCheck, ClipboardList, FileText, MapPin, Search, X } from "lucide-react";
 import { studentFetch } from "../lib/client";
 import { PageTitle, Metric, Empty, ErrorNote } from "./UI";
 import { applicationStage, deadlineLabel, statusText } from "../lib/progress";
@@ -227,122 +227,118 @@ export function PlacementBoard({
   return (
     <>
       <PageTitle
-        title="An opportunity worth your next step."
-        description="Published campus drives, official eligibility and your application progress."
+        eyebrow="DSU / PLACEMENT"
+        title="Placement drives"
+        description="Published campus drives, your eligibility for each one and where your applications stand."
       />
-      <div className="st-metrics">
-        <Metric label="Published opportunities" value={data.total} />
-        <Metric
-          label="Open & eligible for you"
-          value={data.rows.filter(openForMe).length}
-          note={data.total > data.rows.length ? "On this page" : undefined}
-        />
-        <Metric
-          label="Closing within 7 days"
-          value={data.rows.filter(closingSoon).length}
-        />
-        <Metric
-          label="Your applications"
-          value={data.rows.filter((item) => item.application).length}
-          note={data.total > data.rows.length ? "On this page" : undefined}
-        />
-      </div>
-      <form
-        className="st-opportunity-search st-actions"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void load();
-        }}
-      >
-        <input
-          className="st-input"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          maxLength={100}
-          placeholder="Search companies, roles or job descriptions…"
-          aria-label="Search opportunities"
-        />
-        <button className="st-button" disabled={busy}>
-          {busy ? "Searching…" : "Search opportunities"}
-        </button>
-      </form>
-      <div className="st-filter-row" role="group" aria-label="Filter opportunities">
-        {FILTERS.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
-          >
-            {label}
-            <span>{data.rows.filter((drive) => matches(drive, value)).length}</span>
-          </button>
+      <dl className="st-dash-kpis" aria-label="Placement drives at a glance">
+        {[
+          { label: "Published drives", value: data.total, note: "Shared by the placement office", Icon: BriefcaseBusiness },
+          { label: "Open & eligible for you", value: data.rows.filter(openForMe).length, note: data.total > data.rows.length ? "On this page" : "Ready to register", Icon: CircleCheck },
+          { label: "Closing within 7 days", value: data.rows.filter(closingSoon).length, note: "Register before they close", Icon: CalendarClock },
+          { label: "Your applications", value: data.rows.filter((item) => item.application).length, note: data.total > data.rows.length ? "On this page" : "Drives you registered for", Icon: ClipboardList },
+        ].map(({ label, value, note, Icon }) => (
+          <div key={label} className="st-dash-card">
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+            <dd className="st-dash-kpi-note">{note}</dd>
+            <span className="st-dash-kpi-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8} /></span>
+          </div>
         ))}
+      </dl>
+      <div className="st-dash-card st-pl-toolbar">
+        <form
+          className="st-pl-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void load();
+          }}
+        >
+          <label className="st-pl-search-field">
+            <Search size={16} aria-hidden="true" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              maxLength={100}
+              placeholder="Search companies, roles or job descriptions…"
+              aria-label="Search opportunities"
+            />
+          </label>
+          <button className="st-button" disabled={busy}>
+            {busy ? "Searching…" : "Search opportunities"}
+          </button>
+        </form>
+        <div className="st-filter-row" role="group" aria-label="Filter opportunities">
+          {FILTERS.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {label}
+              <span>{data.rows.filter((drive) => matches(drive, value)).length}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <ErrorNote message={error} />
       {visible.length ? (
-        <div className="st-grid">
-          {visible.map((drive) => (
-            <article className="st-opportunity" key={drive.id}>
-              <div className="st-opportunity-top">
-                <span className="st-company-icon">
-                  <BriefcaseBusiness size={21} />
-                </span>
-              </div>
-              <p className="st-eyebrow">{drive.company}</p>
-              <h2>{drive.title}</h2>
-              <strong className="st-package">
-                {drive.package_lpa} <small>LPA</small>
-              </strong>
-              <div className="st-opportunity-facts">
-                {drive.location && (
-                  <span>
-                    <MapPin size={13} />
-                    {drive.location}
-                  </span>
-                )}
-                {drive.registration_deadline && (
-                  <span>
-                    <CalendarDays size={13} />
-                    Register by{" "}
-                    {String(drive.registration_deadline).slice(0, 10)}
-                  </span>
-                )}
-              </div>
-              <div className="st-opportunity-chips">
-                <span
-                  className={`st-chip st-chip-${deadlineLabel(drive.registration_deadline).tone}`}
-                >
-                  {deadlineLabel(drive.registration_deadline).text}
-                </span>
-                {drive.application ? (
-                  <span className="st-chip st-chip-good">
-                    {applicationStage(drive.application, drive.rounds)?.label}
-                  </span>
-                ) : drive.eligibility.eligible ? (
-                  <span className="st-chip st-chip-good">Eligible</span>
-                ) : (
-                  <span className="st-chip st-chip-warn">
-                    {drive.eligibility.gaps.length
-                      ? `${drive.eligibility.gaps.length} requirement${drive.eligibility.gaps.length === 1 ? "" : "s"} not met`
-                      : "Not open"}
-                  </span>
-                )}
-              </div>
-              <div className="st-opportunity-bottom">
-                <span className="st-tag">{statusText(drive.status)}</span>
-                <button
-                  className="st-button st-button-secondary"
-                  onClick={() => void open(drive.id)}
-                >
-                  View opportunity ↗
-                </button>
-              </div>
-            </article>
-          ))}
+        <div className="st-pl-grid">
+          {visible.map((drive) => {
+            const deadline = deadlineLabel(drive.registration_deadline);
+            const role = drive.employment_type ? EMPLOYMENT[drive.employment_type] || drive.employment_type : null;
+            const mode = drive.work_mode ? WORK_MODE[drive.work_mode] || drive.work_mode : null;
+            return (
+              <article className="st-pl-card" key={drive.id} data-state={drive.application ? "applied" : drive.eligibility.eligible && deadline.open ? "open" : "closed"}>
+                <header>
+                  <span className="st-pl-logo" aria-hidden="true">{drive.company.trim().charAt(0).toUpperCase()}</span>
+                  <div>
+                    <p>{drive.company}</p>
+                    <h2>{drive.title}</h2>
+                  </div>
+                </header>
+                <div className="st-pl-pay">
+                  <strong>{drive.package_lpa}</strong>
+                  <span>LPA</span>
+                  {role && <small>{role}</small>}
+                </div>
+                <ul className="st-pl-facts">
+                  {drive.location && <li><MapPin size={13} aria-hidden="true" />{drive.location}{mode ? ` · ${mode}` : ""}</li>}
+                  {drive.registration_deadline && <li><CalendarDays size={13} aria-hidden="true" />Register by {String(drive.registration_deadline).slice(0, 10)}</li>}
+                </ul>
+                <div className="st-opportunity-chips">
+                  <span className={`st-chip st-chip-${deadline.tone}`}>{deadline.text}</span>
+                  {drive.application ? (
+                    <span className="st-chip st-chip-good">
+                      {applicationStage(drive.application, drive.rounds)?.label}
+                    </span>
+                  ) : drive.eligibility.eligible ? (
+                    <span className="st-chip st-chip-good">Eligible</span>
+                  ) : (
+                    <span className="st-chip st-chip-warn">
+                      {drive.eligibility.gaps.length
+                        ? `${drive.eligibility.gaps.length} requirement${drive.eligibility.gaps.length === 1 ? "" : "s"} not met`
+                        : "Not open"}
+                    </span>
+                  )}
+                </div>
+                <footer>
+                  <span className="st-tag">{statusText(drive.status)}</span>
+                  <button
+                    className="st-button st-button-secondary"
+                    onClick={() => void open(drive.id)}
+                  >
+                    View opportunity <ArrowUpRight size={14} aria-hidden="true" />
+                  </button>
+                </footer>
+              </article>
+            );
+          })}
         </div>
       ) : (
-        <div className="st-panel">
+        <div className="st-dash-card st-pl-empty">
+          <span aria-hidden="true"><BriefcaseBusiness size={20} strokeWidth={1.7} /></span>
           <Empty
             title={
               filter !== "all" && data.rows.length
@@ -360,9 +356,9 @@ export function PlacementBoard({
           </Empty>
         </div>
       )}
-      <div className="st-form-actions">
+      <div className="st-pl-pager">
         <span className="st-muted">
-          Page {data.page} · {data.total} opportunities
+          Page {data.page} · {data.total} {data.total === 1 ? "opportunity" : "opportunities"}
         </span>
         <div className="st-actions">
           <button

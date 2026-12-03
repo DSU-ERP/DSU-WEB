@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DateLabel, Progress } from "./UI";
-import { ArrowRight, ArrowUpRight, Mic, Sparkles, MessageSquare, Check, ChevronDown, FileText, BriefcaseBusiness, CodeXml, CircleUserRound } from "lucide-react";
+import { ArrowRight, ArrowUpRight, Mic, Sparkles, MessageSquare, Check, ChevronDown, FileText, BriefcaseBusiness, GraduationCap, ClipboardList, Trophy, CalendarClock } from "lucide-react";
 import type { Notice, OfficialStudent } from "../lib/types";
 import { PLATFORM_LABELS, type SkillsProfile } from "../lib/skills";
 import { PLACEMENT_PLATFORMS, type StudentScope } from "../lib/scope";
@@ -255,6 +255,7 @@ export function Dashboard({ data, skills, skillsError, notices = null, careerInt
  * application pipeline, notifications and the placement profile. Interview,
  * test and readiness content is switched off in this scope.
  */
+const STATUS_TONE: Record<string, string> = { selected: "good", placed: "good", rejected: "bad", "in-progress": "warn" };
 function PlacementHome({ data, skills, skillsError, notices }: { data: DashboardData; skills?: SkillsProfile | null; skillsError?: string; notices: NotificationList | null }) {
   const words = (data.profile.fullName || data.official.full_name).trim().split(/\s+/);
   const first = words.find((word) => word.replace(/\./g, "").length > 1) || words[0] || "there";
@@ -263,70 +264,105 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
   const hour = Number(now.toLocaleString("en-GB", { hour: "2-digit", hour12: false, timeZone: "Asia/Kolkata" }));
   const greeting = hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
   const standing = academicStanding(data.official.cgpa);
-  const pipeline = data.pipeline ? [
+  const pipeline: [string, number][] = data.pipeline ? [
     ["Registered", data.pipeline.registered], ["In progress", data.pipeline.inProgress],
     ["Selected", data.pipeline.selected], ["Placed", data.pipeline.placed], ["Rejected", data.pipeline.rejected],
   ] : ["registered", "in-progress", "selected", "placed", "rejected"].map((status) => [statusText(status), data.applications.filter((item) => item.status === status).length]);
   const applications = data.pipeline?.total ?? data.applications.length;
   const offers = data.pipeline ? data.pipeline.selected + data.pipeline.placed : data.applications.filter((item) => item.status === "selected" || item.status === "placed").length;
+  const openDeadlines = data.deadlines.filter((drive) => deadlineLabel(drive.registration_deadline).open);
+  const closingSoon = openDeadlines.filter((drive) => deadlineLabel(drive.registration_deadline).tone !== "neutral").length;
   const unlinked = skills ? PLACEMENT_PLATFORMS.filter((platform) => !skills.accounts.some((a) => a.platform === platform && a.state === "linked")) : [];
-  const deadline = data.deadlines[0];
-  const next = deadline
-    ? { title: `Register for ${deadline.company}`, reason: `${deadline.title}. Registration ${deadlineLabel(deadline.registration_deadline).text.toLowerCase()}.`, href: `/student/placement?drive=${deadline.id}`, label: "View drive" }
-    : unlinked.length
-      ? { title: `Link your ${unlinked.map((p) => PLATFORM_LABELS[p]).join(" and ")} profile${unlinked.length > 1 ? "s" : ""}`, reason: "Placement officers see your coding profiles alongside your academic record.", href: "/student/connections#platforms", label: "Open skills profile" }
-      : { title: "Explore open placement drives", reason: "See what each drive asks for and register for the ones that fit you.", href: "/student/placement", label: "Browse drives" };
-  const tools = [
-    { title: "Placement drives", note: "Open drives, requirements and registration", href: "/student/placement", Icon: BriefcaseBusiness },
-    { title: "Skills profile", note: "GitHub, LeetCode and featured projects", href: "/student/connections", Icon: CodeXml },
-    { title: "Your profile", note: "Your details, links and documents", href: "/student/settings", Icon: CircleUserRound },
+  const { official } = data;
+  const identity = [
+    official.enrollment_no,
+    official.department_short_name || official.department_name,
+    official.current_semester && `Semester ${official.current_semester}`,
+    official.source_batch && `Batch ${official.source_batch}`,
+  ].filter((item): item is string => !!item);
+  const kpis = [
+    { label: "Official CGPA", value: standing.value, note: standing.band, Icon: GraduationCap },
+    { label: "Applications", value: applications, note: "Drives you registered for", Icon: ClipboardList },
+    { label: "Offers", value: offers, note: "Selected or placed", Icon: Trophy },
+    { label: "Open deadlines", value: openDeadlines.length, note: closingSoon ? `${closingSoon} closing within a week` : "Drives open for registration", Icon: CalendarClock },
   ];
+  const stageTotal = pipeline.reduce((sum, [, count]) => sum + count, 0);
   return (
-    <div className="st-home st-home--compact">
-      <header className="st-home-welcome">
+    <div className="st-home st-dash">
+      <header className="st-dash-head st-home-welcome">
         <div>
-          <p className="st-home-date">{now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", month: "long", day: "numeric" })}</p>
+          <p className="st-dash-date">{now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", month: "long", day: "numeric" })}</p>
           <h1>{greeting}, {name}.</h1>
+          {identity.length > 0 && <p className="st-dash-identity">{identity.map((item) => <span key={item}>{item}</span>)}</p>}
         </div>
-        <nav className="st-home-launcher" aria-label="Placement">
-          {tools.map(({ title, note, href, Icon }) => (
-            <Link key={href} href={href} title={note}>
-              <Icon size={15} strokeWidth={1.7} aria-hidden="true" />
-              {title}
-            </Link>
-          ))}
-        </nav>
       </header>
 
-      <section className="st-home-next" aria-labelledby="home-next-title">
-        <div><p className="st-home-kicker">A good next step</p><h2 id="home-next-title">{next.title}</h2><p>{next.reason}</p></div>
-        <Link className="st-home-primary" href={next.href}>{next.label}<ArrowRight size={16} /></Link>
-      </section>
-
-      <dl className="st-home-stats st-home-stats--three" aria-label="Your placement at a glance">
-        {[
-          { label: "Official CGPA", value: standing.value, note: standing.band },
-          { label: "Applications", value: applications, note: "Drives you registered for" },
-          { label: "Offers", value: offers, note: "Selected or placed" },
-        ].map((item) => <div key={item.label} title={item.note}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+      <dl className="st-dash-kpis" aria-label="Your placement at a glance">
+        {kpis.map(({ label, value, note, Icon }) => (
+          <div key={label} className="st-dash-card">
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+            <dd className="st-dash-kpi-note">{note}</dd>
+            <span className="st-dash-kpi-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8} /></span>
+          </div>
+        ))}
       </dl>
 
-      <div className="st-home-columns">
-        <div className="st-home-main">
-          <section className="st-home-section" aria-labelledby="home-deadlines-title">
+      <div className="st-dash-grid">
+        <div className="st-dash-main">
+          <section className="st-dash-card st-dash-panel" aria-labelledby="home-deadlines-title">
             <header><h2 id="home-deadlines-title">Drive deadlines</h2><Link href="/student/placement">All drives<ArrowUpRight size={14} /></Link></header>
-            {data.deadlines.length ? <div className="st-home-deadlines">{data.deadlines.slice(0, 5).map((drive) => <Link key={drive.id} href={`/student/placement?drive=${drive.id}`}><div><strong>{drive.company}</strong><span>{drive.title}</span></div><span className={`st-chip st-chip-${deadlineLabel(drive.registration_deadline).tone}`}>{deadlineLabel(drive.registration_deadline).text}</span></Link>)}</div> : <p className="st-home-quiet">No registration deadlines right now. New drives appear here as soon as they open.</p>}
+            {data.deadlines.length ? (
+              <table className="st-dash-table">
+                <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Registration</th></tr></thead>
+                <tbody>{data.deadlines.slice(0, 6).map((drive) => {
+                  const status = deadlineLabel(drive.registration_deadline);
+                  return <tr key={drive.id}>
+                    <td><Link href={`/student/placement?drive=${drive.id}`}>{drive.company}</Link></td>
+                    <td>{drive.title}</td>
+                    <td><span className={`st-chip st-chip-${status.tone}`}>{status.text}</span></td>
+                  </tr>;
+                })}</tbody>
+              </table>
+            ) : <DashEmpty Icon={CalendarClock} title="No open deadlines" text="New drives appear here as soon as they open." />}
           </section>
 
-          <section className="st-home-section st-home-applications" aria-labelledby="home-applications-title">
+          <section className="st-dash-card st-dash-panel" aria-labelledby="home-applications-title">
             <header><h2 id="home-applications-title">Placement journey</h2><Link href="/student/placement">Your applications<ArrowUpRight size={14} /></Link></header>
-            <dl className="st-home-pipeline">{pipeline.map(([label, count]) => <div key={String(label)}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
-            {data.applications.length ? <div className="st-home-rows">{data.applications.slice(0, 5).map((item) => <Link key={item.id} href={`/student/placement?drive=${item.drive_id}`}><div><strong>{item.company}</strong><span>{item.title}</span></div><small className="st-tag">{statusText(item.status)}</small></Link>)}</div> : <p className="st-home-quiet">Your applications will appear here when you register for a placement drive.</p>}
+            <div className="st-dash-stagebar" aria-hidden="true">
+              {stageTotal ? pipeline.map(([label, count]) => count > 0 && <span key={label} data-stage={label} style={{ flexGrow: count }} />) : <span data-stage="empty" />}
+            </div>
+            <dl className="st-dash-stages">{pipeline.map(([label, count]) => <div key={label} data-stage={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
+            {data.applications.length ? (
+              <table className="st-dash-table">
+                <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
+                <tbody>{data.applications.slice(0, 6).map((item) => <tr key={item.id}>
+                  <td><Link href={`/student/placement?drive=${item.drive_id}`}>{item.company}</Link></td>
+                  <td>{item.title}</td>
+                  <td><span className={`st-chip st-chip-${STATUS_TONE[item.status] ?? "neutral"}`}>{statusText(item.status)}</span></td>
+                </tr>)}</tbody>
+              </table>
+            ) : <DashEmpty Icon={BriefcaseBusiness} title="No applications yet" text="Your applications will appear here when you register for a placement drive." />}
           </section>
         </div>
 
-        <aside className="st-home-aside" aria-label="Campus updates">
-          <NotificationsPanel initial={notices} className="st-home-notices" empty="You are all caught up. Drive invitations, selections and campus notices will appear here." />
+        <aside className="st-dash-side" aria-label="Profile and campus updates">
+          <section className="st-dash-card st-dash-panel" aria-labelledby="home-profile-title">
+            <header><h2 id="home-profile-title">Profile snapshot</h2><Link href="/student/settings">Open<ArrowUpRight size={14} /></Link></header>
+            <dl className="st-dash-facts">
+              <div><dt>USN</dt><dd>{official.enrollment_no}</dd></div>
+              {official.course_name && <div><dt>Programme</dt><dd>{official.course_name}</dd></div>}
+              {official.department_name && <div><dt>Department</dt><dd>{official.department_name}</dd></div>}
+              {official.current_semester && <div><dt>Semester</dt><dd>{official.current_semester}</dd></div>}
+            </dl>
+            {skills && <ul className="st-dash-platforms" aria-label="Coding profiles">
+              {PLACEMENT_PLATFORMS.map((platform) => <li key={platform}>
+                <span>{PLATFORM_LABELS[platform]}</span>
+                {unlinked.includes(platform) ? <Link className="st-chip st-chip-neutral" href="/student/connections#platforms">Link profile</Link> : <span className="st-chip st-chip-good">Linked</span>}
+              </li>)}
+            </ul>}
+          </section>
+          <NotificationsPanel initial={notices} className="st-home-notices st-dash-notices" empty="You are all caught up. Drive invitations, selections and campus notices will appear here." />
         </aside>
       </div>
 
@@ -341,4 +377,12 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
       </div>}
     </div>
   );
+}
+
+function DashEmpty({ Icon, title, text }: { Icon: typeof CalendarClock; title: string; text: string }) {
+  return <div className="st-dash-empty">
+    <span aria-hidden="true"><Icon size={18} strokeWidth={1.7} /></span>
+    <strong>{title}</strong>
+    <p>{text}</p>
+  </div>;
 }
