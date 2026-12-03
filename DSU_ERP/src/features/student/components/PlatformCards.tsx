@@ -228,17 +228,6 @@ function LinkedActions({
   };
   return (
     <>
-      {mode === "manage" && (
-        <label className="st-si-switch">
-          <input
-            type="checkbox"
-            checked={account.visible}
-            disabled={busy}
-            onChange={(e) => void run(`${account.platform}-visible`, () => skillsApi.accountVisibility(account.platform, e.target.checked))}
-          />
-          <span>Show this platform to placement officers</span>
-        </label>
-      )}
       {confirm ? (
         <div className="st-si-confirm" role="group" aria-label={`Disconnect ${name}`}>
           <p>

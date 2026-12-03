@@ -61,10 +61,9 @@ export function SkillsDashboard({ profile, error }: { profile: SkillsProfile | n
             <div><dt>CGPA category</dt><dd>{a.categoryLabel || "Unclassified"}</dd></div>
             <div><dt>Category rank</dt><dd className="st-si-num">{rankText(r.categoryRank, r.categorySize, rankReason(a.cgpa))}</dd></div>
             <div><dt>Batch rank</dt><dd className="st-si-num">{rankText(r.batchRank, r.batchSize, rankReason(a.cgpa))}</dd></div>
-            <div><dt>Placement eligibility</dt><dd>{a.eligible === null ? "Not determined" : a.eligible ? "Eligible" : "Not eligible"}</dd></div>
             <div><dt>Passing-out batch</dt><dd>{a.batch || "Not recorded"}</dd></div>
           </dl>
-          <p className="st-si-fine">Dense rank by official CGPA within your passing-out batch. Eligibility follows the official CGPA rule (6.75 or above).</p>
+          <p className="st-si-fine">Dense rank by official CGPA within your passing-out batch.</p>
         </section>
 
         <section className="st-si-block" aria-labelledby="skills-technical">
@@ -121,7 +120,7 @@ export function SkillsDashboard({ profile, error }: { profile: SkillsProfile | n
             <h3 id="skills-readiness">Profile checklist</h3>
           </header>
           <ul className="st-si-readiness">
-            {profile.readiness.items.map((item) => {
+            {profile.readiness.items.filter((item) => item.key !== "academic_eligibility").map((item) => {
               const state = READINESS_STATE[item.state] || READINESS_STATE.unavailable;
               return (
                 <li key={item.key}>

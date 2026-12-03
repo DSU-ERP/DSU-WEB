@@ -1,4 +1,5 @@
 "use client";
+import { useStudentScope } from "../lib/scope-context";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
@@ -83,11 +84,16 @@ export function ProfileForm({
   useEffect(() => {
     if (!onboarding && tab === "Documents") void loadDocuments();
   }, [onboarding, tab]);
+  const scope = useStudentScope();
+  // Student details on the Profile tab come from the university record and
+  // are shown read only; they can be changed only through the campus.
+  const locked = !onboarding && tab === "Profile";
   const input = (key: keyof ProfileDetails, title: string, type = "text") => (
     <label key={key}>
       {title}
       <input
         type={type}
+        readOnly={locked}
         value={String(details[key])}
         onChange={(e) =>
           change(
@@ -142,7 +148,7 @@ export function ProfileForm({
       />
       {!onboarding && (
         <div className="st-tabs" role="tablist" aria-label="Profile settings">
-          {["Profile", "Career links", "Documents", "Preferences", "Help & support"].map(
+          {["Profile", "Career links", "Documents", ...(scope === "full" ? ["Preferences"] : []), "Help & support"].map(
             (item) => (
               <button
                 key={item}
@@ -156,7 +162,7 @@ export function ProfileForm({
           )}
         </div>
       )}
-      <div className={onboarding ? "st-onboarding" : ""}>
+      <div className={onboarding ? "st-onboarding" : locked ? "st-profile-locked" : ""}>
         {onboarding && (
           <aside className="st-steps">
             {STEPS.map((title, index) => (
@@ -201,6 +207,7 @@ export function ProfileForm({
                   <label>
                     Bio
                     <textarea
+                      readOnly={locked}
                       value={details.bio}
                       maxLength={2000}
                       onChange={(e) => change("bio", e.target.value)}
@@ -228,12 +235,12 @@ export function ProfileForm({
                   {input("specialization", "Specialization")}
                   {input("semester", "Semester")}
                   {input("graduationYear", "Graduation year")}
-                  {input("attendanceGoal", "Attendance goal (%)", "number")}
                   {input("dreamRoles", "Dream roles")}
                 </div>
                 <p className="st-muted">
-                  Personal preferences do not replace official academic or
-                  placement eligibility records.
+                  {locked
+                    ? "These details are read only. To correct any of them, contact your placement office."
+                    : "Personal preferences do not replace official academic records."}
                 </p>
               </>
             )}
@@ -468,15 +475,15 @@ export function ProfileForm({
               <>
                 <p className="st-muted">
                   For a change to your USN, academic record or account access,
-                  contact your campus administrator or placement office. For a
-                  preparation question, ask F.R.I.D.A.Y.
+                  contact your campus administrator or placement office.
+                  {scope === "full" && " For a preparation question, ask F.R.I.D.A.Y."}
                 </p>
-                <Link
+                {scope === "full" && <Link
                   className="st-button st-button-secondary"
                   href="/student/friday"
                 >
                   Open F.R.I.D.A.Y. ↗
-                </Link>
+                </Link>}
               </>
             ) : (
               <>
@@ -500,7 +507,7 @@ export function ProfileForm({
                       Back to dashboard
                     </Link>
                   )}
-                  <button className="st-button" disabled={busy}>
+                  {!locked && <button className="st-button" disabled={busy}>
                     {busy
                       ? "Saving…"
                       : onboarding
@@ -508,7 +515,7 @@ export function ProfileForm({
                           ? "Enter your workspace ↗"
                           : "Continue →"
                         : "Save changes"}
-                  </button>
+                  </button>}
                 </div>
               </>
             )}

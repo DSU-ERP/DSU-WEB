@@ -64,7 +64,7 @@ export function VisibilityForm({ skills, onSaved, submitLabel = "Save visibility
         <div>
           <p>
             <strong>Always visible to authorized Placement Officers:</strong> your official institution record (name, USN, department, programme,
-            batch, semester, official CGPA, CGPA category, ranks and placement eligibility). These come from the university ERP, not from you.
+            batch, semester, official CGPA, CGPA category and ranks). These come from the university ERP, not from you.
           </p>
           <p>DSU reads public data only. Private GitHub repositories are never accessed.</p>
         </div>
@@ -141,7 +141,6 @@ export function PlacementPreview({ profile }: { profile: SkillsProfile }) {
             <div><dt>Category</dt><dd>{a.categoryLabel || "Unclassified"}</dd></div>
             <div><dt>Category rank</dt><dd>{rankText(view.ranking.categoryRank, view.ranking.categorySize, reason)}</dd></div>
             <div><dt>Batch rank</dt><dd>{rankText(view.ranking.batchRank, view.ranking.batchSize, reason)}</dd></div>
-            <div><dt>Placement eligibility</dt><dd>{a.eligible === null ? "Not determined" : a.eligible ? "Eligible" : "Not eligible"}</dd></div>
           </dl>
         </div>
         <div className="st-si-preview-block">

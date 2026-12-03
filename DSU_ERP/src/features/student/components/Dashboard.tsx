@@ -275,9 +275,9 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
     ? { title: `Register for ${deadline.company}`, reason: `${deadline.title}. Registration ${deadlineLabel(deadline.registration_deadline).text.toLowerCase()}.`, href: `/student/placement?drive=${deadline.id}`, label: "View drive" }
     : unlinked.length
       ? { title: `Link your ${unlinked.map((p) => PLATFORM_LABELS[p]).join(" and ")} profile${unlinked.length > 1 ? "s" : ""}`, reason: "Placement officers see your coding profiles alongside your academic record.", href: "/student/connections#platforms", label: "Open skills profile" }
-      : { title: "Explore open placement drives", reason: "Check eligibility and register for the drives that fit you.", href: "/student/placement", label: "Browse drives" };
+      : { title: "Explore open placement drives", reason: "See what each drive asks for and register for the ones that fit you.", href: "/student/placement", label: "Browse drives" };
   const tools = [
-    { title: "Placement drives", note: "Open drives, eligibility and registration", href: "/student/placement", Icon: BriefcaseBusiness },
+    { title: "Placement drives", note: "Open drives, requirements and registration", href: "/student/placement", Icon: BriefcaseBusiness },
     { title: "Skills profile", note: "GitHub, LeetCode and featured projects", href: "/student/connections", Icon: CodeXml },
     { title: "Your profile", note: "Your details, links and documents", href: "/student/settings", Icon: CircleUserRound },
   ];
@@ -303,10 +303,9 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
         <Link className="st-home-primary" href={next.href}>{next.label}<ArrowRight size={16} /></Link>
       </section>
 
-      <dl className="st-home-stats" aria-label="Your placement at a glance">
+      <dl className="st-home-stats st-home-stats--three" aria-label="Your placement at a glance">
         {[
-          { label: "Official CGPA", value: standing.value, note: standing.note },
-          { label: "Placement eligibility", value: data.academicEligibility === null ? "Not determined" : data.academicEligibility ? "Eligible" : "Not eligible", note: "Official CGPA rule" },
+          { label: "Official CGPA", value: standing.value, note: standing.band },
           { label: "Applications", value: applications, note: "Drives you registered for" },
           { label: "Offers", value: offers, note: "Selected or placed" },
         ].map((item) => <div key={item.label} title={item.note}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}

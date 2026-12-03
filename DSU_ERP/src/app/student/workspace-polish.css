@@ -236,6 +236,7 @@
 .st-home--compact .st-home-checklist { margin-top: 12px; padding: 12px 4px 0; border-top: 0; }
 .st-home--compact .st-home-stats { padding: 20px 4px 22px; }
 .st-home--compact .st-home-stats dd { font-size: 22px; }
+.st-home-stats--three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .st-home--compact .st-home-columns { padding-top: 22px; }
 .st-home--compact .st-home-section { margin-bottom: 24px; }
 .st-home--compact .st-home-applications { padding-top: 20px; }
@@ -272,3 +273,7 @@
   .st-home-fold > summary, .st-home-fold-link { padding: 13px 14px; }
   .st-home-fold-body { padding: 4px 14px 16px; }
 }
+
+/* Profile details are read only: shown greyed, never editable. */
+.st-profile-locked .st-form input[readonly], .st-profile-locked .st-form textarea[readonly] { background: var(--st-panel-alt); color: var(--st-muted); border-color: var(--st-line); cursor: not-allowed; box-shadow: none; }
+.st-profile-locked .st-form input[readonly]:focus, .st-profile-locked .st-form textarea[readonly]:focus { outline: 1px dashed var(--st-line); outline-offset: 2px; }
