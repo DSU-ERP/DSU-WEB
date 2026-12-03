@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ChevronLeft, ChevronRight, Pause, Play } from 'lucide-react';
 
-const SLIDES = [
+export type Slide = { src: string; w: number; h: number; pos: string; caption: string; alt: string };
+
+export const CAMPUS_SLIDES: Slide[] = [
   { src: '/assets/landing/photos/campus-courtyard', w: 2880, h: 752, pos: '50% 55%', caption: 'The central courtyard', alt: 'The central courtyard of the Harohalli campus between the twin towers, with its gardens and fountain' },
   { src: '/assets/landing/photos/ai-centre', w: 1825, h: 929, pos: '50% 50%', caption: 'The NVIDIA AI centre', alt: 'Students working at laptops in the NVIDIA Centre for Artificial Intelligence and High Performance Computing on campus' },
   { src: '/assets/landing/photos/students-colonnade', w: 1600, h: 1066, pos: '50% 40%', caption: 'Students at the colonnade', alt: 'Students leaping in celebration in front of the colonnade' },
@@ -16,7 +18,7 @@ const DELAY = 3000;
  * pause control. It always advances (the owner's call); it only waits while
  * it is off screen or the tab is hidden. Reduced motion drops the drift.
  */
-export function CampusSlideshow() {
+export function CampusSlideshow({ slides: SLIDES = CAMPUS_SLIDES, label = 'The campus', dark = false }: { slides?: Slide[]; label?: string; dark?: boolean }) {
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(true);
   const [visible, setVisible] = useState(true);
@@ -30,17 +32,18 @@ export function CampusSlideshow() {
     return () => { io.disconnect(); document.removeEventListener('visibilitychange', vis); };
   }, []);
 
+  const count = SLIDES.length;
   const running = playing && visible;
   useEffect(() => {
     if (!running) return;
-    const t = window.setTimeout(() => setIndex(i => (i + 1) % SLIDES.length), DELAY);
+    const t = window.setTimeout(() => setIndex(i => (i + 1) % count), DELAY);
     return () => window.clearTimeout(t);
-  }, [running, index]);
+  }, [running, index, count]);
 
-  const go = useCallback((d: number) => setIndex(i => (i + d + SLIDES.length) % SLIDES.length), []);
+  const go = useCallback((d: number) => setIndex(i => (i + d + count) % count), [count]);
 
-  return <div ref={root} className={`cp-slides${running ? ' is-running' : ''}`}
-    role="region" aria-roledescription="carousel" aria-label="The campus">
+  return <div ref={root} className={`cp-slides${dark ? ' cp-slides-dark' : ''}${running ? ' is-running' : ''}`}
+    role="region" aria-roledescription="carousel" aria-label={label}>
     <div className="cp-slides-frame">
       {SLIDES.map((s, i) => (
         // eslint-disable-next-line @next/next/no-img-element

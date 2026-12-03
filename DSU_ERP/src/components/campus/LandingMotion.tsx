@@ -70,9 +70,9 @@ export function LandingMotion() {
         });
 
         // 5. Campus: the slideshow frame opens up as it arrives.
-        gsap.fromTo('.cp-slides-frame', { clipPath: 'inset(12% 10% 12% 10% round 20px)' }, {
+        gsap.fromTo('.cp-campus-grid .cp-slides-frame', { clipPath: 'inset(12% 10% 12% 10% round 20px)' }, {
           clipPath: 'inset(0% 0% 0% 0% round 20px)', ease: 'none',
-          scrollTrigger: { trigger: '.cp-slides', start: 'top 90%', end: 'top 35%', scrub: 0.6 },
+          scrollTrigger: { trigger: '.cp-campus-grid .cp-slides', start: 'top 90%', end: 'top 35%', scrub: 0.6 },
         });
 
         // 6. AI Factory: facts in order.

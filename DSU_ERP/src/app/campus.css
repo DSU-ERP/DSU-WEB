@@ -298,7 +298,7 @@ a.cp-navlink:hover::after, a.cp-navlink:focus-visible::after { transform: scaleX
 }
 @media (max-width: 60rem) {
   :root { --cp-nav-h: 72px; }
-  .cp-cobrand { display: none; }
+  .cp-cobrand { font-size: 0.8125rem; }
   .cp-split { grid-template-columns: minmax(0, 1fr); }
   .cp-steps-grid { grid-template-columns: minmax(0, 1fr); }
   .cp-steps-head { position: static; }
@@ -374,3 +374,17 @@ a.cp-navlink:hover::after, a.cp-navlink:focus-visible::after { transform: scaleX
 @media (prefers-reduced-motion: reduce) {
   .cp-slide { transition: opacity 0.2s linear; transform: none; }
 }
+
+/* Slideshow on the night band (AI Factory). */
+.cp-slides-dark .cp-slides-frame { background: var(--cp-night-deep); }
+.cp-slides-dark .cp-slides-bar .cp-label { color: var(--cp-ivory); }
+.cp-slides-dark .cp-slides-count { color: var(--cp-ivory-3); }
+.cp-slides-dark .cp-slides-ticks > span { background: var(--cp-night-rule); }
+.cp-slides-dark .cp-slides-ticks > span > span { background: var(--cp-ivory); }
+.cp-slides-dark .cp-slides-ctrl button { color: var(--cp-ivory); border-color: var(--cp-night-rule); }
+.cp-slides-dark .cp-slides-ctrl button:hover { background: var(--cp-ivory); color: var(--cp-night); border-color: var(--cp-ivory); }
+.cp-slides-dark .cp-slides-bar { grid-template-columns: minmax(0, 1fr) auto; }
+.cp-slides-dark .cp-slides-ticks { display: none; }
+
+/* NVIDIA AI Factory sits alone in the right corner: no hairline. */
+.cp-cobrand { padding-left: 0; border-left: 0; }
