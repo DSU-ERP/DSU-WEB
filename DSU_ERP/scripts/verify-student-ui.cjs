@@ -27,7 +27,7 @@ const mocks = {...require("./harness-server-mocks.cjs"), "next/link": "import Re
     await page.goto(origin + "/student/dashboard"); await page.getByRole("heading", { name: /Good .*Example/ }).waitFor();
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     assert.equal(await page.getByText("Not measured", { exact: true }).count(), 1);
-    assert.equal(await page.getByRole("navigation", {name:"Start preparing"}).getByRole("link").count(), 3);
+    assert.equal(await page.getByRole("navigation", {name:"Start preparing"}).getByRole("link").count(), 4);
     assert.equal(await page.locator(".st-home-stats > div").count(), 4);
     assert.equal(await page.getByRole("link", {name:"Complete setup",exact:true}).count(), 1);
     await page.getByRole("button", { name: "Use dark theme" }).click(); assert.equal(await page.locator(".st-dark").count(), 1);

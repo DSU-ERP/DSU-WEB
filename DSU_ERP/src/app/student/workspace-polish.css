@@ -220,3 +220,55 @@
 .st-calm-shell .st-nav-group > a[aria-current="page"] { box-shadow: inset 3px 0 var(--st-yellow); }
 .st-calm-shell .st-nav-group > a[aria-current="page"] > svg { color: var(--st-gold); }
 .st-calm-shell > .st-sidebar > .st-brand { font-size: inherit; letter-spacing: normal; }
+
+/* Compact student Home: what needs action stays on screen; the detailed
+   preparation breakdown, placement profile and career intelligence open on
+   demand below. Mirrors the placement officer Home. */
+.st-home--compact .st-home-welcome { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; text-align: left; padding: 6px 0 20px; }
+.st-home--compact .st-home-date { margin-bottom: 6px; }
+.st-home--compact .st-home-welcome h1 { font-size: clamp(24px, 2.4vw, 32px); text-wrap: balance; }
+.st-home--compact .st-home-launcher { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; }
+.st-home--compact .st-home-launcher a { flex-direction: row; align-items: center; gap: 8px; min-height: 38px; padding: 8px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 500; }
+.st-home--compact .st-home-launcher a > svg { color: var(--st-muted); flex-shrink: 0; }
+.st-home--compact .st-home-next { padding: 16px 20px; gap: 16px; }
+.st-home--compact .st-home-next h2 { font-size: 15px; }
+.st-home--compact .st-home-next > div > p:last-child { margin-top: 2px; }
+.st-home--compact .st-home-checklist { margin-top: 12px; padding: 12px 4px 0; border-top: 0; }
+.st-home--compact .st-home-stats { padding: 20px 4px 22px; }
+.st-home--compact .st-home-stats dd { font-size: 22px; }
+.st-home--compact .st-home-columns { padding-top: 22px; }
+.st-home--compact .st-home-section { margin-bottom: 24px; }
+.st-home--compact .st-home-applications { padding-top: 20px; }
+.st-home--compact .st-tag { white-space: nowrap; flex-shrink: 0; }
+.st-home-events > article { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 0; margin: 0; border-bottom: 1px solid var(--st-line); }
+.st-home-events > article > div { min-width: 0; }
+.st-home-events span { display: block; font-size: 12px; color: var(--st-muted); margin-top: 3px; }
+.st-home-events .st-home-event-time { flex-shrink: 0; margin: 0; text-align: right; }
+.st-home--compact .st-home-deadlines { margin-top: 0; }
+.st-home--compact .st-home-deadlines > a { padding: 12px 0; }
+
+.st-home-more { display: grid; gap: 8px; border-top: 1px solid var(--st-line); padding-top: 22px; margin-top: 6px; }
+.st-home-fold { border: 1px solid var(--st-line); border-radius: 12px; background: var(--st-panel); }
+.st-home-fold > summary, .st-home-fold-link { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 18px; cursor: pointer; list-style: none; }
+.st-home-fold > summary::-webkit-details-marker { display: none; }
+.st-home-fold strong { display: block; font-size: 14px; font-weight: 500; letter-spacing: -.015em; }
+.st-home-fold summary small, .st-home-fold-link small { display: block; font-size: 12px; color: var(--st-muted); margin-top: 2px; line-height: 1.5; }
+.st-home-fold-mark { color: var(--st-muted); flex-shrink: 0; transition: transform .2s cubic-bezier(.25, 1, .5, 1); }
+.st-home-fold[open] > summary .st-home-fold-mark { transform: rotate(180deg); }
+.st-home-fold > summary:hover, .st-home-fold-link:hover { background: color-mix(in srgb, var(--st-panel-alt) 50%, var(--st-panel)); border-radius: 12px; }
+.st-home-fold > summary:focus-visible, .st-home-fold-link:focus-visible { outline: 2px solid var(--st-text); outline-offset: 2px; border-radius: 12px; }
+.st-home-fold-body { padding: 4px 18px 20px; border-top: 1px solid var(--st-line); }
+.st-home-fold-body > .st-home-readiness { margin-top: 18px; }
+.st-home-fold-body > .st-si-dash { margin: 0; border: 0; padding: 14px 0 0; background: none; }
+.st-home-fold-body > .st-si-dash > .st-si-dash-head h2 { display: none; }
+@media (prefers-reduced-motion: reduce) { .st-home-fold-mark { transition: none; } }
+@media (max-width: 760px) {
+  .st-home--compact .st-home-welcome { align-items: flex-start; flex-direction: column; gap: 14px; }
+  .st-home--compact .st-home-launcher { display: grid; grid-template-columns: 1fr 1fr; width: 100%; }
+  .st-home--compact .st-home-launcher a { border-radius: 10px; }
+  .st-home--compact .st-home-launcher a > span:not(.st-home-launch-icon) { display: initial; }
+  .st-home--compact .st-home-next .st-home-primary { margin-left: 0; }
+  .st-home--compact .st-home-stats { grid-template-columns: 1fr 1fr; gap: 16px; }
+  .st-home-fold > summary, .st-home-fold-link { padding: 13px 14px; }
+  .st-home-fold-body { padding: 4px 14px 16px; }
+}
