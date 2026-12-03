@@ -47,7 +47,7 @@ export function SupportForm() {
           placeholder="Describe the problem or what you would like changed."
           onChange={(e) => setMessage(e.target.value)}
         />
-        <small className="st-muted">{message.trim().length} / {SUPPORT_MESSAGE_MAX}</small>
+        <small className="st-muted">At least {SUPPORT_MESSAGE_MIN} characters · {message.trim().length} / {SUPPORT_MESSAGE_MAX}</small>
       </label>
       {error && <p className="st-error" role="alert">{error}</p>}
       <div className="st-form-actions">
@@ -55,8 +55,12 @@ export function SupportForm() {
         <button
           type="button"
           className="st-button"
-          disabled={busy || !topic || message.trim().length < SUPPORT_MESSAGE_MIN}
+          // Only disabled while sending; missing input is explained instead.
+          disabled={busy}
           onClick={async () => {
+            if (!topic) return setError("Choose what your request is about.");
+            if (message.trim().length < SUPPORT_MESSAGE_MIN)
+              return setError(`Describe what you need in a few words (at least ${SUPPORT_MESSAGE_MIN} characters).`);
             setBusy(true);
             setError("");
             try {
