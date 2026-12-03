@@ -4,6 +4,8 @@ import { userSession } from "@/shared/auth/session";
 import { CampusError } from "@/shared/http/errors";
 import { sameOrigin } from "@/features/placement/lib/request";
 import { skillRouteAllowed } from "@/features/student/lib/skills";
+import { scopeAllowsApi } from "@/features/student/lib/scope";
+import { studentScope } from "@/features/student/lib/server";
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 const json = (body: unknown, status = 200) =>
@@ -31,6 +33,9 @@ async function handle(
       )
     )
       return json({ error: "Invalid resource." }, 400);
+    // Features switched off by the portal scope are not reachable at all.
+    if (!scopeAllowsApi(studentScope(), path))
+      return json({ error: "This feature is not available." }, 404);
     const skills = path[0] === "skills";
     if (skills && !skillRouteAllowed(req.method, path))
       return json({ error: "Unknown resource." }, 404);

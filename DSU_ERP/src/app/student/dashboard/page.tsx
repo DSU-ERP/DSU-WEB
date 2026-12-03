@@ -3,7 +3,7 @@ import { competencyTestingEnabled } from "@/features/competency/testing-config";
 import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 import { describeFailure } from "@/shared/http/diagnostics";
-import { skillsProfile } from "@/features/student/lib/server";
+import { skillsProfile, studentScope } from "@/features/student/lib/server";
 import { initialNotifications } from "@/shared/notifications/server";
 import {
   Dashboard,
@@ -35,6 +35,7 @@ export default async function Page() {
       skillsError={skillsError}
       notices={notices.status === "fulfilled" ? notices.value : null}
       careerIntelligence={competencyTestingEnabled()}
+      scope={studentScope()}
     />
   );
 }
