@@ -3477,6 +3477,19 @@ html:has(.po-shell) {
   background: var(--po-surface);
   color: var(--po-text);
   box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.18);
+  /* The dialog lives inside a table cell: undo the table's no-wrap and sizes. */
+  white-space: normal;
+  overflow-wrap: break-word;
+  overflow-x: hidden;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.po-confirm-actions button {
+  min-height: 2.5rem;
+  padding: 0.5rem 1.125rem;
+  font-size: 0.875rem;
 }
 .po-confirm::backdrop {
   background: rgb(0 0 0 / 0.4);
