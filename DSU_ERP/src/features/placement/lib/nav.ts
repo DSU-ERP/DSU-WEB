@@ -2,13 +2,13 @@
 // inside each section as tabs at the top of the page. Every existing route
 // keeps its URL; this only decides where it is listed.
 
-export type NavTab = { href: string; label: string; also?: string[] };
+export type NavTab = { href: string; label: string; also?: string[]; disabled?: boolean };
 export type NavSection = { id: string; label: string; href: string; tabs: NavTab[] };
 
 export const routeMatches = (path: string, href: string) =>
   path === href || path.startsWith(`${href}/`);
 
-export function placementNav(competencyTesting = false): NavSection[] {
+export function placementNav(competencyTesting = false, studentTools = true): NavSection[] {
   return [
     { id: "home", label: "Home", href: "/placement/overview", tabs: [{ href: "/placement/overview", label: "Home" }] },
     {
@@ -66,7 +66,7 @@ export function placementNav(competencyTesting = false): NavSection[] {
       href: "/placement/imports",
       tabs: [
         { href: "/placement/imports", label: "Data imports" },
-        { href: "/placement/student-tools", label: "Student tools" },
+        { href: "/placement/student-tools", label: "Student tools", ...(studentTools ? {} : { disabled: true }) },
       ],
     },
   ];

@@ -1,3 +1,4 @@
+import { LiveFilterForm } from "@/features/placement/components/LiveFilterForm";
 import Link from "next/link";
 import { driveRequests } from "@/features/placement/lib/company";
 import { EMPLOYMENT_LABEL, STATUS_LABEL, type RequestStatus } from "@/features/placement/lib/company-types";
@@ -37,11 +38,10 @@ export default async function DriveRequestsPage({ searchParams }: { searchParams
           </Link>
         ))}
       </nav>
-      <form className="cp-search cp-search-wide" role="search">
+      <LiveFilterForm action="/placement/drive-requests" className="cp-search cp-search-wide">
         <input type="hidden" name="status" value={status} />
-        <input name="search" defaultValue={search} placeholder="Search company or role" aria-label="Search requests" maxLength={100} />
-        <button className="erp-secondary">Search</button>
-      </form>
+        <input name="search" type="search" defaultValue={search} placeholder="Search company or role" aria-label="Search requests" maxLength={100} autoComplete="off" />
+      </LiveFilterForm>
       {data.rows.length ? (
         <ul className="cp-request-list">
           {data.rows.map((row) => (

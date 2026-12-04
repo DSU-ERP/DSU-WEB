@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { backendApi } from "@/shared/http/backend";
+import { studentToolsEnabled } from "@/features/placement/lib/student-tools";
 import {
   StudentTools,
   type AssignedTest,
@@ -6,6 +8,7 @@ import {
   type CampusNotice,
 } from "@/features/placement/components/StudentTools";
 export default async function Page() {
+  if (!studentToolsEnabled()) redirect("/placement/imports");
   const tests = (
     await backendApi<{ data: AssignedTest[] }>("/placement/tools/assessments")
   ).data;

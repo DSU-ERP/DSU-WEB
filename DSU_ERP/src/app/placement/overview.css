@@ -239,6 +239,7 @@
 .po-section-tabs a:hover { color: var(--po-text); }
 .po-section-tabs a[aria-current=page] { color: var(--po-text); font-weight: 600; border-bottom-color: var(--po-yellow); }
 .po-section-tabs a:focus-visible { outline: 2px solid var(--po-brand); outline-offset: -2px; }
+.po-section-tabs .po-tab-disabled { flex-shrink: 0; display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem .875rem; margin-bottom: -1px; border-bottom: 2px solid transparent; font-size: .8125rem; color: var(--erp-muted); white-space: nowrap; opacity: .45; cursor: not-allowed; user-select: none; }
 .po-overview-main > .po-section-tabs { margin-bottom: 1.5rem; }
 
 /* Sidebar: Tools sits apart from the everyday sections. */

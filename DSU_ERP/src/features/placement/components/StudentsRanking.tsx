@@ -1,8 +1,9 @@
 // Students Ranking (Placement Officer). Server-rendered: tabs are links,
 // filters and comparison are plain GET forms, so every view is a shareable URL
 // and the backend does all filtering, ranking and pagination.
+import { LiveFilterForm } from "./LiveFilterForm";
 import Link from "next/link";
-import { BadgeCheck, CircleHelp, GitCompareArrows, Info } from "lucide-react";
+import { BadgeCheck, CircleHelp, GitCompareArrows } from "lucide-react";
 import {
   EVIDENCE_LABELS,
   FAMILY_LABELS,
@@ -29,8 +30,8 @@ import {
 
 const count = (n: number | undefined) => (n ?? 0).toLocaleString("en-IN");
 
-export function RankingHeader({ overview }: { overview: RankingOverview | null }) {
-  const m = overview?.model;
+// The page still passes the overview; the header no longer shows model details.
+export function RankingHeader(_props: { overview: RankingOverview | null }) {
   return (
     <>
       <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
@@ -40,18 +41,9 @@ export function RankingHeader({ overview }: { overview: RankingOverview | null }
           <p className="erp-muted">Academic performance, coding evidence, and project engineering insights across DSU students.</p>
         </div>
       </div>
-      <p className="po-note po-rank-provisional" role="note">
-        <Info size={14} aria-hidden="true" />
-        <span>
-          <strong>Developer scores are provisional.</strong> They combine CGPA, LeetCode and GitHub evidence
-          {m ? ` (model ${m.version}, weights ${pct(m.weights.academic)} / ${pct(m.weights.dsa)} / ${pct(m.weights.github)})` : ""}. They describe
-          software-oriented evidence, not overall engineering ability, and must never be used to reject a student automatically.
-        </span>
-      </p>
     </>
   );
 }
-const pct = (w: number) => `${Math.round(w * 100)}%`;
 
 export function RankingSummary({ overview }: { overview: RankingOverview }) {
   const c = overview.counts;
@@ -113,7 +105,7 @@ export function RankingFilters({ overview, query }: { overview: RankingOverview;
   );
   const rankable = overview.topics.filter((t) => t.source);
   return (
-    <form key={JSON.stringify(query)} action="/placement/students-ranking" className="po-filters" role="search" aria-label="Ranking filters">
+    <LiveFilterForm action="/placement/students-ranking" label="Ranking filters">
       <input type="hidden" name="kind" value={kind} />
       {kind === "topic" && (
         <label>
@@ -139,9 +131,8 @@ export function RankingFilters({ overview, query }: { overview: RankingOverview;
       {select("evidence", "Evidence", [["complete", "Complete"], ["partial", "Partial"], ["pending", "Pending"]], "Any evidence")}
       {select("updated", "Evidence updated", [["7", "Within 7 days"], ["30", "Within 30 days"], ["older", "Older or never"]], "Any time")}
       {select("show", "Students shown", [["all", "Include not ranked"]], "Ranked only")}
-      <button className="erp-primary">Apply filters</button>
       <Link className="erp-secondary" href={rankingHref({ kind, topic: query.topic })}>Reset filters</Link>
-    </form>
+    </LiveFilterForm>
   );
 }
 

@@ -1,7 +1,8 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { placementMutate, officerSession } from "@/features/placement/lib/server";
+import { randomUUID } from "node:crypto";
+import { placementMutate, placementRead, officerSession } from "@/features/placement/lib/server";
 import { CampusError } from "@/shared/http/errors";
 import type { Row } from "@/features/placement/lib/types";
 export type MutationState = { error: string; success?: string; id?: string };
@@ -42,4 +43,40 @@ export async function changePlacement(
   }
   if (safeLeave) redirect(safeLeave);
   return state;
+}
+
+/**
+ * Deletes a company or drive from its list row, after the officer confirmed in
+ * a dialog. Reads the current record first, so the delete always names the
+ * record's current title and revision (the database still checks both).
+ */
+export async function deleteFromList(
+  kind: "company" | "drive",
+  id: string,
+): Promise<MutationState> {
+  await officerSession();
+  if (!["company", "drive"].includes(kind) || !/^[0-9a-f-]{36}$/i.test(id))
+    return { error: "Invalid request. Reload and try again." };
+  try {
+    const record =
+      kind === "company"
+        ? await placementRead<Row>("company", { id })
+        : ((await placementRead<Row>("drive", { id })).drive as Row);
+    const name = String((kind === "company" ? record?.name : record?.title) ?? "");
+    if (!record || !name) return { error: `This ${kind} no longer exists. Reload the list.` };
+    await placementMutate(
+      `${kind}.delete`,
+      { id, revision: record.revision ?? null, confirmation: name },
+      randomUUID(),
+    );
+  } catch (error) {
+    return {
+      error:
+        error instanceof CampusError
+          ? error.message
+          : `Unable to delete this ${kind}. Reload and try again.`,
+    };
+  }
+  revalidatePath("/placement", "layout");
+  return { error: "", success: `${kind === "company" ? "Company" : "Drive"} deleted.` };
 }

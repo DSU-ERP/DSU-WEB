@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { DeleteRowButton } from "./DeleteRowButton";
 import { ChangeForm } from "./Controls";
 import {
   Facts,
@@ -139,6 +140,11 @@ export function ReportBody({
               render: (r) => (r.active ? "Active" : "Inactive"),
             },
             ...numeric(["drives", "openings", "selected", "offers"]),
+            {
+              key: "delete",
+              title: "Actions",
+              render: (r) => <DeleteRowButton kind="company" id={String(r.id)} name={String(r.name ?? "")} />,
+            },
           ]}
         />
         <Pagination report={data} path={section} query={query} />
@@ -170,6 +176,11 @@ export function ReportBody({
             { key: "registration_deadline" },
             { key: "status" },
             ...numeric(["openings", "registered", "selected"]),
+            {
+              key: "delete",
+              title: "Actions",
+              render: (r) => <DeleteRowButton kind="drive" id={String(r.id)} name={String(r.title ?? "")} />,
+            },
           ]}
         />
         <Pagination report={data} path={section} query={query} />

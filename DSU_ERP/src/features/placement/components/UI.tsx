@@ -1,3 +1,4 @@
+import { LiveFilterForm } from "./LiveFilterForm";
 import Link from "next/link";
 import type { Query, Row, Report } from "@/features/placement/lib/types";
 import { label, number, text, href } from "@/features/placement/lib/types";
@@ -158,12 +159,7 @@ export function Filters({
   hidden?: Query;
 }) {
   return (
-    <form
-      key={JSON.stringify(query)}
-      action={`/placement/${path}`}
-      className="po-filters"
-      role="search"
-    >
+    <LiveFilterForm action={`/placement/${path}`}>
       {Object.entries({
         ...Object.fromEntries(
           Object.entries(query).filter(
@@ -202,11 +198,10 @@ export function Filters({
           )}
         </label>
       ))}
-      <button className="erp-primary">Apply filters</button>
       <Link className="erp-secondary" href={href(path, hidden)}>
         Clear
       </Link>
-    </form>
+    </LiveFilterForm>
   );
 }
 export const studentColumns: Column[] = [

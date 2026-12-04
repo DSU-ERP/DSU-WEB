@@ -40,9 +40,17 @@ const clampWidth = (w: number) =>
 const uiScale = () =>
   parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 
-export function Workspace({ children, competencyTesting = false }: { children: React.ReactNode; competencyTesting?: boolean }) {
+export function Workspace({
+  children,
+  competencyTesting = false,
+  studentTools = true,
+}: {
+  children: React.ReactNode;
+  competencyTesting?: boolean;
+  studentTools?: boolean;
+}) {
   const path = usePathname();
-  const sections = placementNav(competencyTesting);
+  const sections = placementNav(competencyTesting, studentTools);
   const active = activeNav(path, sections);
   const onFriday = path.startsWith("/placement/assistants/friday");
 
@@ -306,11 +314,17 @@ export function Workspace({ children, competencyTesting = false }: { children: R
           {/* Keyed by path so each page plays the entrance transition. */}
           {tabs && (
             <nav className="po-section-tabs" aria-label={`${tabs.label} pages`}>
-              {tabs.tabs.map((tab) => (
-                <Link key={tab.href} href={tab.href} aria-current={active.tab?.href === tab.href ? "page" : undefined}>
-                  {tab.label}
-                </Link>
-              ))}
+              {tabs.tabs.map((tab) =>
+                tab.disabled ? (
+                  <span key={tab.href} className="po-tab-disabled" aria-disabled="true" title="Not available">
+                    {tab.label}
+                  </span>
+                ) : (
+                  <Link key={tab.href} href={tab.href} aria-current={active.tab?.href === tab.href ? "page" : undefined}>
+                    {tab.label}
+                  </Link>
+                ),
+              )}
             </nav>
           )}
           <div className="po-route" key={path}>{children}</div>

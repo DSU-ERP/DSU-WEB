@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { competencyTestingEnabled } from "@/features/competency/server";
+import { studentToolsEnabled } from "@/features/placement/lib/student-tools";
 import { officerSession } from "@/features/placement/lib/server";
 import { requireWorkspace } from "@/shared/auth/workspace";
 import { CampusError } from "@/shared/http/errors";
@@ -54,5 +55,5 @@ export default async function PlacementLayout({
       </main>
     );
   }
-  return <Workspace competencyTesting={competencyTestingEnabled()}>{children}</Workspace>;
+  return <Workspace competencyTesting={competencyTestingEnabled()} studentTools={studentToolsEnabled()}>{children}</Workspace>;
 }

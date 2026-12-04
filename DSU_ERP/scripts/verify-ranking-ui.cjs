@@ -149,7 +149,7 @@ const css = '*{box-sizing:border-box}body,h1,h2,h3,p,dl,dd{margin:0}a{color:inhe
     await open();
     assert.ok(await page.getByRole('heading', { name: 'Students Ranking', level: 1 }).isVisible());
     assert.ok(await page.getByText('Academic performance, coding evidence, and project engineering insights across DSU students.').isVisible());
-    assert.match(await page.getByRole('note').innerText(), /Developer scores are provisional.*50% \/ 30% \/ 20%/s);
+    assert.equal(await page.getByText('Developer scores are provisional').count(), 0);
     assert.deepEqual(await page.locator('.po-rank-metrics strong').allInnerTexts(), ['6', '5', '4', '5', '2', '1']);
 
     // Ranking is the first page of the Students section: the section is active in
@@ -259,7 +259,7 @@ const css = '*{box-sizing:border-box}body,h1,h2,h3,p,dl,dd{margin:0}a{color:inhe
     await page.keyboard.press('Enter'); await page.waitForURL('**kind=github**');
     assert.deepEqual(errors, []);
     console.log(JSON.stringify({ passed: true, widths: [1600, 1440, 1280, 1024, 768, 390], themes: ['light', 'dark'],
-      checks: ['header and provisional notice', 'real counts', 'sidebar order, active state, collapsed tooltip and mobile menu', 'dense ranks, ties and pagination', 'per-view columns and unranked reasons', 'topic honesty', 'filters, search and reset', 'drill-down explanation and rubric', 'comparison', 'no overflow or em dashes', 'no browser errors'],
+      checks: ['header without the provisional notice', 'real counts', 'sidebar order, active state, collapsed tooltip and mobile menu', 'dense ranks, ties and pagination', 'per-view columns and unranked reasons', 'topic honesty', 'filters, search and reset', 'drill-down explanation and rubric', 'comparison', 'no overflow or em dashes', 'no browser errors'],
       screenshots: dir, data: 'synthetic local component fixtures; no database access' }));
   } catch (e) {
     console.error(e.stack);

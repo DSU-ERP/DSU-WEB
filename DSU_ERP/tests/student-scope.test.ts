@@ -31,3 +31,22 @@ test("placement mode shows GitHub and LeetCode only, and only placement navigati
   assert.deepEqual(platformsFor("full", PLATFORMS), PLATFORMS);
   assert.deepEqual([...PLACEMENT_NAV].sort(), ["/student/connections", "/student/dashboard", "/student/placement", "/student/settings"]);
 });
+
+test("placement mode greys out the officer Student tools tab", async () => {
+  const { placementNav } = await import("../src/features/placement/lib/nav");
+  const tools = (studentTools: boolean) =>
+    placementNav(false, studentTools).find((s) => s.id === "tools")!.tabs.find((t) => t.href === "/placement/student-tools")!;
+  assert.equal(tools(false).disabled, true);
+  assert.equal(tools(true).disabled, undefined);
+  const previous = process.env.STUDENT_PORTAL_SCOPE;
+  try {
+    const { studentToolsEnabled } = await import("../src/features/placement/lib/student-tools");
+    delete process.env.STUDENT_PORTAL_SCOPE;
+    assert.equal(studentToolsEnabled(), false);
+    process.env.STUDENT_PORTAL_SCOPE = "full";
+    assert.equal(studentToolsEnabled(), true);
+  } finally {
+    if (previous === undefined) delete process.env.STUDENT_PORTAL_SCOPE;
+    else process.env.STUDENT_PORTAL_SCOPE = previous;
+  }
+});
