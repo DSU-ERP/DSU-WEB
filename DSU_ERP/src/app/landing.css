@@ -1,0 +1,532 @@
+/* Luxury twilight-to-sunset editorial styling scoped strictly to the landing page. */
+html:has(.dsu-landing) {
+  scroll-behavior: auto;
+}
+
+body:has(.dsu-landing) {
+  background: #0c0a08;
+  color: #f2eadc;
+  overflow-x: hidden;
+}
+
+.dsu-landing {
+  --dsu-bg: #0c0a08;
+  --dsu-ivory: #f4ece0;
+  --dsu-stone: #b8aa95;
+  --dsu-gold: #d4a656;
+  --dsu-gold-soft: rgba(212, 166, 86, 0.35);
+  --dsu-line: rgba(244, 236, 224, 0.14);
+  --dsu-serif: var(--font-cormorant), Georgia, 'Times New Roman', serif;
+  --dsu-sans: var(--font-hanken), system-ui, sans-serif;
+  --dsu-mono: var(--font-plex-mono), monospace;
+
+  position: relative;
+  min-height: 100svh;
+  background: var(--dsu-bg);
+  color: var(--dsu-ivory);
+  font-family: var(--dsu-sans);
+}
+
+/* Fixed Minimal Luxury Top Bar */
+.dsu-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  height: 76px;
+  padding: 0 clamp(22px, 4vw, 64px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  background: linear-gradient(180deg, rgba(12, 10, 8, 0.72) 0%, rgba(12, 10, 8, 0.25) 70%, transparent 100%);
+  border-bottom: 1px solid rgba(244, 236, 224, 0.06);
+  pointer-events: auto;
+}
+
+.dsu-topbar-group {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 2.4vw, 34px);
+}
+
+.dsu-topbar-right {
+  justify-content: flex-end;
+}
+
+.dsu-topbar button:not(.dsu-topbar-brand) {
+  background: transparent;
+  color: var(--dsu-stone);
+  font-family: var(--dsu-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  padding: 8px 0;
+  transition: color 0.25s ease;
+}
+
+.dsu-topbar button:not(.dsu-topbar-brand):hover {
+  color: var(--dsu-ivory);
+}
+
+.dsu-topbar-brand {
+  background: transparent;
+  color: var(--dsu-ivory);
+  font-family: var(--dsu-serif);
+  font-weight: 400;
+  font-size: clamp(14px, 1.35vw, 18px);
+  letter-spacing: 0.34em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  padding: 8px 12px;
+}
+
+.dsu-topbar-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 18px;
+  border: 1px solid var(--dsu-gold-soft);
+  color: var(--dsu-ivory);
+  font-family: var(--dsu-mono);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  background: rgba(12, 10, 8, 0.45);
+  backdrop-filter: blur(8px);
+  transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.dsu-topbar-cta:hover {
+  border-color: var(--dsu-gold);
+  background: var(--dsu-gold);
+  color: #120d08;
+}
+
+/* Scroll Runway & Sticky 3D Viewport */
+.dsu-runway {
+  position: relative;
+  height: 540svh;
+  width: 100%;
+}
+
+.dsu-viewport {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+  width: 100%;
+  overflow: hidden;
+  background: #0c0a08;
+}
+
+.dsu-backdrop {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  transition: opacity 0.8s ease;
+}
+
+.dsu-backdrop.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.dsu-backdrop img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: brightness(0.76) contrast(1.06) sepia(0.14);
+}
+
+.dsu-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  display: block;
+  opacity: 0;
+  transition: opacity 0.85s ease;
+}
+
+.dsu-canvas.is-ready {
+  opacity: 1;
+}
+
+/* Balanced Dusk Vignette so floating typography reads crisply over the architecture */
+.dsu-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 50% 48%, transparent 32%, rgba(8, 6, 4, 0.58) 100%),
+    linear-gradient(90deg, rgba(8, 6, 4, 0.68) 0%, transparent 38%, transparent 62%, rgba(8, 6, 4, 0.68) 100%),
+    linear-gradient(180deg, rgba(10, 8, 6, 0.5) 0%, transparent 18%, transparent 72%, rgba(10, 8, 6, 0.74) 100%);
+}
+
+/* Right-Edge Roman Numeral Rail */
+.dsu-rail {
+  position: absolute;
+  right: clamp(18px, 3vw, 44px);
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.dsu-rail-track {
+  position: absolute;
+  top: -32px;
+  bottom: -32px;
+  right: -12px;
+  width: 1px;
+  background: rgba(244, 236, 224, 0.14);
+}
+
+.dsu-rail-fill {
+  width: 100%;
+  background: var(--dsu-gold);
+  transition: height 0.12s linear;
+}
+
+.dsu-rail-item {
+  background: transparent;
+  color: rgba(244, 236, 224, 0.4);
+  font-family: var(--dsu-serif);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  padding: 4px 6px;
+  transition: color 0.3s ease, transform 0.3s ease;
+}
+
+.dsu-rail-item:hover {
+  color: rgba(244, 236, 224, 0.85);
+}
+
+.dsu-rail-item.is-active {
+  color: var(--dsu-gold);
+  transform: scale(1.16);
+}
+
+/* Editorial Chapter Overlays */
+.dsu-chapter {
+  position: absolute;
+  z-index: 15;
+  top: 50%;
+  width: min(460px, 42vw);
+  margin-top: -155px;
+  will-change: opacity, transform;
+}
+
+.dsu-chapter--left {
+  left: clamp(26px, 5.5vw, 88px);
+}
+
+.dsu-chapter--right {
+  right: clamp(58px, 8.5vw, 130px);
+}
+
+.dsu-chapter--final {
+  top: 40%;
+}
+
+.dsu-chapter-inner {
+  padding: 0;
+  background: transparent;
+}
+
+.dsu-chapter--right .dsu-chapter-inner {
+  text-align: left;
+}
+
+.dsu-eyebrow {
+  font-family: var(--dsu-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--dsu-gold);
+  margin-bottom: 14px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.82);
+}
+
+.dsu-chapter h1,
+.dsu-chapter h2 {
+  font-family: var(--dsu-serif);
+  font-weight: 400;
+  font-size: clamp(36px, 4.1vw, 62px);
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: var(--dsu-ivory);
+  text-shadow: 0 2px 24px rgba(0, 0, 0, 0.55);
+}
+
+.dsu-chapter h1 em,
+.dsu-chapter h2 em {
+  font-style: italic;
+  color: #f8dfb4;
+}
+
+.dsu-copy {
+  margin-top: 18px;
+  font-size: clamp(13.5px, 1.05vw, 15.5px);
+  line-height: 1.65;
+  color: #efe5d4;
+  max-width: 390px;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.75);
+}
+
+.dsu-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+.dsu-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  font-family: var(--dsu-mono);
+  font-size: 10px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  transition: all 0.25s ease;
+}
+
+.dsu-btn-primary {
+  background: var(--dsu-gold);
+  color: #120d08;
+  border: 1px solid var(--dsu-gold);
+}
+
+.dsu-btn-primary:hover {
+  background: #e8bd72;
+  border-color: #e8bd72;
+  transform: translateY(-1px);
+}
+
+.dsu-btn-ghost {
+  background: rgba(12, 10, 8, 0.45);
+  color: var(--dsu-ivory);
+  border: 1px solid rgba(244, 236, 224, 0.28);
+}
+
+.dsu-btn-ghost:hover {
+  border-color: var(--dsu-gold);
+  color: #f8dfb4;
+}
+
+.dsu-btn-wide {
+  width: 100%;
+}
+
+.dsu-footnote-rule {
+  width: 36px;
+  height: 1px;
+  background: rgba(212, 166, 86, 0.55);
+  margin: 22px 0 12px;
+}
+
+.dsu-footnote {
+  font-size: 12px;
+  line-height: 1.55;
+  color: #d6c8b2;
+  max-width: 360px;
+  text-shadow: 0 1px 12px rgba(0, 0, 0, 0.85);
+}
+
+/* Opening Bottom-Left Scroll Cue */
+.dsu-scroll-cue {
+  position: absolute;
+  left: clamp(26px, 5.5vw, 88px);
+  bottom: clamp(24px, 4vh, 42px);
+  z-index: 16;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+  font-family: var(--dsu-mono);
+  font-size: 10px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--dsu-stone);
+}
+
+.dsu-scroll-cue i {
+  display: block;
+  width: 48px;
+  height: 1px;
+  background: linear-gradient(90deg, var(--dsu-gold), transparent);
+}
+
+/* Closing Editorial Footer Overlay (at Chapter V Terrace) */
+.dsu-footer {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  padding: 26px clamp(26px, 5.5vw, 88px) 22px;
+  background: linear-gradient(180deg, rgba(12, 10, 8, 0.2) 0%, rgba(12, 10, 8, 0.9) 28%, rgba(10, 8, 6, 0.96) 100%);
+  border-top: 1px solid var(--dsu-line);
+  backdrop-filter: blur(10px);
+}
+
+.dsu-footer-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.2fr 230px;
+  gap: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid rgba(244, 236, 224, 0.1);
+}
+
+.dsu-footer-head {
+  font-family: var(--dsu-mono);
+  font-size: 9px;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--dsu-gold);
+  margin-bottom: 10px;
+}
+
+.dsu-footer-cols p:not(.dsu-footer-head) {
+  font-size: 12.5px;
+  line-height: 1.75;
+  color: #cfc3af;
+}
+
+.dsu-footer-cols a {
+  transition: color 0.2s ease;
+}
+
+.dsu-footer-cols a:hover {
+  color: var(--dsu-gold);
+}
+
+.dsu-footer-cta-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  justify-content: center;
+}
+
+.dsu-footer-meta {
+  padding-top: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.dsu-footer-brand img {
+  height: 28px;
+  width: auto;
+  display: block;
+  opacity: 0.88;
+}
+
+.dsu-footer-legal {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  font-family: var(--dsu-mono);
+  font-size: 9px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--dsu-stone);
+}
+
+.dsu-footer-legal a:hover {
+  color: var(--dsu-ivory);
+}
+
+/* Responsive Refinements */
+@media (max-width: 960px) {
+  .dsu-hide-mobile {
+    display: none;
+  }
+
+  .dsu-chapter {
+    width: calc(100vw - 88px);
+    left: 20px;
+    right: auto;
+    top: auto;
+    bottom: 84px;
+    margin-top: 0;
+  }
+
+  .dsu-chapter--final {
+    top: 86px;
+    bottom: auto;
+  }
+
+  .dsu-footer-cols {
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .dsu-footer-cta-col {
+    grid-column: 1 / -1;
+    flex-direction: row;
+  }
+}
+
+@media (max-width: 560px) {
+  .dsu-topbar {
+    grid-template-columns: auto 1fr auto;
+    height: 64px;
+  }
+
+  .dsu-topbar-left {
+    display: none;
+  }
+
+  .dsu-topbar-brand {
+    text-align: left;
+    padding-left: 0;
+    letter-spacing: 0.2em;
+  }
+
+  .dsu-rail {
+    right: 12px;
+    gap: 10px;
+  }
+
+  .dsu-rail-track {
+    right: -6px;
+  }
+
+  .dsu-chapter {
+    width: calc(100vw - 64px);
+    left: 16px;
+    bottom: 64px;
+  }
+
+  .dsu-chapter-inner {
+    padding: 16px 18px;
+  }
+
+  .dsu-footer {
+    padding: 16px;
+  }
+
+  .dsu-footer-cols {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .dsu-footer-cols > div:nth-child(2),
+  .dsu-footer-cols > div:nth-child(3) {
+    display: none;
+  }
+
+  .dsu-footer-cta-col {
+    flex-direction: column;
+  }
+}
