@@ -67,9 +67,10 @@ export function CampusFlythrough() {
 
     let controller: CampusSceneController | null = null;
     try {
-      controller = createDsuCampusScene(canvas, window.innerWidth, window.innerHeight);
+      controller = createDsuCampusScene(canvas, window.innerWidth, window.innerHeight, () => {
+        setWebglReady(true);
+      });
       sceneRef.current = controller;
-      setWebglReady(true);
     } catch {
       setWebglFailed(true);
     }
@@ -196,10 +197,10 @@ export function CampusFlythrough() {
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/assets/landing/photos/campus-twilight.webp"
+              src="/assets/landing/plates/plate-1.webp"
               alt=""
-              width={2508}
-              height={1411}
+              width={2048}
+              height={1152}
               fetchPriority="high"
             />
           </div>
