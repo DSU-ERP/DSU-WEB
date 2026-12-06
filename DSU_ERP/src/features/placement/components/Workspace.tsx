@@ -44,13 +44,17 @@ export function Workspace({
   children,
   competencyTesting = false,
   studentTools = true,
+  insights = true,
 }: {
   children: React.ReactNode;
   competencyTesting?: boolean;
   studentTools?: boolean;
+  insights?: boolean;
 }) {
   const path = usePathname();
-  const sections = placementNav(competencyTesting, studentTools);
+  const sections = placementNav(competencyTesting, studentTools, insights);
+  // Full access is the Placement-Officer workspace; standard is Placement (no Insights).
+  const name = insights ? "Placement-Officer" : "Placement";
   const active = activeNav(path, sections);
   const onFriday = path.startsWith("/placement/assistants/friday");
 
@@ -133,7 +137,7 @@ export function Workspace({
   const navigation = (mobile = false) => (
     <nav
       id={mobile ? "placement-mobile-nav" : "placement-nav"}
-      aria-label={mobile ? "Mobile Placement Officer navigation" : "Placement Officer navigation"}
+      aria-label={mobile ? `Mobile ${name} navigation` : `${name} navigation`}
     >
       {sections.map(({ id, label, href }) => {
         const Icon = ICONS[id] ?? House;
@@ -163,13 +167,13 @@ export function Workspace({
       </a>
       <aside className="erp-sidebar" id="placement-sidebar">
         <Link href="/placement" className="erp-wordmark">
-          DSU <span>/ PLACEMENTS</span>
+          DSU <span>/ {name.toUpperCase()}</span>
         </Link>
         <FactoryMark />
-        <p className="erp-eyebrow">PLACEMENT OFFICER</p>
+        <p className="erp-eyebrow">{name.toUpperCase()}</p>
         {navigation()}
         <div className="erp-sidebar-bottom">
-          <span className="erp-role">Placement Officer</span>
+          <span className="erp-role">{name}</span>
           <form action={signOut}>
             <button
               className="erp-secondary po-signout"
@@ -241,14 +245,14 @@ export function Workspace({
         onClick={(e) => { if (e.target === e.currentTarget) closeDrawer(); }}
       >
         <div className="po-drawer-heading">
-          <strong id="po-drawer-title">DSU / Placements</strong>
+          <strong id="po-drawer-title">DSU / {name}</strong>
           <button type="button" className="erp-secondary" onClick={closeDrawer}>
             <X size={15} aria-hidden="true" />Close
           </button>
         </div>
         {navigation(true)}
         <div className="po-drawer-account">
-          <span className="erp-role">Placement Officer</span>
+          <span className="erp-role">{name}</span>
           <form action={signOut}>
             <button className="erp-secondary po-signout">
               <LogOut size={16} aria-hidden="true" />Sign out

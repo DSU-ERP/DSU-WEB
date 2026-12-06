@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import {
+  insightsAllowed,
   officerSession,
   placementOverviewCharts,
   placementRead,
@@ -29,6 +30,9 @@ export default async function PlacementSection({
   await officerSession();
   const { section } = await params;
   if (!Object.hasOwn(SECTIONS, section)) notFound();
+  // Departments and Batch belong to Insights, which the Placement workspace does not have.
+  const insights = await insightsAllowed();
+  if (!insights && (section === "departments" || section === "batch")) redirect("/placement/overview");
   const config = SECTIONS[section as Section],
     query = queryFrom(await searchParams);
   // Home is scoped by passing-out batch only; branch and search live in Insights.
@@ -57,6 +61,7 @@ export default async function PlacementSection({
   ]);
   if (section === "overview") return (
     <PlacementOverview
+      insights={insights}
       data={data} charts={charts?.value ?? null} chartError={charts?.error} query={overviewQuery}
       notices={notices} pendingRequests={pendingRequests}
       environment={competencyTestingEnabled() ? "Testing · synthetic data" : process.env.NODE_ENV === "development" ? "Local · configured campus data" : undefined}

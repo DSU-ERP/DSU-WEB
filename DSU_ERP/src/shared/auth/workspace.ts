@@ -13,6 +13,9 @@ export type WorkspaceAccess = {
   // must be completed before the rest of the student workspace. Older backends
   // omit it, which means nothing is required.
   onboardingRequired?: boolean;
+  // Officers only: 'full' is the Placement-Officer workspace, 'standard' the
+  // Placement workspace without Insights. Older backends omit it (full).
+  officerAccess?: "full" | "standard";
 };
 export const workspaceAccess = cache(async () => {
   try {

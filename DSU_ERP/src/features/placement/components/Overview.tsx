@@ -31,7 +31,8 @@ const UPCOMING_LIMIT = 5;
  * headline numbers, monthly activity, upcoming drives, what needs the officer,
  * notifications and the placement status split. Deeper analysis is in Insights.
  */
-export function PlacementOverview({ data, charts, chartError, query, environment, today, notices = null, pendingRequests = null }: {
+export function PlacementOverview({ data, charts, chartError, query, environment, today, notices = null, pendingRequests = null, insights: canSeeInsights = true }: {
+  insights?: boolean;
   data: Report; charts: OverviewCharts | null; chartError?: string; query: Query;
   environment?: string; today: string; notices?: NotificationList | null; pendingRequests?: number | null;
 }) {
@@ -85,18 +86,27 @@ export function PlacementOverview({ data, charts, chartError, query, environment
               <ul className="po-glass-kpis" aria-label="Placement key indicators">
                 {kpis.map(([title, value, detail]) => (
                   <li key={title}>
-                    <Link href={insights}>
-                      <span><strong>{title}</strong><small>{detail}</small></span>
-                      <b>{value}</b>
-                    </Link>
+                    {canSeeInsights ? (
+                      <Link href={insights}>
+                        <span><strong>{title}</strong><small>{detail}</small></span>
+                        <b>{value}</b>
+                      </Link>
+                    ) : (
+                      <div>
+                        <span><strong>{title}</strong><small>{detail}</small></span>
+                        <b>{value}</b>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
-              <Link className="gw-account" href={insights}>
-                <span className="gw-account-icon"><ChartLine size={19} aria-hidden="true" /></span>
-                <div><strong>Insights</strong><span>Branches, batches and trends</span></div>
-                <span className="po-glass-go" aria-hidden="true"><ArrowUpRight size={20} /></span>
-              </Link>
+              {canSeeInsights && (
+                <Link className="gw-account" href={insights}>
+                  <span className="gw-account-icon"><ChartLine size={19} aria-hidden="true" /></span>
+                  <div><strong>Insights</strong><span>Branches, batches and trends</span></div>
+                  <span className="po-glass-go" aria-hidden="true"><ArrowUpRight size={20} /></span>
+                </Link>
+              )}
             </section>
             {charts ? <PlacementActivity points={charts.progress} /> : (
               <section className="gw-panel gw-reveal po-glass-activity" aria-label="Placement activity">
@@ -198,7 +208,7 @@ export function PlacementOverview({ data, charts, chartError, query, environment
             <section className="gw-panel gw-reveal po-home-status" aria-labelledby="status-heading">
               <div className="gw-panel-title">
                 <h2 id="status-heading">Placement status</h2>
-                <Link className="gw-text-button" href={insights}>See insights<ArrowRight size={14} aria-hidden="true" /></Link>
+                {canSeeInsights && <Link className="gw-text-button" href={insights}>See insights<ArrowRight size={14} aria-hidden="true" /></Link>}
               </div>
               <StatusGoals segments={charts.status} />
             </section>

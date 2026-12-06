@@ -1,4 +1,5 @@
-import { officerSession, placementOverviewCharts, placementRead } from "@/features/placement/lib/server";
+import { redirect } from "next/navigation";
+import { insightsAllowed, officerSession, placementOverviewCharts, placementRead } from "@/features/placement/lib/server";
 import { CampusError } from "@/shared/http/errors";
 import type { OverviewCharts } from "@/features/placement/lib/intelligence";
 import { PlacementInsights } from "@/features/placement/components/Insights";
@@ -10,6 +11,7 @@ export const metadata = { title: "Insights · DSU Placements" };
 // Insights › Summary: cohort analytics filtered by batch, branch and student.
 export default async function InsightsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await officerSession();
+  if (!(await insightsAllowed())) redirect("/placement/overview");
   const query = queryFrom(await searchParams);
   const scope = Object.fromEntries(["batch", "department", "search"].flatMap(key => query[key] ? [[key, query[key]]] : []));
   const [data, charts] = await Promise.all([

@@ -3,6 +3,7 @@ import { cache } from "react";
 import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 import { signInAgain, userSession } from "@/shared/auth/session";
+import { workspaceAccess } from "@/shared/auth/workspace";
 import type { Json, OfficerSession, Query } from "./types";
 import type {
   CategoriesResponse,
@@ -30,6 +31,10 @@ export async function placementRead<T>(
       signInAgain(error);
     throw error;
   }
+}
+/** Placement-Officer ('full') accounts see Insights; Placement ('standard') ones do not. The API enforces it too. */
+export async function insightsAllowed() {
+  return (await workspaceAccess()).officerAccess !== "standard";
 }
 export const officerSession = cache(async () => {
   try {

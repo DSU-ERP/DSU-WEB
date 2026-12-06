@@ -8,8 +8,8 @@ export type NavSection = { id: string; label: string; href: string; tabs: NavTab
 export const routeMatches = (path: string, href: string) =>
   path === href || path.startsWith(`${href}/`);
 
-export function placementNav(competencyTesting = false, studentTools = true): NavSection[] {
-  return [
+export function placementNav(competencyTesting = false, studentTools = true, insights = true): NavSection[] {
+  const sections: NavSection[] = [
     { id: "home", label: "Home", href: "/placement/overview", tabs: [{ href: "/placement/overview", label: "Home" }] },
     {
       id: "drives",
@@ -70,6 +70,8 @@ export function placementNav(competencyTesting = false, studentTools = true): Na
       ],
     },
   ];
+  // The Placement workspace (standard access) has no Insights section.
+  return insights ? sections : sections.filter((s) => s.id !== "insights");
 }
 
 const tabMatches = (path: string, tab: NavTab) =>

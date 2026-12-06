@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { competencyTestingEnabled } from "@/features/competency/server";
 import { studentToolsEnabled } from "@/features/placement/lib/student-tools";
-import { officerSession } from "@/features/placement/lib/server";
+import { insightsAllowed, officerSession } from "@/features/placement/lib/server";
 import { requireWorkspace } from "@/shared/auth/workspace";
 import { CampusError } from "@/shared/http/errors";
 import { describeFailure } from "@/shared/http/diagnostics";
@@ -21,8 +21,10 @@ export default async function PlacementLayout({
 }: {
   children: React.ReactNode;
 }) {
+  let insights = true;
   try {
     await requireWorkspace("placement_officer");
+    insights = await insightsAllowed();
     await officerSession();
   } catch (error) {
     if (!(error instanceof CampusError)) throw error;
@@ -55,5 +57,5 @@ export default async function PlacementLayout({
       </main>
     );
   }
-  return <Workspace competencyTesting={competencyTestingEnabled()} studentTools={studentToolsEnabled()}>{children}</Workspace>;
+  return <Workspace competencyTesting={competencyTestingEnabled()} studentTools={studentToolsEnabled()} insights={insights}>{children}</Workspace>;
 }
