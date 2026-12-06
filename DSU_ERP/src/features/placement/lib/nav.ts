@@ -60,6 +60,8 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
         { href: "/placement/batch", label: "Batch" },
       ],
     },
+    // AI report of open jobs, internships, hackathons and contests from the web.
+    { id: "news", label: "News", href: "/placement/news", tabs: [{ href: "/placement/news", label: "News" }] },
     {
       id: "tools",
       label: "Tools",
@@ -70,8 +72,8 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
       ],
     },
   ];
-  // The Placement workspace (standard access) has no Insights section.
-  return insights ? sections : sections.filter((s) => s.id !== "insights");
+  // The Placement workspace (standard access) has no Insights or News.
+  return insights ? sections : sections.filter((s) => s.id !== "insights" && s.id !== "news");
 }
 
 const tabMatches = (path: string, tab: NavTab) =>

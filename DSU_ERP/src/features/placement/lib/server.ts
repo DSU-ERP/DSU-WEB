@@ -118,3 +118,24 @@ export const placementRankings = (query: import("./ranking").RankingQuery) =>
   officerGet<import("./ranking").RankingList>("/placement/rankings", query as Record<string, string | undefined>);
 export const placementRankingStudent = (id: string) =>
   officerGet<import("./ranking").RankingStudent>("/placement/rankings/students/" + encodeURIComponent(id));
+
+export type NewsItem = {
+  title: string; organizer: string | null; category: string; location: string | null;
+  mode: "online" | "onsite" | "hybrid" | "unknown"; deadline: string | null;
+  eligibility: string | null; summary: string; url: string;
+};
+export type NewsReport = {
+  id: string; kind: "daily" | "manual"; status: string; started_at: string; finished_at: string | null;
+  summary: string | null; items: NewsItem[]; sources: { url: string; title: string }[];
+};
+export type NewsState = {
+  report: NewsReport | null;
+  running: { id: string; startedAt: string } | null;
+  lastError: string | null;
+  configured: boolean;
+};
+/** Placement-Officer News: the latest AI report and whether a new one is being made. */
+export async function placementNews(): Promise<NewsState> {
+  await officerSession();
+  return (await backendApi<{ data: NewsState }>("/placement/news")).data;
+}

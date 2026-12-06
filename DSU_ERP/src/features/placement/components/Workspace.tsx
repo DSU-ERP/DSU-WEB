@@ -13,6 +13,7 @@ import {
   LogOut,
   Menu,
   Moon,
+  Newspaper,
   PanelLeft,
   Sun,
   Users,
@@ -31,6 +32,7 @@ const ICONS: Record<string, LucideIcon> = {
   students: Users,
   offers: Award,
   insights: ChartLine,
+  news: Newspaper,
   tools: Wrench,
 };
 
