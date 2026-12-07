@@ -123,7 +123,9 @@ export function PlacementBoard({
     [search, setSearch] = useState(""),
     [selected, setSelected] = useState<Opportunity | null>(null),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
+    // The drive list and the dialog's apply/withdraw are independent.
+    [loading, setLoading] = useState(false),
+    [acting, setActing] = useState(false),
     [confirmed, setConfirmed] = useState(false),
     [consent, setConsent] = useState(false),
     [resumes, setResumes] = useState<{ rows: ResumeFile[]; storage: boolean } | null>(null),
@@ -140,24 +142,33 @@ export function PlacementBoard({
           : true;
   const visible = data.rows.filter((drive) => matches(drive, filter));
   const dialog = useRef<HTMLDialogElement>(null);
+  // Bumped by every open: a slower response for an earlier drive (or its
+  // resume list) must not replace the drive opened last.
+  const openSeq = useRef(0);
   const open = async (id: string) => {
+    const token = ++openSeq.current;
     setError("");
     setConfirmed(false);
     setConsent(false);
+    if (selected?.id !== id) {
+      setResumes(null);
+      setResumeId("");
+    }
     try {
       const drive = await studentFetch<Opportunity>(`opportunities/${id}`);
+      if (token !== openSeq.current) return;
       setSelected(drive);
       dialog.current?.showModal();
-      if (!drive.application) await loadResumes();
+      if (!drive.application) await loadResumes(undefined, token);
     } catch (e) {
-      setError((e as Error).message);
+      if (token === openSeq.current) setError((e as Error).message);
     }
   };
   useEffect(() => {
     if (driveId) void open(driveId);
   }, [driveId]);
   const load = async (page = 1) => {
-    setBusy(true);
+    setLoading(true);
     setError("");
     try {
       setData(
@@ -169,23 +180,25 @@ export function PlacementBoard({
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      setLoading(false);
     }
   };
-  const loadResumes = async (select?: string) => {
+  const loadResumes = async (select?: string, token = openSeq.current) => {
     try {
       const list = await studentFetch<{ rows?: ResumeFile[]; storage?: boolean }>("resumes");
+      if (token !== openSeq.current) return;
       const rows = Array.isArray(list?.rows) ? list.rows : [];
       setResumes({ rows, storage: list?.storage === true });
       setResumeId(select || rows[0]?.id || "");
     } catch {
-      setResumes({ rows: [], storage: false });
+      if (token === openSeq.current) setResumes({ rows: [], storage: false });
     }
   };
   const uploadResume = async (file: File | undefined) => {
     if (!file) return;
     if (!/\.pdf$/i.test(file.name)) return setError("Choose a PDF resume.");
     if (file.size > 10 * 1024 * 1024) return setError("Choose a PDF of 10 MB or less.");
+    const token = openSeq.current;
     setUploading(true);
     setError("");
     try {
@@ -193,7 +206,7 @@ export function PlacementBoard({
         method: "POST",
         body: { filename: file.name, kind: "resume", data: await readBase64(file) },
       });
-      await loadResumes(saved.file?.id);
+      await loadResumes(saved.file?.id, token);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -203,8 +216,8 @@ export function PlacementBoard({
   const resumeRequired = selected?.origin === "company";
   const apply = async (withdraw = false) => {
     if (!selected || !confirmed) return;
-    if (!withdraw && (!consent || (resumeRequired && !resumeId))) return;
-    setBusy(true);
+    if (acting || (!withdraw && (!consent || (resumeRequired && !resumeId)))) return;
+    setActing(true);
     setError("");
     try {
       await studentFetch(
@@ -221,7 +234,7 @@ export function PlacementBoard({
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      setActing(false);
     }
   };
   return (
@@ -264,8 +277,8 @@ export function PlacementBoard({
               aria-label="Search opportunities"
             />
           </label>
-          <button className="st-button" disabled={busy}>
-            {busy ? "Searching…" : "Search opportunities"}
+          <button className="st-button" disabled={loading}>
+            {loading ? "Searching…" : "Search opportunities"}
           </button>
         </form>
         <div className="st-filter-row" role="group" aria-label="Filter opportunities">
@@ -363,14 +376,14 @@ export function PlacementBoard({
         <div className="st-actions">
           <button
             className="st-button st-button-secondary"
-            disabled={data.page <= 1 || busy}
+            disabled={data.page <= 1 || loading}
             onClick={() => void load(data.page - 1)}
           >
             ← Previous
           </button>
           <button
             className="st-button st-button-secondary"
-            disabled={data.page * data.limit >= data.total || busy}
+            disabled={data.page * data.limit >= data.total || loading}
             onClick={() => void load(data.page + 1)}
           >
             Next →
@@ -618,7 +631,7 @@ export function PlacementBoard({
                       className="st-button"
                       disabled={
                         !selected.eligibility.eligible || !confirmed || !consent ||
-                        (resumeRequired && !resumeId) || busy || uploading
+                        (resumeRequired && !resumeId) || acting || uploading
                       }
                       onClick={() => void apply()}
                     >
@@ -631,7 +644,7 @@ export function PlacementBoard({
                     ) && (
                       <button
                         className="st-button st-button-secondary"
-                        disabled={!confirmed || busy}
+                        disabled={!confirmed || acting}
                         onClick={() => void apply(true)}
                       >
                         Withdraw application
