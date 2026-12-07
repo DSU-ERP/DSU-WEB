@@ -14,6 +14,7 @@ export type PlacementRecordData = {
     package_lpa: string | number;
     job_category: string | null;
     employment_type: string | null;
+    stipend_monthly?: string | number | null;
     results: { round: number; name: string; result: "pass" | "fail" | "absent"; recorded_at: string }[];
   }[];
   offers: {
@@ -24,6 +25,8 @@ export type PlacementRecordData = {
     category: string;
     status: string;
     created_at: string;
+    employment_type?: string | null;
+    stipend_monthly?: string | number | null;
   }[];
   summary: {
     applied: number;
@@ -38,6 +41,8 @@ export type PlacementRecordData = {
     accepted: number;
     highestPackage: number | null;
     highestCategory: string | null;
+    internshipOffers?: number;
+    highestStipend?: number | null;
   };
 };
 
@@ -49,6 +54,24 @@ const tone = (value: string) =>
       : ["absent", "withdrawn"].includes(value)
         ? "warn"
         : "neutral";
+
+const rupees = (value: string | number) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value));
+
+// An internship is paid a monthly stipend; its stored package is only a
+// stand-in, so it is never shown in LPA.
+const pay = (item: { employment_type?: string | null; stipend_monthly?: string | number | null; package_lpa: string | number }) =>
+  item.employment_type === "internship"
+    ? item.stipend_monthly != null ? `${rupees(item.stipend_monthly)}/month stipend` : "Internship"
+    : `${item.package_lpa} LPA`;
+
+function offerNote(summary: PlacementRecordData["summary"]) {
+  const stipend = summary.highestStipend != null ? `internship up to ${rupees(summary.highestStipend)}/month` : null;
+  if (summary.highestPackage !== null)
+    return `Highest ${summary.highestPackage} LPA · ${statusText(summary.highestCategory || "")}${stipend ? ` · ${stipend}` : ""}`;
+  if (stipend) return stipend.charAt(0).toUpperCase() + stipend.slice(1);
+  return `${summary.offers} recorded in total`;
+}
 
 // The student's own recruitment history: every drive they joined, each round
 // result recorded by the placement office, and every offer they received.
@@ -70,7 +93,7 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
           {
             label: "Offers",
             value: summary.activeOffers,
-            note: summary.highestPackage === null ? `${summary.offers} recorded in total` : `Highest ${summary.highestPackage} LPA · ${statusText(summary.highestCategory || "")}`,
+            note: offerNote(summary),
             Icon: Trophy,
           },
         ].map(({ label, value, note, Icon }) => (
@@ -93,7 +116,7 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                     <div>
                       <strong>{item.company}</strong>
                       <span>
-                        {item.title} · {item.package_lpa} LPA
+                        {item.title} · {pay(item)}
                         {item.job_category ? ` · ${item.job_category}` : ""}
                       </span>
                     </div>
@@ -136,7 +159,7 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                     <strong>{offer.company}</strong>
                     <span>{offer.title}</span>
                     <small>
-                      {offer.package_lpa} LPA · {statusText(offer.category)} ·{" "}
+                      {pay(offer)} · {offer.employment_type === "internship" ? "Internship" : statusText(offer.category)} ·{" "}
                       {new Date(offer.created_at).toLocaleDateString("en-IN", {
                         timeZone: "Asia/Kolkata",
                         dateStyle: "medium",
