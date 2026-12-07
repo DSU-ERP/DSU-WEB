@@ -4,6 +4,8 @@ import { inOrder, latestGuard } from "../src/shared/state/latest";
 import { submitRetryDelay } from "../src/features/student/lib/assessment";
 import { phaseAfter } from "../src/features/student/lib/interview-phase";
 import { assistantService } from "../src/features/student/lib/assistant-status";
+import { applyPoll, hideRows, restoreRows, type Hidden } from "../src/shared/notifications/reconcile";
+import type { NotificationItem, NotificationList } from "../src/shared/notifications/types";
 import { interruptStreaming, streamError, UNSAVED_NOTICE } from "../src/features/assistant/lib/turns";
 import { confirmFailure } from "../src/features/assistant/lib/email-draft";
 
@@ -91,4 +93,34 @@ test("student chat: a malformed assistant status is unavailable, never stuck on 
   assert.equal(assistantService({ chatReady: false }).state, "unconfigured");
   for (const raw of [null, undefined, "ok", {}, { chatReady: "yes" }])
     assert.equal(assistantService(raw).state, "unavailable");
+});
+
+const notice = (id: string, at: string): NotificationItem => ({ id, source: "personal", title: id, body: null, href: null, created_at: at } as NotificationItem);
+const notices = (rows: NotificationItem[], unread = rows.length): NotificationList => ({ audience: "student", unread, rows });
+
+test("notifications: a failed mark restores only its item, keeping newer poll data and other removals", () => {
+  const a = notice("a", "2026-12-01T10:00:00Z"), b = notice("b", "2026-12-02T10:00:00Z"), c = notice("c", "2026-12-03T10:00:00Z");
+  let list = notices([c, b, a]);
+  list = hideRows(list, new Set(["personal-b"])); // marking b
+  list = hideRows(list, new Set(["personal-a"])); // marking a (succeeds)
+  const d = notice("d", "2026-12-04T10:00:00Z");
+  list = { ...list, rows: [d, ...list.rows], unread: list.unread + 1 }; // newer poll data
+  list = restoreRows(list, [b]); // b failed
+  assert.deepEqual(list.rows.map((r) => r.id), ["d", "c", "b"]);
+  assert.equal(list.unread, 3);
+  assert.equal(restoreRows(list, [b]), list, "restoring an item already present changes nothing");
+});
+
+test("notifications: a poll cannot resurrect an item whose mark is in flight or stored after the poll began", () => {
+  const a = notice("a", "2026-12-01T10:00:00Z"), b = notice("b", "2026-12-02T10:00:00Z");
+  const hidden: Hidden = new Map([["personal-a", null], ["personal-b", 4]]);
+  // Poll 4 started before b's mark was stored: both stay hidden.
+  const early = applyPoll(notices([b, a]), hidden, 4);
+  assert.deepEqual(early.list.rows, []);
+  assert.equal(early.list.unread, 0);
+  assert.deepEqual(early.forget, []);
+  // Poll 5 started after b was stored: the server's answer stands for b.
+  const late = applyPoll(notices([b, a]), hidden, 5);
+  assert.deepEqual(late.list.rows.map((r) => r.id), ["b"]);
+  assert.deepEqual(late.forget, ["personal-b"]);
 });

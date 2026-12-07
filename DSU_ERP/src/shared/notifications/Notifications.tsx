@@ -4,29 +4,41 @@ import Link from "next/link";
 import { Bell, Check, CheckCheck } from "lucide-react";
 import { listNotifications, readAllNotifications, readNotification } from "@/shared/notifications/actions";
 import { noticeTime, safeHref, type NotificationItem, type NotificationList } from "./types";
+import { applyPoll, hideRows, noticeKey, restoreRows, type Hidden } from "./reconcile";
 
 const POLL_MS = 60000;
 
 /**
  * Unread notifications for the signed-in account. Refreshes every minute
  * while the tab is visible. Marking an item as read removes it at once and
- * restores it if the server rejects the change.
+ * restores only that item if the server rejects the change (see reconcile).
  */
 function useNotifications(initial: NotificationList | null, eager: boolean) {
   const [list, setList] = useState<NotificationList | null>(initial);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(!initial && eager);
   const busy = useRef(false);
+  // Items being (or just) marked read, and the number of the latest poll.
+  const hidden = useRef<Hidden>(new Map());
+  const polls = useRef(0);
   const refresh = useCallback(async () => {
     if (busy.current) return;
     busy.current = true;
-    const result = await listNotifications();
-    busy.current = false;
-    setLoading(false);
-    if (result.ok) {
-      setList(result.data);
-      setError("");
-    } else setError(result.error);
+    const poll = ++polls.current;
+    try {
+      const result = await listNotifications();
+      if (result.ok) {
+        const { list: next, forget } = applyPoll(result.data, hidden.current, poll);
+        for (const key of forget) hidden.current.delete(key);
+        setList(next);
+        setError("");
+      } else setError(result.error);
+    } catch {
+      setError("Notifications could not be loaded. Check your connection.");
+    } finally {
+      busy.current = false;
+      setLoading(false);
+    }
   }, []);
   useEffect(() => {
     if (eager && !initial) void refresh();
@@ -42,25 +54,37 @@ function useNotifications(initial: NotificationList | null, eager: boolean) {
       document.removeEventListener("visibilitychange", onVisible);
     };
   }, [eager, initial, refresh]);
-  const markRead = async (item: NotificationItem) => {
-    const before = list;
-    setList((current) =>
-      current ? { ...current, unread: Math.max(0, current.unread - 1), rows: current.rows.filter((row) => row.id !== item.id) } : current,
-    );
-    const result = await readNotification(item.id, item.source);
-    if (!result.ok) {
-      setList(before);
-      setError(result.error);
+  /** Hide items now, then keep or restore each one by the server's answer. */
+  const mark = async (items: NotificationItem[], write: () => Promise<{ ok: boolean; error?: string }>) => {
+    const keys = new Set(items.map(noticeKey));
+    for (const key of keys) hidden.current.set(key, null);
+    setList((current) => (current ? hideRows(current, keys) : current));
+    let failure = "";
+    try {
+      const result = await write();
+      if (!result.ok) failure = result.error || "The notification could not be updated.";
+    } catch {
+      failure = "The notification could not be updated. Check your connection.";
     }
+    if (failure) {
+      for (const key of keys) hidden.current.delete(key);
+      setList((current) => (current ? restoreRows(current, items) : current));
+      setError(failure);
+      return false;
+    }
+    // Stored: a poll that started before now may still include these.
+    for (const key of keys) if (hidden.current.has(key)) hidden.current.set(key, polls.current);
+    return true;
+  };
+  const markRead = async (item: NotificationItem) => {
+    await mark([item], () => readNotification(item.id, item.source));
   };
   const markAll = async () => {
-    const before = list;
-    setList((current) => (current ? { ...current, unread: 0, rows: [] } : current));
-    const result = await readAllNotifications();
-    if (!result.ok) {
-      setList(before);
-      setError(result.error);
-    }
+    const items = list?.rows ?? [];
+    setList((current) => (current ? { ...current, unread: 0 } : current));
+    await mark(items, readAllNotifications);
+    // Read-all also covers items not loaded here: take the server's count.
+    void refresh();
   };
   return { list, error, loading, refresh, markRead, markAll };
 }
