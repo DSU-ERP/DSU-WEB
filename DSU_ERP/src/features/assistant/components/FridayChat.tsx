@@ -32,6 +32,7 @@ import {
   type ProfileLink,
 } from "@/features/assistant/lib/protocol";
 import { pickVoice } from "@/shared/speech/voice";
+import { interruptStreaming, streamError } from "@/features/assistant/lib/turns";
 import { Answer } from "./friday/Answer";
 import { History } from "./friday/History";
 import { EmailDraft } from "./friday/EmailDraft";
@@ -51,6 +52,8 @@ type Turn = {
   // Emails FRIDAY prepared this turn (latest per student). They only fill the
   // Draft email panel; the officer reviews and confirms before anything sends.
   emails?: EmailSuggestion[];
+  // Set when the answer finished but the server could not store it.
+  unsaved?: string;
 };
 
 type Capabilities = {
@@ -183,6 +186,12 @@ export function FridayChat({
   // earlier answer during a stream is never interrupted.
   const stick = useRef(true);
   const lastTop = useRef(0);
+  // Each spoken answer gets a generation; callbacks from cancelled speech
+  // (browsers fire onerror on cancel) are ignored.
+  const speechGen = useRef(0);
+  // Held across the microphone permission prompt so a second click cannot
+  // open a second stream.
+  const micStarting = useRef(false);
 
   // Speech support can only be known in the browser, so it is detected after
   // mount. Detecting it during render made the server HTML differ from the
@@ -196,11 +205,19 @@ export function FridayChat({
   const sttAvailable = speech?.stt ?? false;
   const ttsAvailable = speech?.tts ?? false;
 
-  const stopAudio = useCallback(() => {
+  /** Silence playback without ending the voice flow (used before a send). */
+  const cancelSpeech = useCallback(() => {
+    speechGen.current++;
     if (typeof window !== "undefined" && "speechSynthesis" in window)
       window.speechSynthesis.cancel();
     setSpeaking(false);
   }, []);
+
+  /** Stop speaking: the spoken exchange is over, so the voice flow ends too. */
+  const stopAudio = useCallback(() => {
+    cancelSpeech();
+    setVoiceFlow(false);
+  }, [cancelSpeech]);
 
   const releaseMic = useCallback(() => {
     if (raf.current !== null) cancelAnimationFrame(raf.current);
@@ -250,6 +267,8 @@ export function FridayChat({
     const body = speakable(text);
     if (!body) return;
     window.speechSynthesis.cancel();
+    const gen = ++speechGen.current;
+    const live = () => gen === speechGen.current;
     // Queue complete sentences so playback stays in order.
     const parts = sentences(body);
     // Shared choice: a British voice, preferring natural/neural ones.
@@ -259,19 +278,24 @@ export function FridayChat({
       if (british) u.voice = british;
       u.rate = 0.98;
       u.pitch = 1;
-      if (i === 0) u.onstart = () => setSpeaking(true);
+      if (i === 0) u.onstart = () => {
+        if (live()) setSpeaking(true);
+      };
+      const finish = () => {
+        if (!live()) return;
+        setSpeaking(false);
+        setVoiceFlow(false);
+      };
       if (i === parts.length - 1) {
-        u.onend = () => {
-          setSpeaking(false);
-          setVoiceFlow(false);
-        };
-        u.onerror = () => setSpeaking(false);
+        u.onend = finish;
+        u.onerror = finish;
       }
       window.speechSynthesis.speak(u);
     });
   }
 
   async function startListening() {
+    if (micStarting.current || recognition.current || media.current) return;
     setError("");
     const Ctor = recognitionCtor();
     if (!Ctor) {
@@ -281,8 +305,9 @@ export function FridayChat({
       return;
     }
     // The microphone must never pick up the assistant's own playback.
-    stopAudio();
+    cancelSpeech();
     let stream: MediaStream;
+    micStarting.current = true;
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true });
     } catch (e) {
@@ -292,6 +317,8 @@ export function FridayChat({
           : "No microphone is available. Type your question instead.",
       );
       return;
+    } finally {
+      micStarting.current = false;
     }
     media.current = stream;
     setInputLabel(stream.getAudioTracks()[0]?.label ?? "");
@@ -412,11 +439,7 @@ export function FridayChat({
     setBusy(false);
     setState("stopped");
     setToolNote("");
-    setTurns((t) =>
-      t.map((x) =>
-        x.state === "streaming" ? { ...x, state: "interrupted" } : x,
-      ),
-    );
+    setTurns(interruptStreaming);
   }
 
   function patchTurn(id: string, patch: (t: Turn) => Turn) {
@@ -435,7 +458,8 @@ export function FridayChat({
     setError("");
     setToolNote("");
     setAnnounce("");
-    stopAudio();
+    // Keep the voice flow: a spoken question is still in progress.
+    cancelSpeech();
     const token = ++turnToken.current;
     const conversationAtSend = conversation;
     const answerId = crypto.randomUUID();
@@ -473,6 +497,7 @@ export function FridayChat({
     abort.current = controller;
     let text = "";
     let finished = false;
+    let unsaved = "";
     // Tracked locally (not inside state updaters, which React runs later) so
     // the filled Draft email panel can open as soon as the answer completes.
     const turnLinks: ProfileLink[] = [];
@@ -586,7 +611,11 @@ export function FridayChat({
             if (typeof event.conversationId === "string")
               setConversation(event.conversationId);
           } else if (event.type === "error") {
-            throw new Error(String(event.message ?? "The assistant failed."));
+            const outcome = streamError(finished, String(event.message ?? ""));
+            if (outcome.kind === "fatal") throw new Error(outcome.message);
+            // The answer is complete and stays; only saving it failed.
+            unsaved = outcome.notice;
+            patchTurn(answerId, (t) => ({ ...t, unsaved: outcome.notice }));
           }
         }
       }
@@ -594,7 +623,10 @@ export function FridayChat({
       if (token !== turnToken.current) return;
       if (!finished) throw new Error("The response ended before it completed.");
       setState("ready");
-      setAnnounce(prepared ? "F.R.I.D.A.Y. prepared an email for your approval." : "F.R.I.D.A.Y. has replied.");
+      setAnnounce(
+        (prepared ? "F.R.I.D.A.Y. prepared an email for your approval." : "F.R.I.D.A.Y. has replied.") +
+          (unsaved ? ` ${unsaved}` : ""),
+      );
       if (prepared) setEmailFor({ turn: answerId, ...prepared });
       if (voiceOut && ttsAvailable) speak(text);
       else setVoiceFlow(false);
@@ -637,14 +669,21 @@ export function FridayChat({
   }
 
   async function open(id: string) {
-    turnToken.current++;
+    // The token doubles as this open's stale-result guard: a later open, a
+    // send, or a new conversation bumps it and this response is dropped.
+    const token = ++turnToken.current;
     abort.current?.abort();
+    abort.current = null;
     stopAudio();
     releaseMic();
-    setVoiceFlow(false);
     setError("");
+    setToolNote("");
     setBusy(false);
     setState("ready");
+    // The abandoned stream's own catch returns early (its token is stale), so
+    // its answer is marked interrupted here; otherwise a failed open would
+    // leave it "streaming" forever.
+    setTurns(interruptStreaming);
     try {
       const res = await fetch(
         `/placement/assistant-api?assistant=friday&id=${encodeURIComponent(id)}`,
@@ -652,6 +691,7 @@ export function FridayChat({
       if (!res.ok || !(res.headers.get("content-type") ?? "").includes("json"))
         throw new Error("That conversation could not be opened.");
       const body: unknown = await res.json();
+      if (token !== turnToken.current) return;
       const messages = (body as { data?: { messages?: Row[] } })?.data
         ?.messages;
       setTurns(
@@ -672,6 +712,7 @@ export function FridayChat({
       );
       setConversation(id);
     } catch (e) {
+      if (token !== turnToken.current) return;
       setError(
         e instanceof Error
           ? e.message
@@ -781,7 +822,12 @@ export function FridayChat({
         disabled={!ttsAvailable}
         onChange={(e) => {
           setVoiceOut(e.target.checked);
-          if (!e.target.checked) stopAudio();
+          // Silencing a reply that is playing ends the spoken exchange;
+          // switching off mid-question keeps its progress steps.
+          if (!e.target.checked) {
+            if (speaking) stopAudio();
+            else cancelSpeech();
+          }
         }}
       />
       <span>Speak replies</span>
@@ -1124,6 +1170,13 @@ export function FridayChat({
                         )}
                         {t.state === "streaming" && t.content && (
                           <span className="fr-caret" aria-hidden="true" />
+                        )}
+
+                        {t.state === "complete" && t.unsaved && (
+                          <p className="fr-notice">
+                            <Info size={15} aria-hidden="true" />
+                            {t.unsaved}
+                          </p>
                         )}
 
                         {t.state === "interrupted" && (

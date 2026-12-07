@@ -206,9 +206,8 @@ export async function POST(req: NextRequest) {
               },
               crypto.randomUUID(),
             );
-            ctl.enqueue(
-              send({ type: "status", state: "responding" }),
-            );
+            // No status event here: the answer is already done, and a late
+            // "responding" would put the browser back into a working state.
             ctl.enqueue(
               encoder.encode(
                 `data: ${JSON.stringify({ type: "saved", conversationId: id })}\n\n`,
@@ -218,6 +217,8 @@ export async function POST(req: NextRequest) {
           } catch {
             persist.end("failed", {}, "database");
             failure = failure || "database";
+            // Sent after "done": the browser keeps the answer and shows it
+            // was not saved, rather than treating the turn as interrupted.
             ctl.enqueue(
               send({
                 type: "error",
