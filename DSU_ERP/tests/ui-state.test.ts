@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { latestGuard } from "../src/shared/state/latest";
 import { interruptStreaming, streamError, UNSAVED_NOTICE } from "../src/features/assistant/lib/turns";
+import { confirmFailure } from "../src/features/assistant/lib/email-draft";
 
 test("latest guard drops responses from requests that were overtaken or invalidated", () => {
   const guard = latestGuard();
@@ -30,4 +31,14 @@ test("FRIDAY: abandoning a stream marks only streaming turns interrupted", () =>
   ]);
   const settled = [{ id: "q", state: "complete" as const }];
   assert.equal(interruptStreaming(settled), settled, "no streaming turn keeps the same array");
+});
+
+test("email draft: only failures known to precede the server claim allow another approve", () => {
+  assert.equal(confirmFailure(429), "retry");
+  assert.equal(confirmFailure(401), "retry");
+  assert.equal(confirmFailure(403), "retry");
+  // No response (timeout/connection) or a send failure may already have mailed it.
+  assert.equal(confirmFailure(0), "spent");
+  assert.equal(confirmFailure(400), "spent");
+  assert.equal(confirmFailure(500), "spent");
 });
