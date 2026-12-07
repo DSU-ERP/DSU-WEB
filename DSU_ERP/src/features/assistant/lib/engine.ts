@@ -23,10 +23,12 @@ import {
   type Usage,
 } from "./protocol";
 
-export const MAX_TOOL_ITERATIONS = 4;
+export const MAX_TOOL_ITERATIONS = 6;
 // A complete academic/admission/contact profile needs room for every field.
 // This is a ceiling; the prompt still keeps narrow answers concise.
 const MAX_OUTPUT_TOKENS = 4096;
+const FINAL_FALLBACK =
+  "I could not complete the lookups for this question. Please ask it again, or ask for a narrower result.";
 
 export type { Usage };
 
@@ -201,12 +203,16 @@ export async function* runFriday(opts: {
     const fromText = extractTextToolCalls(answer);
     if (fromText.text !== answer) {
       answer = fromText.text;
-      if (!assembled.length)
+      // On the last round tools are off, so markup there is never run.
+      if (!assembled.length && iteration < MAX_TOOL_ITERATIONS)
         assembled = fromText.calls.map((c, i) => ({ id: `text_call_${round}_${i}`, name: c.name, args: c.args }));
       if (!assembled.length && !answer.trim()) {
-        model?.end("failed", { iteration: round }, "model_provider");
-        yield { type: "error", message: "The assistant's reply could not be read. Please ask again.", recoverable: true };
-        return;
+        if (iteration < MAX_TOOL_ITERATIONS) {
+          model?.end("failed", { iteration: round }, "model_provider");
+          yield { type: "error", message: "The assistant's reply could not be read. Please ask again.", recoverable: true };
+          return;
+        }
+        answer = FINAL_FALLBACK;
       }
     }
     if (!assembled.length && emitted < answer.length) {

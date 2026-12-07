@@ -679,11 +679,11 @@ export async function runTool(
         if (!sql) return { ok: false, error: "Provide one SELECT query in sql." };
         if (sql.length > 6000) return { ok: false, error: "Keep the query under 6,000 characters." };
         const data = await withTimeout(
-          backendApi<{ columns: string[]; rows: Row[]; rowCount: number; truncated: boolean }>("/placement/friday/query", {
+          backendApi<{ data: { columns: string[]; rows: Row[]; rowCount: number; truncated: boolean } }>("/placement/friday/query", {
             method: "POST",
             body: JSON.stringify({ sql }),
           }),
-        );
+        ).then((r) => r.data);
         // Student rows can be opened with student_detail/student_profile next.
         remember(ctx, arr(data.rows).filter((r) => typeof r.usn === "string"));
         return { ok: true, data: { columns: data.columns, rows: arr(data.rows), rowCount: data.rowCount, truncated: data.truncated } };

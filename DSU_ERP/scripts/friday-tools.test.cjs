@@ -506,7 +506,7 @@ test('query_database posts one SELECT and returns rows; errors come back for the
   const runTool = harness(async () => { throw new Error('no reads expected'); }, async (path, options) => {
     posts.push({ path, options });
     if (JSON.parse(options.body).sql.includes('bad_column')) throw new Error('column "bad_column" does not exist');
-    return { columns: ['id', 'usn', 'name', 'cgpa'], rows: [{ id: sid, usn: 'U1', name: 'Student', cgpa: '1.50' }], rowCount: 1, truncated: false };
+    return { data: { columns: ['id', 'usn', 'name', 'cgpa'], rows: [{ id: sid, usn: 'U1', name: 'Student', cgpa: '1.50' }], rowCount: 1, truncated: false } };
   });
   const r = await runTool('query_database', { sql: "SELECT id, usn, name, cgpa FROM students WHERE department='CSE' AND batch='2026' AND cgpa < 2" });
   assert.equal(r.ok, true);
@@ -517,4 +517,46 @@ test('query_database posts one SELECT and returns rows; errors come back for the
   assert.equal(bad.ok, false);
   assert.match(bad.error, /bad_column/);
   assert.equal((await runTool('query_database', {})).ok, false);
+});
+
+test('markup on the last round (tools off) ends with a plain reply, never an interrupted answer', async () => {
+  const src = buildSync({
+    absWorkingDir: path.resolve(__dirname, '..'),
+    entryPoints: ['src/features/assistant/lib/engine.ts'],
+    bundle: true, platform: 'node', format: 'cjs', write: false,
+    external: ['server-only', '@/features/placement/lib/server', '@/shared/http/backend', '@openrouter/sdk'],
+  }).outputFiles[0].text;
+  const requests = [];
+  const markup = '<｜DSML｜function_calls><｜DSML｜invoke name="query_database"><｜DSML｜parameter name="sql" string="true">SELECT 1</｜DSML｜parameter></｜DSML｜invoke></｜DSML｜function_calls>';
+  class OpenRouter {
+    constructor() {
+      this.chat = { send: async (req) => {
+        requests.push(req.chatRequest);
+        // Every round answers with a text-form call; the engine must stop running them once tools are off.
+        return { async *[Symbol.asyncIterator]() { yield { choices: [{ delta: { content: markup }, finishReason: 'stop' }] }; } };
+      } };
+    }
+  }
+  const module = { exports: {} };
+  runInNewContext(src, {
+    module, exports: module.exports, setTimeout, clearTimeout, Error, URLSearchParams, Symbol,
+    process: { env: { OPENROUTER_API_KEY: 'test-key-not-real' } },
+    require(name) {
+      if (name === 'server-only') return {};
+      if (name === '@openrouter/sdk') return { OpenRouter };
+      if (name === '@/shared/http/backend') return { backendApi: async () => { throw new Error('Campus services are temporarily unavailable.'); } };
+      if (name === '@/features/placement/lib/server') return { placementRead: async () => { throw new Error('no db'); } };
+      throw new Error('Unexpected dependency: ' + name);
+    },
+  });
+  const events = [];
+  for await (const e of module.exports.runFriday({ history: [], message: 'count', spoken: false, signal: new AbortController().signal }))
+    events.push(JSON.parse(JSON.stringify(e)));
+  const last = events.at(-1);
+  assert.equal(last.type, 'done');
+  assert.match(last.text, /could not complete the lookups/);
+  assert.equal(last.text.includes('DSML'), false);
+  assert.equal(events.some((e) => e.type === 'error'), false);
+  assert.equal(requests.length, module.exports.MAX_TOOL_ITERATIONS + 1);
+  assert.equal(requests.at(-1).toolChoice, 'none');
 });

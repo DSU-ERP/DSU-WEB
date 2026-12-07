@@ -24,7 +24,7 @@ const officer = {
     { from: "input", to: "identity" }, { from: "identity", to: "limit" }, { from: "limit", to: "context" }, { from: "limit", to: "failed", kind: "error", condition: "rate limited" },
     { from: "context", to: "model.call" }, { from: "model.call", to: "tools", kind: "branch", condition: "model requested tools" },
     { from: "tools", to: "model.call", kind: "loop", condition: "results returned" }, { from: "model.call", to: "output", kind: "branch", condition: "model answered" },
-    { from: "model.call", to: "loop.limit", kind: "error", condition: "4 rounds used" }, { from: "model.call", to: "failed", kind: "error", condition: "provider error" },
+    { from: "model.call", to: "loop.limit", kind: "error", condition: "6 rounds used" }, { from: "model.call", to: "failed", kind: "error", condition: "provider error" },
     { from: "output", to: "persist" },
   ],
 };
