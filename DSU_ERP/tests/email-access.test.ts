@@ -91,5 +91,8 @@ test("closing the panel after sending never cancels the sent draft", () => {
   const panel = read("src/features/assistant/components/friday/EmailDraft.tsx");
   const approve = panel.slice(panel.indexOf('operation: "confirm"'), panel.indexOf("Approve and send"));
   assert.match(approve, /setProposal\(undefined\)/, "the used draft is forgotten after a successful send");
-  assert.match(panel, /if \(!proposal \|\| sent\) return;/, "discard is a no-op once the email was sent");
+  // From the moment it is confirmed the draft is no longer the panel's to cancel.
+  const confirm = panel.slice(panel.indexOf("const confirm = "), panel.indexOf('operation: "confirm"'));
+  assert.match(confirm, /owned\.current = null;/, "a draft being sent is never cancelled on close or unmount");
+  assert.match(panel, /if \(!id \|\| sent\) return;/, "discard is a no-op once the email was sent");
 });
