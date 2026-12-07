@@ -2,9 +2,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Plus, Send, Trash2 } from "lucide-react";
 import { companyFetch } from "../lib/client";
+import { latestGuard } from "@/shared/state/latest";
 
 type Thread = { id: string; title: string; updated_at: string };
-type Message = { id?: number; role: "user" | "assistant"; content: string };
+// `key` identifies a message added in this browser, so a failed send rolls
+// back exactly that message rather than whatever happens to be last.
+type Message = { id?: number; key?: string; role: "user" | "assistant"; content: string };
 const SUGGESTIONS = [
   "Which of my drives are live and when do applications close?",
   "How many applicants are in each round of my drive?",
@@ -20,7 +23,9 @@ export function CompanyFriday({ company }: { company: string }) {
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
   const end = useRef<HTMLDivElement>(null);
+  const opening = useRef(latestGuard());
   useEffect(() => {
     companyFetch<Thread[]>("friday/conversations").then(setThreads, (e: Error) => setError(e.message));
   }, []);
@@ -28,22 +33,38 @@ export function CompanyFriday({ company }: { company: string }) {
     end.current?.scrollIntoView({ block: "end" });
   }, [messages, busy]);
   const open = async (id: string) => {
+    if (busy) return;
+    const token = opening.current.next();
     setError("");
+    setNotice("");
     setActive(id);
     try {
       const thread = await companyFetch<{ messages: Message[] }>(`friday/conversations/${id}`);
-      setMessages(thread.messages);
+      if (opening.current.isCurrent(token)) setMessages(thread.messages);
     } catch (e) {
-      setError((e as Error).message);
+      if (opening.current.isCurrent(token)) setError((e as Error).message);
     }
+  };
+  const startNew = () => {
+    if (busy) return;
+    opening.current.invalidate();
+    setActive(null);
+    setMessages([]);
+    setError("");
+    setNotice("");
   };
   const send = async (text: string) => {
     const message = text.trim();
     if (!message || busy) return;
+    // A thread that was still opening must not replace this exchange.
+    opening.current.invalidate();
     setBusy(true);
     setError("");
+    setNotice("");
     setDraft("");
-    setMessages((m) => [...m, { role: "user", content: message }]);
+    const key = crypto.randomUUID();
+    setMessages((m) => [...m, { key, role: "user", content: message }]);
+    let answered = false;
     try {
       let id = active;
       if (!id) {
@@ -52,14 +73,21 @@ export function CompanyFriday({ company }: { company: string }) {
         setActive(id);
       }
       const answer = await companyFetch<{ text: string }>(`friday/conversations/${id}/message`, { method: "POST", body: { message } });
-      setMessages((m) => [...m, { role: "assistant", content: answer.text }]);
-      setThreads(await companyFetch<Thread[]>("friday/conversations"));
+      setMessages((m) => [...m, { key: crypto.randomUUID(), role: "assistant", content: answer.text }]);
+      answered = true;
     } catch (e) {
       setError((e as Error).message);
-      setMessages((m) => m.slice(0, -1));
+      setMessages((m) => m.filter((x) => x.key !== key));
       setDraft(message);
     } finally {
       setBusy(false);
+    }
+    if (!answered) return;
+    // Best effort: the answer is already saved and on screen.
+    try {
+      setThreads(await companyFetch<Thread[]>("friday/conversations"));
+    } catch {
+      setNotice("The conversation list could not be refreshed. Reload the page to see it.");
     }
   };
   const remove = async (id: string) => {
@@ -78,17 +106,17 @@ export function CompanyFriday({ company }: { company: string }) {
   return (
     <div className="co-chat">
       <aside className="co-chat-list" aria-label="Conversations">
-        <button type="button" className="erp-secondary" onClick={() => { setActive(null); setMessages([]); setError(""); }}>
+        <button type="button" className="erp-secondary" onClick={startNew} disabled={busy}>
           <Plus size={14} aria-hidden="true" />
           &nbsp;New conversation
         </button>
         <ul>
           {threads.map((thread) => (
             <li key={thread.id} style={{ display: "flex", gap: "0.25rem" }}>
-              <button type="button" className="co-thread" aria-current={thread.id === active || undefined} onClick={() => void open(thread.id)}>
+              <button type="button" className="co-thread" aria-current={thread.id === active || undefined} onClick={() => void open(thread.id)} disabled={busy}>
                 {thread.title}
               </button>
-              <button type="button" className="cp-icon-button" aria-label={`Delete ${thread.title}`} onClick={() => void remove(thread.id)}>
+              <button type="button" className="cp-icon-button" aria-label={`Delete ${thread.title}`} onClick={() => void remove(thread.id)} disabled={busy}>
                 <Trash2 size={13} aria-hidden="true" />
               </button>
             </li>
@@ -114,12 +142,13 @@ export function CompanyFriday({ company }: { company: string }) {
             </div>
           )}
           {messages.map((m, i) => (
-            <div key={m.id ?? `local-${i}`} className={`co-msg co-msg-${m.role}`}>
+            <div key={m.id ?? m.key ?? `local-${i}`} className={`co-msg co-msg-${m.role}`}>
               {m.content}
             </div>
           ))}
           {busy && <p className="erp-muted" role="status">F.R.I.D.A.Y. is checking your drives…</p>}
           {error && <p className="erp-form-error" role="alert">{error}</p>}
+          {notice && <p className="erp-muted" role="status">{notice}</p>}
           <div ref={end} />
         </div>
         <form className="co-chat-form" onSubmit={(e) => { e.preventDefault(); void send(draft); }}>
