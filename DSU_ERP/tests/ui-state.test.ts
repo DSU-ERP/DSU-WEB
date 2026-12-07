@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { inOrder, latestGuard } from "../src/shared/state/latest";
 import { submitRetryDelay } from "../src/features/student/lib/assessment";
+import { phaseAfter } from "../src/features/student/lib/interview-phase";
 import { interruptStreaming, streamError, UNSAVED_NOTICE } from "../src/features/assistant/lib/turns";
 import { confirmFailure } from "../src/features/assistant/lib/email-draft";
 
@@ -59,4 +60,27 @@ test("in-order apply drops a response that arrives after a newer one was applied
 test("test runner: time-up submit retries after 2, 5 and 10 seconds, then hands back to Finish", () => {
   assert.deepEqual([1, 2, 3, 4].map(submitRetryDelay), [2000, 5000, 10000, null]);
   assert.equal(submitRetryDelay(0), null);
+});
+
+test("interview phase: a released mic only ends listening", () => {
+  assert.equal(phaseAfter("listening", { type: "mic-ended" }), "ready");
+  for (const phase of ["evaluating", "finishing", "paused", "speaking", "ready"])
+    assert.equal(phaseAfter(phase, { type: "mic-ended" }), phase);
+});
+
+test("interview phase: voice off never ends an evaluation, finish or pause", () => {
+  assert.equal(phaseAfter("speaking", { type: "voice-off" }), "ready");
+  assert.equal(phaseAfter("listening", { type: "voice-off" }), "ready");
+  for (const phase of ["evaluating", "finishing", "paused"])
+    assert.equal(phaseAfter(phase, { type: "voice-off" }), phase);
+});
+
+test("interview phase: a settled submission keeps a security pause and an ongoing finish", () => {
+  assert.equal(phaseAfter("evaluating", { type: "answer-settled", paused: false }), "ready");
+  assert.equal(phaseAfter("paused", { type: "answer-settled", paused: true }), "paused");
+  // The pause began while the answer was being evaluated.
+  assert.equal(phaseAfter("evaluating", { type: "answer-settled", paused: true }), "paused");
+  assert.equal(phaseAfter("finishing", { type: "answer-settled", paused: false }), "finishing");
+  assert.equal(phaseAfter("finishing", { type: "finish-failed", paused: true }), "paused");
+  assert.equal(phaseAfter("finishing", { type: "finish-failed", paused: false }), "ready");
 });

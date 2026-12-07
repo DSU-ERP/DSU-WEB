@@ -4,7 +4,13 @@ import { audioEnergy, combineAudio, resampleAudio } from "./interview-audio";
 import { prepareInterviewSpeech, transcribeInterviewAudio } from "./interview-speech-engine";
 import { joinSpeech, INTERVIEW_SILENCE_SUBMIT_MS } from "./speech-text";
 
-export function useInterviewSpeech(onText: (text: string) => void, onSilence?: () => void) {
+/**
+ * `onMicEnded` runs whenever the microphone stops being available to the
+ * caller: an open microphone is released (stop, error, backpressure), or a
+ * start attempt ends without opening it. Callers use it to leave a
+ * "listening" state that no longer has a microphone behind it.
+ */
+export function useInterviewSpeech(onText: (text: string) => void, onSilence?: () => void, onMicEnded?: () => void) {
   const [available, setAvailable] = useState(false), [listening, setListening] = useState(false),
     [loading, setLoading] = useState(false), [ready, setReady] = useState(false),
     [transcribing, setTranscribing] = useState(false), [requesting, setRequesting] = useState(false), [error, setError] = useState(""), [level, setLevel] = useState(0),
@@ -17,9 +23,12 @@ export function useInterviewSpeech(onText: (text: string) => void, onSilence?: (
     active = useRef(false), starting = useRef(false), transcript = useRef(""), queued = useRef(0),
     work = useRef<Promise<void>>(Promise.resolve()), silenceTimer = useRef<ReturnType<typeof setInterval> | null>(null),
     segment = useRef(0), previewing = useRef(false), previewAt = useRef(0), turnDelivered = useRef(false);
-  callback.current = onText; silenceCallback.current = onSilence;
+  const endedCallback = useRef(onMicEnded);
+  callback.current = onText; silenceCallback.current = onSilence; endedCallback.current = onMicEnded;
+  const micEnded = () => { if (live.current) endedCallback.current?.(); };
   const clearSilence = () => { if (silenceTimer.current) clearInterval(silenceTimer.current); silenceTimer.current = null; };
   const release = () => {
+    const wasOpen = active.current;
     active.current = false;
     clearSilence();
     if (processor.current) processor.current.onaudioprocess = null;
@@ -28,6 +37,7 @@ export function useInterviewSpeech(onText: (text: string) => void, onSilence?: (
     void context.current?.close().catch(() => {});
     processor.current = null; source.current = null; stream.current = null; context.current = null;
     if (live.current) { setListening(false); setLevel(0); setSilenceRemaining(null); }
+    if (wasOpen) micEnded();
   };
   const cancel = () => {
     generation.current++; clearSilence(); release(); frames.current = []; preroll.current = [];
@@ -98,6 +108,7 @@ export function useInterviewSpeech(onText: (text: string) => void, onSilence?: (
     if (starting.current || active.current) return;
     starting.current = true; cancel(); const token = generation.current;
     setError(""); transcript.current = seed.trim();
+    let opened = false;
     try {
       if (!await prepare() || token !== generation.current || !live.current) return;
       setRequesting(true);
@@ -116,7 +127,7 @@ export function useInterviewSpeech(onText: (text: string) => void, onSilence?: (
       const input = audio.createMediaStreamSource(granted), capture = audio.createScriptProcessor(4096, 1, 1), mute = audio.createGain();
       source.current = input; processor.current = capture; mute.gain.value = 0;
       input.connect(capture); capture.connect(mute); mute.connect(audio.destination);
-      active.current = true; setListening(true);
+      active.current = true; opened = true; setListening(true);
       lastVoice.current = 0; previewAt.current = 0; turnDelivered.current = false;
       silenceTimer.current = setInterval(() => {
         if (!active.current || !lastVoice.current) return;
@@ -147,7 +158,11 @@ export function useInterviewSpeech(onText: (text: string) => void, onSilence?: (
       release();
       const code = (e as Error).name;
       if (live.current) setError((e as Error).message === "MIC_PERMISSION_PENDING" ? "Microphone permission is still pending. Allow microphone access in your browser or preview settings, then retry. If this preview cannot grant access, open this site in a browser with microphone support." : code === "NotAllowedError" ? "Microphone access was declined. Allow this site's microphone, then try Record answer again." : code === "NotFoundError" ? "No microphone was found. Connect one or type your answer." : "The microphone could not start. Close other recording apps and retry.");
-    } finally { starting.current = false; if (live.current) setRequesting(false); }
+    } finally {
+      starting.current = false; if (live.current) setRequesting(false);
+      // Model load failed, permission refused, or the start was superseded.
+      if (!opened) micEnded();
+    }
   };
   const transcribeFile = async (file: File) => {
     if (file.size > 15 * 1024 * 1024) { setError("Choose a recording under 15 MB."); return; }
