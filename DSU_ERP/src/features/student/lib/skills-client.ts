@@ -9,7 +9,8 @@ import type { Platform, PlatformAccount, SkillSummary, SkillsProfile, Submitted,
 export type OnboardingResult = SkillsProfile["onboarding"] & { visibility: Visibility; revision: number };
 export const skillsApi = {
   profile: () => studentFetch<SkillsProfile>("skills/profile"),
-  confirmIdentity: () => studentFetch<OnboardingResult>("skills/onboarding", { method: "POST", body: { action: "confirm_identity" } }),
+  confirmIdentity: (revision: number) =>
+    studentFetch<OnboardingResult>("skills/onboarding", { method: "POST", body: { action: "confirm_identity", revision } }),
   saveVisibility: (visibility: Visibility, revision: number) =>
     studentFetch<OnboardingResult>("skills/onboarding", { method: "POST", body: { action: "visibility", visibility, revision } }),
   complete: (revision: number) =>

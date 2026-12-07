@@ -135,7 +135,7 @@ function IdentityStep({ skills, onNext }: { skills: Skills; onNext: () => void }
             disabled={skills.busy !== null}
             onClick={async () => {
               setError("");
-              const result = await skills.act("identity", () => skillsApi.confirmIdentity());
+              const result = await skills.act("identity", () => skillsApi.confirmIdentity(skills.profile.revision));
               if (result.ok) onNext();
               else setError(errorText(result.error));
             }}
