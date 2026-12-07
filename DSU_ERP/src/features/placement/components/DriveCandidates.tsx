@@ -4,12 +4,45 @@ import type { Row } from "@/features/placement/lib/types";
 import { number, text } from "@/features/placement/lib/types";
 import { Table, Facts } from "./UI";
 import { ChangeForm } from "./Controls";
+import {
+  actionAllowed,
+  campusToday,
+  commonRound,
+  registrationOpen,
+  type CandidateAction,
+} from "@/features/placement/lib/registration-actions";
+
+const ACTIONS: { value: CandidateAction; label: string }[] = [
+  { value: "interest.record", label: "Record invitation / interest" },
+  { value: "registration.add", label: "Register candidates" },
+  { value: "round.record", label: "Record round results" },
+  { value: "registration.withdraw", label: "Withdraw candidates" },
+  { value: "offer.create", label: "Create offers for selected candidates" },
+];
+
+/** Why an action is not offered for the current selection. */
+const BLOCKED: Record<CandidateAction, string> = {
+  "interest.record": "Interest can only be recorded for eligible students while registration is open.",
+  "registration.add": "Only eligible students who are not registered can be registered, and only while registration is open.",
+  "round.record": "Round results can only be recorded for registered or in-progress candidates on a drive that is not cancelled.",
+  "registration.withdraw": "Only registered, in-progress or selected candidates without an offer can be withdrawn.",
+  "offer.create": "Offers can only be created for selected candidates (all rounds passed) on a drive that is not cancelled.",
+};
+
 export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
   const [selected, setSelected] = useState<string[]>([]),
-    [action, setAction] = useState("interest.record");
+    [action, setAction] = useState<CandidateAction>("interest.record");
   const chosen = rows.filter((r) => selected.includes(String(r.student_id)));
   const rounds = Array.isArray(drive.rounds) ? drive.rounds.map(String) : [];
   const all = rows.length > 0 && selected.length === rows.length;
+  const today = campusToday();
+  // Bulk changes are all-or-nothing, so an action is offered only when the
+  // backend accepts it for every selected candidate.
+  const allows = (value: CandidateAction) =>
+    chosen.length > 0 && chosen.every((r) => actionAllowed(value, r, drive, today));
+  const round = commonRound(chosen);
+  const ready = allows(action) && (action !== "round.record" || (round !== null && round <= rounds.length));
+  const open = registrationOpen(drive, today);
   return (
     <>
       <div className="po-actions">
@@ -39,7 +72,7 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
                   setSelected((old) =>
                     e.target.checked
                       ? [...old, String(r.student_id)]
-                      : old.filter((id) => id !== r.student_id),
+                      : old.filter((id) => id !== String(r.student_id)),
                   )
                 }
               />
@@ -98,22 +131,20 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
             <select
               aria-label="Action"
               value={action}
-              onChange={(e) => setAction(e.target.value)}
+              onChange={(e) => setAction(e.target.value as CandidateAction)}
             >
-              <option value="interest.record">
-                Record invitation / interest
-              </option>
-              <option value="registration.add">Register candidates</option>
-              <option value="round.record">Record round results</option>
-              <option value="registration.withdraw">Withdraw candidates</option>
-              <option value="offer.create">
-                Create offers for selected candidates
-              </option>
+              {ACTIONS.map((a) => (
+                <option
+                  key={a.value}
+                  value={a.value}
+                  disabled={chosen.length > 0 && !allows(a.value)}
+                >
+                  {a.label}
+                </option>
+              ))}
             </select>
           </label>
-          {chosen.length > 0 &&
-          (["interest.record", "registration.add"].includes(action) ||
-            chosen.every((r) => r.registration_id)) ? (
+          {ready ? (
             <ChangeForm
               key={action}
               action={action}
@@ -150,12 +181,13 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
                 <>
                   <label>
                     Round
+                    {/* The backend records only the round the candidates are awaiting. */}
                     <select name="round">
-                      {rounds.map((r, i) => (
-                        <option key={i} value={i + 1}>
-                          {i + 1}. {r}
+                      {round !== null && (
+                        <option value={round}>
+                          {round}. {rounds[round - 1]}
                         </option>
-                      ))}
+                      )}
                     </select>
                   </label>
                   <label>
@@ -193,8 +225,11 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
             </ChangeForm>
           ) : (
             <p className="po-note">
-              Select candidates first. Round, withdrawal and offer actions
-              require every selected candidate to be registered.
+              {!chosen.length
+                ? "Select candidates first. Round, withdrawal and offer actions require every selected candidate to be registered."
+                : !allows(action)
+                  ? BLOCKED[action]
+                  : "The selected candidates are awaiting different rounds. Select candidates awaiting the same round."}
             </p>
           )}
         </section>
@@ -204,11 +239,15 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
             Registers every eligible Interested student who is not already
             registered, across all pages. Other candidates remain unchanged.
           </p>
-          <ChangeForm
-            action="registration.interested"
-            base={{ drive_id: drive.id }}
-            submit="Register all eligible interested students"
-          />
+          {open ? (
+            <ChangeForm
+              action="registration.interested"
+              base={{ drive_id: drive.id }}
+              submit="Register all eligible interested students"
+            />
+          ) : (
+            <p className="po-note">Registration is closed for this drive.</p>
+          )}
         </section>
       </div>
     </>

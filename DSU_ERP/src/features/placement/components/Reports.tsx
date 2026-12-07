@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { DeleteRowButton } from "./DeleteRowButton";
 import { ChangeForm } from "./Controls";
+import { offerDecisions } from "@/features/placement/lib/registration-actions";
 import {
   Facts,
   Filters,
@@ -203,7 +204,7 @@ export function ReportBody({
             rows={list}
             columns={offerColumns}
             details={(r) =>
-              ["offered", "accepted"].includes(String(r.status)) ? (
+              offerDecisions(r.status).length ? (
                 <ChangeForm
                   action="offer.decide"
                   base={{ id: r.id, revision: r.revision }}
@@ -212,10 +213,7 @@ export function ReportBody({
                   <label>
                     Decision
                     <select name="status">
-                      {(r.status === "offered"
-                        ? ["accepted", "declined", "revoked"]
-                        : ["revoked"]
-                      ).map((v) => (
+                      {offerDecisions(r.status).map((v) => (
                         <option key={v}>{v}</option>
                       ))}
                     </select>

@@ -6,6 +6,7 @@ import { phaseAfter } from "../src/features/student/lib/interview-phase";
 import { assistantService } from "../src/features/student/lib/assistant-status";
 import { applyPoll, hideRows, restoreRows, type Hidden } from "../src/shared/notifications/reconcile";
 import type { NotificationItem, NotificationList } from "../src/shared/notifications/types";
+import { actionAllowed, commonRound, offerDecisions, registrationOpen } from "../src/features/placement/lib/registration-actions";
 import { interruptStreaming, streamError, UNSAVED_NOTICE } from "../src/features/assistant/lib/turns";
 import { confirmFailure } from "../src/features/assistant/lib/email-draft";
 
@@ -123,4 +124,46 @@ test("notifications: a poll cannot resurrect an item whose mark is in flight or 
   const late = applyPoll(notices([b, a]), hidden, 5);
   assert.deepEqual(late.list.rows.map((r) => r.id), ["b"]);
   assert.deepEqual(late.forget, ["personal-b"]);
+});
+
+test("drive candidates: actions follow the backend registration rules", () => {
+  const today = "2026-12-07";
+  const open = { status: "ongoing", registration_deadline: "2026-12-10" };
+  const cancelled = { status: "cancelled" };
+  const reg = (status: string) => ({ registration_id: "r", status, eligible: true });
+  // Rounds only while awaiting one.
+  assert.equal(actionAllowed("round.record", reg("registered"), open, today), true);
+  assert.equal(actionAllowed("round.record", reg("in-progress"), open, today), true);
+  for (const s of ["selected", "placed", "rejected", "withdrawn"])
+    assert.equal(actionAllowed("round.record", reg(s), open, today), false, s);
+  // Offers only for selected.
+  assert.equal(actionAllowed("offer.create", reg("selected"), open, today), true);
+  assert.equal(actionAllowed("offer.create", reg("placed"), open, today), false);
+  assert.equal(actionAllowed("offer.create", reg("selected"), cancelled, today), false);
+  // Withdraw from active statuses, also on a cancelled drive; never with an offer (placed).
+  for (const s of ["registered", "in-progress", "selected"]) {
+    assert.equal(actionAllowed("registration.withdraw", reg(s), open, today), true, s);
+    assert.equal(actionAllowed("registration.withdraw", reg(s), cancelled, today), true, s);
+  }
+  for (const s of ["placed", "rejected", "withdrawn"])
+    assert.equal(actionAllowed("registration.withdraw", reg(s), open, today), false, s);
+  assert.equal(actionAllowed("round.record", reg("registered"), cancelled, today), false);
+  // Registration needs an open drive, eligibility and no registration yet.
+  const fresh = { registration_id: null, eligible: true };
+  assert.equal(actionAllowed("registration.add", fresh, open, today), true);
+  assert.equal(actionAllowed("registration.add", reg("withdrawn"), open, today), false);
+  assert.equal(actionAllowed("registration.add", { ...fresh, eligible: false }, open, today), false);
+  assert.equal(actionAllowed("registration.add", fresh, { status: "ongoing", registration_deadline: "2026-12-06" }, today), false);
+  assert.equal(actionAllowed("interest.record", fresh, { status: "completed" }, today), false);
+  assert.equal(registrationOpen({ status: "upcoming", registration_deadline: "2026-12-07" }, today), true, "the deadline day is still open");
+});
+
+test("drive candidates: a bulk round needs one common current round; offer decisions by status", () => {
+  assert.equal(commonRound([{ current_round: 2 }, { current_round: "2" }]), 2);
+  assert.equal(commonRound([{ current_round: 1 }, { current_round: 2 }]), null);
+  assert.equal(commonRound([{ current_round: null }]), null);
+  assert.deepEqual(offerDecisions("offered"), ["accepted", "declined", "revoked"]);
+  assert.deepEqual(offerDecisions("accepted"), ["revoked"]);
+  assert.deepEqual(offerDecisions("declined"), []);
+  assert.deepEqual(offerDecisions("revoked"), []);
 });
