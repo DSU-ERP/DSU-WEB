@@ -6,6 +6,7 @@ import { phaseAfter } from "../src/features/student/lib/interview-phase";
 import { assistantService } from "../src/features/student/lib/assistant-status";
 import { applyPoll, hideRows, restoreRows, type Hidden } from "../src/shared/notifications/reconcile";
 import type { NotificationItem, NotificationList } from "../src/shared/notifications/types";
+import { stepReachable } from "../src/features/student/lib/skills";
 import { actionAllowed, commonRound, offerDecisions, registrationOpen } from "../src/features/placement/lib/registration-actions";
 import { interruptStreaming, streamError, UNSAVED_NOTICE } from "../src/features/assistant/lib/turns";
 import { confirmFailure } from "../src/features/assistant/lib/email-draft";
@@ -166,4 +167,13 @@ test("drive candidates: a bulk round needs one common current round; offer decis
   assert.deepEqual(offerDecisions("accepted"), ["revoked"]);
   assert.deepEqual(offerDecisions("declined"), []);
   assert.deepEqual(offerDecisions("revoked"), []);
+});
+
+test("skills onboarding: the header cannot jump past an incomplete step", () => {
+  const done = [true, false, false, false];
+  assert.equal(stepReachable(done, 0, 1), true, "back is always allowed");
+  assert.equal(stepReachable(done, 1, 0), true, "the first incomplete step is reachable");
+  assert.equal(stepReachable(done, 2, 1), false);
+  assert.equal(stepReachable(done, 3, 1), false);
+  assert.equal(stepReachable([true, true, true, false], 3, 0), true);
 });

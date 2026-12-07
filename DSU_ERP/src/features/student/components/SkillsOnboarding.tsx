@@ -11,6 +11,7 @@ import {
   resumeStep,
   sectionLabel,
   sectionStep,
+  stepReachable,
   type SkillsProfile,
 } from "../lib/skills";
 import { errorCode, errorDetails, errorText, skillsApi, useSkillsProfile } from "../lib/skills-client";
@@ -48,7 +49,13 @@ export function SkillsOnboarding({ initial, github, githubCode }: { initial: Ski
       <ol className="st-si-steps" aria-label="Setup steps">
         {STEPS.map((title, index) => (
           <li key={title} data-active={index === step} data-done={done[index]}>
-            <button type="button" onClick={() => go(index)} aria-current={index === step ? "step" : undefined}>
+            <button
+              type="button"
+              onClick={() => go(index)}
+              // A later step opens only once every step before it is saved.
+              disabled={!stepReachable(done, index, step)}
+              aria-current={index === step ? "step" : undefined}
+            >
               <span aria-hidden="true">{done[index] ? <Check size={12} /> : index + 1}</span>
               <span>
                 <small>Step {index + 1}</small>
