@@ -499,3 +499,22 @@ test('find_students lists students by gender without a search term, with paging'
   assert.equal((await runTool('find_students', {})).ok, false);
   assert.equal(calls.length, 1);
 });
+
+test('query_database posts one SELECT and returns rows; errors come back for the model to fix', async () => {
+  const posts = [];
+  const sid = '00000000-0000-4000-8000-000000000009';
+  const runTool = harness(async () => { throw new Error('no reads expected'); }, async (path, options) => {
+    posts.push({ path, options });
+    if (JSON.parse(options.body).sql.includes('bad_column')) throw new Error('column "bad_column" does not exist');
+    return { columns: ['id', 'usn', 'name', 'cgpa'], rows: [{ id: sid, usn: 'U1', name: 'Student', cgpa: '1.50' }], rowCount: 1, truncated: false };
+  });
+  const r = await runTool('query_database', { sql: "SELECT id, usn, name, cgpa FROM students WHERE department='CSE' AND batch='2026' AND cgpa < 2" });
+  assert.equal(r.ok, true);
+  assert.equal(r.data.rows[0].usn, 'U1');
+  assert.equal(posts[0].path, '/placement/friday/query');
+  assert.equal(posts[0].options.method, 'POST');
+  const bad = await runTool('query_database', { sql: 'SELECT bad_column FROM students' });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /bad_column/);
+  assert.equal((await runTool('query_database', {})).ok, false);
+});

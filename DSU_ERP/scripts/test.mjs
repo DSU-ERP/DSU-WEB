@@ -22,6 +22,7 @@ const result = spawnSync(
     ".qa/unit/tests/student-support.test.js",
     ".qa/unit/tests/friday.test.js",
     ".qa/unit/tests/friday-view.test.js",
+    ".qa/unit/tests/friday-dsml.test.js",
     ".qa/unit/tests/student-media.test.js",
     ".qa/unit/tests/student-progress.test.js",
     ".qa/unit/tests/assessment-intelligence.test.js",

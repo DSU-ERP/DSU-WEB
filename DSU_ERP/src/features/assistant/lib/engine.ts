@@ -8,6 +8,7 @@ import {
   openRouterKey,
 } from "./config";
 import { FRIDAY_SYSTEM_PROMPT, FRIDAY_VOICE_HINT } from "./prompt";
+import { extractTextToolCalls, safeLength } from "./dsml";
 import { FRIDAY_TOOLS, FRIDAY_TOOL_NAMES, createToolContext, runTool, toolLabel } from "./tools";
 import { toolErrorCategory, type FridayTrace } from "@/features/admin/lib/officer-trace";
 import {
@@ -147,6 +148,9 @@ export async function* runFriday(opts: {
     const fragments: ToolCallFragment[] = [];
     let finish: string | null = null;
     let produced = false;
+    // Characters of this round's text already streamed. Text that may be the
+    // start of a text-form tool call is held back until it can be checked.
+    let emitted = 0;
 
     for await (const chunk of stream) {
       if (opts.signal.aborted) break;
@@ -171,7 +175,11 @@ export async function* runFriday(opts: {
           yield { type: "status", state: "responding" };
         }
         answer += delta.content;
-        yield { type: "text_delta", text: delta.content };
+        const safe = safeLength(answer);
+        if (safe > emitted) {
+          yield { type: "text_delta", text: answer.slice(emitted, safe) };
+          emitted = safe;
+        }
       }
       // delta.reasoning is deliberately ignored: internal reasoning is never
       // streamed, spoken or stored.
@@ -188,7 +196,23 @@ export async function* runFriday(opts: {
       return;
     }
 
-    const assembled = assembleToolCalls(fragments);
+    let assembled = assembleToolCalls(fragments);
+    // A tool call written as text markup instead of a structured call.
+    const fromText = extractTextToolCalls(answer);
+    if (fromText.text !== answer) {
+      answer = fromText.text;
+      if (!assembled.length)
+        assembled = fromText.calls.map((c, i) => ({ id: `text_call_${round}_${i}`, name: c.name, args: c.args }));
+      if (!assembled.length && !answer.trim()) {
+        model?.end("failed", { iteration: round }, "model_provider");
+        yield { type: "error", message: "The assistant's reply could not be read. Please ask again.", recoverable: true };
+        return;
+      }
+    }
+    if (!assembled.length && emitted < answer.length) {
+      yield { type: "text_delta", text: answer.slice(emitted) };
+      emitted = answer.length;
+    }
     model?.end("completed", {
       iteration: round,
       toolCalls: assembled.length,

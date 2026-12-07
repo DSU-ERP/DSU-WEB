@@ -252,6 +252,21 @@ function slimStudent(r: Row) {
   };
 }
 
+/** Views FRIDAY can query with query_database (schema friday, read-only). */
+export const QUERY_DATABASE_DESCRIPTION = `Run one read-only PostgreSQL SELECT over the campus database and get the rows back (at most 200; "truncated" is true if there were more, so use count(*) or aggregates for totals). Use it whenever no other tool answers the question exactly, for any filter, threshold, comparison, count, grouping or list, for example CGPA below 2, students with backlogs, placed or unplaced students, offers by company or package, gender lists, or cross-checks between tables. Never tell the officer a filter is unavailable: write the query instead. If it returns an error, fix the SQL and try again.
+Views (refer to them unqualified or as friday.<view>):
+- students(id, usn, name, batch, department, department_name, course, semester, division, status, admission_year, admission_academic_year, admission_type, quota, gender, cgpa, sgpa, percentage, attendance, achievements, current_backlogs, total_backlogs, cgpa_category, placement_eligible, email, personal_email, phone, whatsapp, father_name, mother_name, father_mobile, mother_mobile, city, district, state, country, region, mother_tongue, created_at, updated_at)
+- offers(id, student_id, drive_id, company_id, company, drive, drive_batch, employment_type, package_lpa, package_category, stipend_monthly, status, active, created_at)
+- drives(id, company_id, company, title, description, batch, academic_year, status, published, employment_type, job_category, package_lpa, ctc_fixed_lpa, ctc_variable_lpa, stipend_monthly, internship_months, bond_months, work_mode, location, openings, min_cgpa, max_backlogs, min_attendance, branches, rounds, drive_date, registration_deadline, joining_date, created_at)
+- companies(id, name, short_name, industry, website, headquarters, hr_name, hr_email, hr_phone, hiring_roles, job_categories, active, created_at)
+- registrations(id, student_id, drive_id, company_id, company, drive, status, current_round, created_at, updated_at)
+- round_results(student_id, drive_id, registration_id, round_number, round_name, result, remarks, recorded_at)
+- test_results(student_id, assessment_id, assessment_name, tier, score, max_score, time_seconds, qualified_tier2, classification, flagged, auto_submitted, completed_at)
+- points(student_id, academic, github, domain, total, updated_at)
+- predictions(student_id, readiness, risk, roles, domains, skills, languages, strengths, risks, recommendations, alignment, practical, theoretical, course_fit, generated_at)
+Meanings: batch is the passing-out year as text ('2026'). department is the branch code (CSE, ECE, ME, AS, CST, RA). gender is 'male', 'female', 'other' or NULL (not recorded); "other gender" in reports means anything that is not male or female, including NULL. cgpa_category is 'advanced', 'medium' or 'needs-improvement'; placement_eligible is the baseline rule. A student is placed when they have an offer with active = true. employment_type 'internship' offers are paid by stipend_monthly (rupees) and their package_lpa is only a stand-in: never report it as a salary; exclude internships from package statistics unless asked. Drive status: upcoming, ongoing, completed, cancelled. Registration status: registered, in-progress, selected, rejected, withdrawn, placed. Offer status: offered, accepted, declined, revoked.
+Rules: select only the columns you need; always include usn and name when listing students; join on student_id = students.id; text matching on names should use ILIKE; ORDER BY something meaningful.`;
+
 export const FRIDAY_TOOLS = [
   ...COMPETENCY_TOOLS,
   {
@@ -306,6 +321,21 @@ export const FRIDAY_TOOLS = [
           offset: { type: "number", description: "Rows to skip, for the next page" },
         },
         required: [],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "query_database",
+      description: QUERY_DATABASE_DESCRIPTION,
+      parameters: {
+        type: "object",
+        properties: {
+          sql: { type: "string", description: "One PostgreSQL SELECT (or WITH ... SELECT) over the views listed in the description. No semicolons." },
+        },
+        required: ["sql"],
         additionalProperties: false,
       },
     },
@@ -502,6 +532,8 @@ export function toolLabel(name: string): string {
       return "Searching student records";
     case "rank_students":
       return "Ranking students by CGPA";
+    case "query_database":
+      return "Querying campus records";
     case "student_detail":
       return "Opening student record";
     case "student_profile":
@@ -640,6 +672,21 @@ export async function runTool(
             students: (data.rows ?? []).map(slimStudent),
           },
         };
+      }
+
+      case "query_database": {
+        const sql = typeof args.sql === "string" ? args.sql.trim() : "";
+        if (!sql) return { ok: false, error: "Provide one SELECT query in sql." };
+        if (sql.length > 6000) return { ok: false, error: "Keep the query under 6,000 characters." };
+        const data = await withTimeout(
+          backendApi<{ columns: string[]; rows: Row[]; rowCount: number; truncated: boolean }>("/placement/friday/query", {
+            method: "POST",
+            body: JSON.stringify({ sql }),
+          }),
+        );
+        // Student rows can be opened with student_detail/student_profile next.
+        remember(ctx, arr(data.rows).filter((r) => typeof r.usn === "string"));
+        return { ok: true, data: { columns: data.columns, rows: arr(data.rows), rowCount: data.rowCount, truncated: data.truncated } };
       }
 
       case "rank_students": {
