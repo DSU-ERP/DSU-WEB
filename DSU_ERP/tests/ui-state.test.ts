@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { inOrder, latestGuard } from "../src/shared/state/latest";
 import { submitRetryDelay } from "../src/features/student/lib/assessment";
 import { phaseAfter } from "../src/features/student/lib/interview-phase";
+import { assistantService } from "../src/features/student/lib/assistant-status";
 import { interruptStreaming, streamError, UNSAVED_NOTICE } from "../src/features/assistant/lib/turns";
 import { confirmFailure } from "../src/features/assistant/lib/email-draft";
 
@@ -83,4 +84,11 @@ test("interview phase: a settled submission keeps a security pause and an ongoin
   assert.equal(phaseAfter("finishing", { type: "answer-settled", paused: false }), "finishing");
   assert.equal(phaseAfter("finishing", { type: "finish-failed", paused: true }), "paused");
   assert.equal(phaseAfter("finishing", { type: "finish-failed", paused: false }), "ready");
+});
+
+test("student chat: a malformed assistant status is unavailable, never stuck on checking", () => {
+  assert.deepEqual(assistantService({ chatReady: true, researchReady: false }), { state: "ready", researchReady: false });
+  assert.equal(assistantService({ chatReady: false }).state, "unconfigured");
+  for (const raw of [null, undefined, "ok", {}, { chatReady: "yes" }])
+    assert.equal(assistantService(raw).state, "unavailable");
 });

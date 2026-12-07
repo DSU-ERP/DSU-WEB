@@ -35,6 +35,8 @@ import { DocumentUpload, type UploadedDocument } from "./DocumentUpload";
 import { ErrorNote } from "./UI";
 import { RichText } from "./RichText";
 import { groupFridayHistory } from "../lib/friday-history";
+import { assistantService, type AssistantService } from "../lib/assistant-status";
+import { latestGuard } from "@/shared/state/latest";
 import type { Opportunity } from "./Placement";
 type CareerCard = {
   type: string;
@@ -81,7 +83,7 @@ const STARTERS = [
   { title: "Prepare for interviews", description: "Practise one answer at a time", prompt: "Help me practise a placement interview. Ask one question at a time and coach my answer.", icon: MessageSquare },
   { title: "Build a skill roadmap", description: "A practical path to your target role", prompt: "Build a practical skill roadmap for my target role.", icon: Target },
 ];
-type ServiceState = { state: "checking" | "ready" | "unavailable" | "unconfigured"; researchReady?: boolean; message?: string };
+type ServiceState = AssistantService;
 const REQUIREMENT_TONE: Record<string, string> = {
   strong: "good",
   partial: "neutral",
@@ -215,6 +217,8 @@ export function StudentFridayChat({
     messageList = useRef<HTMLDivElement>(null),
     followConversation = useRef(true),
     sending = useRef(false),
+    serviceCheck = useRef(latestGuard()),
+    copiedTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     loadRequest = useRef<AbortController | null>(null);
   const speech = useSpeechInput(setMessage);
   const chooseWebSearch = (enabled: boolean) => {
@@ -241,18 +245,19 @@ export function StudentFridayChat({
     return () => window.removeEventListener("resize", measure);
   }, []);
   const checkService = async () => {
+    // Only the newest check (for example after repeated Reconnects) applies.
+    const token = serviceCheck.current.next();
     setService({ state: "checking" });
     try {
-      const status = await studentFetch<{ chatReady: boolean; researchReady: boolean }>("assistant/status");
-      if (typeof status.chatReady !== "boolean") return;
-      setService({ state: status.chatReady ? "ready" : "unconfigured", researchReady: status.researchReady });
+      const status = await studentFetch<unknown>("assistant/status");
+      if (serviceCheck.current.isCurrent(token)) setService(assistantService(status));
     } catch (e) {
-      setService({ state: "unavailable", message: (e as Error).message });
+      if (serviceCheck.current.isCurrent(token)) setService({ state: "unavailable", message: (e as Error).message });
     }
   };
   useEffect(() => {
     void checkService();
-    return () => { turn.current++; loadRequest.current?.abort(); };
+    return () => { turn.current++; loadRequest.current?.abort(); clearTimeout(copiedTimer.current); };
   }, []);
   useEffect(() => {
     const dialog = historyDialog.current;
@@ -277,7 +282,12 @@ export function StudentFridayChat({
   }, [messages, busy]);
   const usePrompt = (value: string) => { setMessage(value); composer.current?.focus(); };
   const copyMessage = async (item: ChatMessage) => {
-    try { await navigator.clipboard.writeText(item.content); setCopied(item.id); }
+    try {
+      await navigator.clipboard.writeText(item.content);
+      setCopied(item.id);
+      clearTimeout(copiedTimer.current);
+      copiedTimer.current = setTimeout(() => setCopied((current) => (current === item.id ? null : current)), 2000);
+    }
     catch { setError("Copy is unavailable in this browser. You can select the answer text instead."); }
   };
   useEffect(() => {
@@ -289,7 +299,12 @@ export function StudentFridayChat({
     void studentFetch<Opportunity>(`opportunities/${encodeURIComponent(driveId)}`)
       .then((opportunity) => {
         if (cancelled || token !== turn.current) return;
+        // This supersedes any send or open still in flight; their finally
+        // blocks see a stale token and skip cleanup, so reset it here.
         turn.current++;
+        loadRequest.current?.abort();
+        sending.current = false;
+        setOpening(false);
         setBusy(false);
         setDriveGone(false);
         setDrive({
