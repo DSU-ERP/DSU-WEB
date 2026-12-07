@@ -482,3 +482,20 @@ test('student_profile drops the contribution calendar, bounds every metric value
   assert.equal(r.data.summary, null);
   assert.equal(r.data.summary_withheld, true);
 });
+
+test('find_students lists students by gender without a search term, with paging', async () => {
+  const calls = [];
+  const runTool = harness(async (resource, query) => {
+    calls.push({ resource, query });
+    return { rows: [{ id, name: 'Test Student', usn: 'TEST001', gender: null }], pagination: { total: 9 } };
+  });
+  const r = await runTool('find_students', { gender: 'other', batch: '2026', limit: 5, offset: 5 });
+  assert.equal(r.ok, true);
+  assert.equal(r.data.total, 9);
+  assert.equal(r.data.students[0].name, 'Test Student');
+  assert.equal(r.data.students[0].gender, null);
+  assert.deepEqual({ ...calls[0].query }, { gender: 'other', sort: 'usn', direction: 'asc', limit: '5', page: '2', batch: '2026' });
+  assert.equal((await runTool('find_students', { gender: 'nonbinary-x' })).ok, false);
+  assert.equal((await runTool('find_students', {})).ok, false);
+  assert.equal(calls.length, 1);
+});

@@ -240,6 +240,7 @@ function slimStudent(r: Row) {
     name: r.name,
     department: r.department,
     batch: r.batch,
+    gender: r.gender ?? null,
     cgpa: r.cgpa,
     sgpa: r.sgpa,
     backlogs: r.backlogs,
@@ -293,16 +294,18 @@ export const FRIDAY_TOOLS = [
     function: {
       name: "find_students",
       description:
-        "Search students by name or USN and return their recorded academic fields. Use when the officer names a student or asks who matches a text term.",
+        "Search or list students by name/USN and/or recorded gender, returning their recorded academic fields and gender. Use when the officer names a student, asks who matches a text term, or asks which students are male, female or other gender (other means any value that is not male or female, including no gender recorded, matching the batch report's other-gender count). Give at least a search term or a gender. total is the full match count; page through more than 25 with offset.",
       parameters: {
         type: "object",
         properties: {
-          search: { type: "string", description: "Name or USN, full or partial" },
+          search: { type: "string", description: "Name or USN, full or partial (optional when gender is given)" },
+          gender: { type: "string", enum: ["male", "female", "other"], description: "Recorded gender group" },
           batch: { type: "string" },
           department: { type: "string" },
           limit: { type: "number", description: "Max rows, 1 to 25" },
+          offset: { type: "number", description: "Rows to skip, for the next page" },
         },
-        required: ["search"],
+        required: [],
         additionalProperties: false,
       },
     },
@@ -613,11 +616,18 @@ export async function runTool(
 
       case "find_students": {
         const search = str(args.search);
-        if (!search) return { ok: false, error: "Provide a name or USN to search for." };
+        const gender = str(args.gender, 10);
+        if (gender && !["male", "female", "other"].includes(gender))
+          return { ok: false, error: "Gender must be male, female or other." };
+        if (!search && !gender) return { ok: false, error: "Provide a name or USN, or a gender to list." };
+        const size = limit(args.limit, 10, 25);
+        const skip = typeof args.offset === "number" && Number.isFinite(args.offset) ? Math.max(0, Math.min(10000, Math.floor(args.offset))) : 0;
         const data = await withTimeout(
           placementRead<Report>("students", {
-            search,
-            limit: limit(args.limit, 10, 25),
+            ...(search ? { search } : {}),
+            ...(gender ? { gender, sort: "usn", direction: "asc" } : {}),
+            limit: size,
+            ...(skip ? { page: String(Math.floor(skip / Number(size)) + 1) } : {}),
             ...(str(args.batch, 4) ? { batch: str(args.batch, 4)! } : {}),
             ...(str(args.department) ? { department: str(args.department)! } : {}),
           }),
