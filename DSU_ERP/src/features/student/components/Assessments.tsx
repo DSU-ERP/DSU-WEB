@@ -22,6 +22,7 @@ import {
   CircleCheck,
 } from "lucide-react";
 import { studentFetch } from "../lib/client";
+import { inOrder } from "@/shared/state/latest";
 import { useElapsed } from "../lib/useElapsed";
 import {
   answeredProgress,
@@ -35,6 +36,7 @@ import {
   integrityCounts,
   integrityThrottle,
   isAnswered,
+  submitRetryDelay,
   LEVEL_LABELS,
   levelLabel,
   portionChips,
@@ -545,6 +547,18 @@ export function MockTestBuilder({ history }: { history: AttemptHistory[] }) {
     </>
   );
 }
+/**
+ * Response of POST /student/attempts/:id/integrity. Today the backend returns
+ * only { events, highRisk }.
+ *
+ * CONTRACT (pending backend, not yet returned): when an attempt is ended by
+ * proctoring strikes, the response is expected to carry `ended: true`, the
+ * same field the interview integrity endpoint returns (see InterviewRoom's
+ * IntegrityResult). Until the backend sends it this hook never fires; if the
+ * backend chooses a different field, change testEndedByIntegrity only.
+ */
+type TestIntegrityResult = { events: number; highRisk?: number; ended?: boolean };
+const testEndedByIntegrity = (result: TestIntegrityResult) => result.ended === true;
 export function TestRunner({ initial }: { initial: Attempt }) {
   const router = useRouter(),
     confirmation = useRef<HTMLDialogElement>(null);
@@ -557,7 +571,9 @@ export function TestRunner({ initial }: { initial: Attempt }) {
         Math.ceil((Date.parse(initial.expires_at) - Date.now()) / 1000),
       ),
     ),
-    [error, setError] = useState(""),
+    // Kept apart so a later autosave success cannot hide a failed submit.
+    [saveError, setSaveError] = useState(""),
+    [submitError, setSubmitError] = useState(""),
     [saving, setSaving] = useState(false),
     [busy, setBusy] = useState(false),
     [events, setEvents] = useState(initial.integrity.length),
@@ -571,6 +587,10 @@ export function TestRunner({ initial }: { initial: Attempt }) {
     latest = useRef(answers),
     firstSave = useRef(true),
     lastActivity = useRef(Date.now()),
+    // Automatic submit at time-up: failures so far and the pending retry.
+    autoFailures = useRef(0),
+    retryTimer = useRef(0),
+    ended = useRef(false),
     // Window blurs until this time come from the page's own fullscreen
     // changes or leave-page prompt, not from the student leaving the test.
     quietUntil = useRef(0);
@@ -581,12 +601,18 @@ export function TestRunner({ initial }: { initial: Attempt }) {
       await document.exitFullscreen().catch(() => {});
     router.push(resultPath);
   };
-  const submit = async () => {
-    if (submitting.current) return;
+  /**
+   * `auto` is the time-up submit. If it fails it is retried after 2, 5 and
+   * 10 seconds; after that Finish is enabled again with a visible message,
+   * so the student is never left with disabled answers and no way forward.
+   */
+  const submit = async (auto = false) => {
+    if (submitting.current || ended.current) return;
+    window.clearTimeout(retryTimer.current);
     submitting.current = true;
     setBusy(true);
     confirmation.current?.close();
-    setError("");
+    setSubmitError("");
     await queue.current.catch(() => {});
     try {
       await studentFetch(`attempts/${initial.id}/submit`, {
@@ -595,7 +621,8 @@ export function TestRunner({ initial }: { initial: Attempt }) {
       });
       await openResult();
     } catch (e) {
-      setError((e as Error).message);
+      const message = (e as Error).message;
+      setSubmitError(message);
       try {
         // Submitted but not yet evaluated (for example AI grading is
         // unavailable): the result page offers a retry.
@@ -605,9 +632,37 @@ export function TestRunner({ initial }: { initial: Attempt }) {
           return;
         }
       } catch {}
+      if (ended.current) return;
       submitting.current = false;
+      if (auto) {
+        const wait = submitRetryDelay(++autoFailures.current);
+        if (wait !== null) {
+          // Still busy: the retry is already scheduled.
+          setSubmitError(`${message} Trying again in ${Math.round(wait / 1000)} seconds…`);
+          retryTimer.current = window.setTimeout(() => void submit(true), wait);
+          return;
+        }
+        setSubmitError(
+          `${message} Your answers were not submitted automatically. Select Finish test to submit them.`,
+        );
+      }
       setBusy(false);
     }
+  };
+  useEffect(() => () => window.clearTimeout(retryTimer.current), []);
+  /**
+   * The server ended the attempt (for example after repeated proctoring
+   * strikes). Stop saving and recording, and show the result, the same way
+   * InterviewRoom leaves a session its integrity endpoint reports as ended.
+   */
+  const endedByServer = () => {
+    if (ended.current) return;
+    ended.current = true;
+    submitting.current = true;
+    window.clearTimeout(retryTimer.current);
+    setBusy(true);
+    confirmation.current?.close();
+    void openResult();
   };
   useEffect(() => {
     if (initial.status !== "active") {
@@ -627,7 +682,7 @@ export function TestRunner({ initial }: { initial: Attempt }) {
     return () => clearInterval(timer);
   }, [initial.expires_at, initial.status, resultPath, router]);
   useEffect(() => {
-    if (!remaining && initial.status === "active") void submit();
+    if (!remaining && initial.status === "active") void submit(true);
   }, [remaining]);
   // Answers autosave, but leaving mid-attempt is rarely intended: ask first.
   useEffect(() => {
@@ -667,9 +722,9 @@ export function TestRunner({ initial }: { initial: Attempt }) {
               },
             );
             revision.current = saved.revision;
-            setError("");
+            setSaveError("");
           } catch (e) {
-            setError((e as Error).message);
+            setSaveError((e as Error).message);
           } finally {
             setSaving(false);
           }
@@ -682,14 +737,22 @@ export function TestRunner({ initial }: { initial: Attempt }) {
     // Throttle per kind so a low-severity event never hides a high one. The
     // server applies the same rule and derives every event's severity.
     const allow = integrityThrottle();
+    // Responses can arrive out of order; an older count never replaces a newer one.
+    const order = inOrder();
     let blurTimer = 0;
     const record = (kind: string, seconds = 0) => {
       if (submitting.current || !allow(kind, Date.now())) return;
-      void studentFetch<{ events: number; highRisk?: number }>(
+      const token = order.issue();
+      void studentFetch<TestIntegrityResult>(
         `attempts/${initial.id}/integrity`,
         { method: "POST", body: { kind, seconds } },
       )
         .then((result) => {
+          if (testEndedByIntegrity(result)) {
+            endedByServer();
+            return;
+          }
+          if (!order.accept(token)) return;
           setEvents(result.events);
           if (typeof result.highRisk === "number") setHighRisk(result.highRisk);
         })
@@ -886,7 +949,8 @@ export function TestRunner({ initial }: { initial: Attempt }) {
               {saving ? "Saving answers…" : "Answers save as you work"}
             </span>
           </div>
-          <ErrorNote message={error} />
+          <ErrorNote message={submitError} />
+          <ErrorNote message={saveError} />
           {initial.config.fullscreen && (
             <div className="st-integrity-note">
               <span>

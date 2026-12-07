@@ -150,3 +150,14 @@ export function insightPrompt(title: string, suggestion: string, sections: strin
   const focus = [...new Set(sections)].slice(0, 4).join(", ");
   return `From my "${title.slice(0, 120)}" result: ${suggestion.slice(0, 400)}${focus ? ` (sections: ${focus})` : ""}. Coach me through this with practice questions, one at a time.`;
 }
+
+/** Waits before retrying an automatic (time-up) submit that failed. */
+export const SUBMIT_RETRY_MS = [2000, 5000, 10000] as const;
+
+/**
+ * Delay before the next automatic submit after `failures` failed attempts,
+ * or null once retries are used up and the student must press Finish.
+ */
+export function submitRetryDelay(failures: number): number | null {
+  return failures >= 1 && failures <= SUBMIT_RETRY_MS.length ? SUBMIT_RETRY_MS[failures - 1] : null;
+}

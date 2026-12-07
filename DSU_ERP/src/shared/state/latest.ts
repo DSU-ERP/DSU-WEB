@@ -26,3 +26,24 @@ export function latestGuard(): LatestGuard {
     },
   };
 }
+
+/**
+ * Applies overlapping responses in request order: a response is accepted only
+ * if no later request's response has been applied already. Unlike
+ * latestGuard, an earlier request that answers first is still applied, which
+ * suits counters that the server only ever increases.
+ */
+export type InOrder = { issue(): number; accept(token: number): boolean };
+
+export function inOrder(): InOrder {
+  let issued = 0;
+  let applied = 0;
+  return {
+    issue: () => ++issued,
+    accept: (token) => {
+      if (token <= applied) return false;
+      applied = token;
+      return true;
+    },
+  };
+}

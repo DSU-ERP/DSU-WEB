@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { latestGuard } from "../src/shared/state/latest";
+import { inOrder, latestGuard } from "../src/shared/state/latest";
+import { submitRetryDelay } from "../src/features/student/lib/assessment";
 import { interruptStreaming, streamError, UNSAVED_NOTICE } from "../src/features/assistant/lib/turns";
 import { confirmFailure } from "../src/features/assistant/lib/email-draft";
 
@@ -41,4 +42,21 @@ test("email draft: only failures known to precede the server claim allow another
   assert.equal(confirmFailure(0), "spent");
   assert.equal(confirmFailure(400), "spent");
   assert.equal(confirmFailure(500), "spent");
+});
+
+test("in-order apply drops a response that arrives after a newer one was applied", () => {
+  const order = inOrder();
+  const a = order.issue();
+  const b = order.issue();
+  assert.equal(order.accept(b), true);
+  assert.equal(order.accept(a), false, "older count must not replace a newer one");
+  const c = order.issue();
+  const d = order.issue();
+  assert.equal(order.accept(c), true, "an earlier request that answers first still applies");
+  assert.equal(order.accept(d), true);
+});
+
+test("test runner: time-up submit retries after 2, 5 and 10 seconds, then hands back to Finish", () => {
+  assert.deepEqual([1, 2, 3, 4].map(submitRetryDelay), [2000, 5000, 10000, null]);
+  assert.equal(submitRetryDelay(0), null);
 });
