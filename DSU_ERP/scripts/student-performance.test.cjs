@@ -11,6 +11,10 @@ async function load(entry, mocks) {
   const module = { exports: {} }; new Function('require', 'module', 'exports', result.outputFiles[0].text)(require, module, module.exports); return module.exports;
 }
 const serverMock = `exports.NextResponse={next:()=>({headers:new Headers(),cookies:{set:(...v)=>global.__studentPerf.cookies.push(v)}})};`;
+// The segment fallback (CampusLoader) is a client portal that renders nothing
+// on the server, so layout tests swap in a server-visible marker: they assert
+// streaming order and what is withheld, not the loader's markup.
+const loadingMarker = `const React=require('react');exports.__esModule=true;exports.default=()=>React.createElement('p',{role:'status'},'Loading your student workspace');`;
 const request = path => ({ method: 'GET', url: 'http://localhost'+path, nextUrl: new URL('http://localhost'+path), cookies: { getAll: () => [], set() {} }, headers: new Headers({host:'localhost'}) });
 
 test('student API avoids duplicate proxy authentication while page refresh and cookies remain intact', async () => {
@@ -57,7 +61,8 @@ test('student layout streams loading before authenticated profile work and withh
     'next/headers':'exports.headers=async()=>new Headers();',
     'next/navigation':'exports.redirect=path=>{throw Object.assign(new Error("NEXT_REDIRECT"),{destination:path})};',
     '@/shared/auth/workspace':'exports.workspaceAccess=async()=>{throw new Error("no gate read without a student path")};',
-    '@/features/student/lib/server':'exports.studentProfile=()=>global.__studentPerf.profile;',
+    '@/features/student/lib/server':'exports.studentProfile=()=>global.__studentPerf.profile;exports.studentScope=()=>"full";',
+    './loading':loadingMarker,
     '@/features/student/components/StudentShell':`const React=require('react');exports.StudentShell=({name,children})=>React.createElement('main',null,name,children);`,
     '../login/actions':'exports.signOut=async()=>{};',
   });
@@ -66,7 +71,7 @@ test('student layout streams loading before authenticated profile work and withh
     let output='',ready;const shellReady=new Promise(r=>ready=r);let finish;const complete=new Promise(r=>finish=r);
     const sink=new Writable({write(chunk,_encoding,callback){output+=chunk.toString();callback();}});sink.on('finish',finish);
     const tree=await Layout({children:React.createElement('b',null,'Private coursework')});
-    const stream=renderToPipeableStream(React.createElement('html',null,React.createElement('body',null,tree)), {onShellReady(){stream.pipe(sink);ready();},onError:()=>{}});
+    const stream=renderToPipeableStream(React.createElement('html',null,React.createElement('body',null,tree)), {onShellReady(){stream.pipe(sink);ready();},onShellError:e=>ready(Promise.reject(e)),onError:()=>{}});
     await shellReady;await new Promise(r=>setImmediate(r));assert.match(output,/Loading your student workspace/);assert.doesNotMatch(output,/Private coursework/);
     if(denied){resolve(Promise.reject(Object.assign(new Error('not allowed'),{status:403})));await complete;assert.doesNotMatch(output,/Private coursework/);}
     else {resolve({details:{fullName:'Synthetic Student'},official:{enrollment_no:'QA'}});await complete;assert.match(output,/Synthetic Student/);assert.match(output,/Private coursework/);}
@@ -100,7 +105,8 @@ test('student layout redirects gated pages before rendering any child content, w
     'next/headers':'exports.headers=async()=>new Headers(global.__gate.path?{"x-dsu-pathname":global.__gate.path}:{});',
     'next/navigation':'exports.redirect=path=>{throw Object.assign(new Error("NEXT_REDIRECT"),{destination:path})};',
     '@/shared/auth/workspace':'exports.workspaceAccess=async()=>{global.__gate.reads++;return global.__gate.access};',
-    '@/features/student/lib/server':'exports.studentProfile=async()=>{global.__gate.rendered=true;return {details:{fullName:"Synthetic Student"},official:{enrollment_no:"QA"},skillsOnboardingRequired:global.__gate.access.onboardingRequired===true};};',
+    './loading':loadingMarker,
+    '@/features/student/lib/server':'exports.studentScope=()=>"full";exports.studentProfile=async()=>{global.__gate.rendered=true;return {details:{fullName:"Synthetic Student"},official:{enrollment_no:"QA"},skillsOnboardingRequired:global.__gate.access.onboardingRequired===true};};',
     '@/features/student/components/StudentShell':`const React=require('react');exports.StudentShell=({children})=>React.createElement('main',null,children);`,
     '../login/actions':'exports.signOut=async()=>{};',
   });
