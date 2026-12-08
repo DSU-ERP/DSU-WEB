@@ -560,3 +560,65 @@ test('markup on the last round (tools off) ends with a plain reply, never an int
   assert.equal(requests.length, module.exports.MAX_TOOL_ITERATIONS + 1);
   assert.equal(requests.at(-1).toolChoice, 'none');
 });
+
+test('prepare_bulk_email records a draft (never sends) and shows its panel', async () => {
+  const posts = [];
+  const cid = '00000000-0000-4000-8000-0000000000aa';
+  const { runTool, createToolContext } = load(async () => { throw new Error('no reads expected'); }, async (path, options) => {
+    posts.push({ path, options });
+    return { data: { id: cid, status: 'draft', recipients: 1027, matched: 1027, no_email: 0, duplicates: 0, skipped: 0, groups: [{ batch: '2026', department: 'CSE', count: 1027 }], sample: [] } };
+  });
+  const ctx = createToolContext();
+  const r = await runTool('prepare_bulk_email', {
+    subject: '  Upcoming drive:\n preparation ', body: 'Dear {first_name},\r\n\r\n\r\nPrepare well.',
+    batches: ['2026'], departments: ['cse'],
+  }, ctx);
+  assert.equal(r.ok, true);
+  assert.match(r.data.status, /NOT sent/);
+  assert.equal(r.data.recipients, 1027);
+  assert.deepEqual([...ctx.bulk], [cid]);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].path, '/placement/mail-campaigns');
+  assert.equal(posts[0].options.method, 'POST');
+  assert.deepEqual(JSON.parse(posts[0].options.body), {
+    subject: 'Upcoming drive: preparation', body: 'Dear {first_name},\n\nPrepare well.',
+    filters: { batches: ['2026'], departments: ['CSE'] },
+  });
+  // The model cannot reach the send or stop endpoints: no tool posts there.
+  assert.ok(!posts.some((p) => /confirm|stop/.test(p.path)));
+});
+
+test('prepare_bulk_email rejects vague or malformed groups before calling the backend', async () => {
+  const runTool = harness(async () => { throw new Error('no reads expected'); });
+  const base = { subject: 'S', body: 'B' };
+  for (const args of [
+    base,
+    { ...base, gender: 'male' },
+    { ...base, batches: ['26'] },
+    { ...base, batches: [] },
+    { ...base, departments: ["CSE'; DROP"] },
+    { ...base, batches: ['2026'], registration_statuses: ['placed'] },
+    { ...base, drive_id: 'not-a-uuid' },
+    { ...base, batches: ['2026'], min_cgpa: 11 },
+    { ...base, batches: ['2026'], placed: 'yes' },
+    { subject: '', body: 'B', batches: ['2026'] },
+  ]) assert.equal((await runTool('prepare_bulk_email', args)).ok, false, JSON.stringify(args));
+});
+
+test('bulk_email_status reports progress and shows panels only for emails still sending', async () => {
+  const a = '00000000-0000-4000-8000-0000000000a1', b = '00000000-0000-4000-8000-0000000000b2';
+  const gets = [];
+  const { runTool, createToolContext } = load(async () => { throw new Error('no reads expected'); }, async (path) => {
+    gets.push(path);
+    return { data: [
+      { id: a, subject: 'Drive prep', status: 'sending', recipients: 1027, sent: 300, pending: 727, failed: 0, cancelled: 0 },
+      { id: b, subject: 'Old notice', status: 'completed', recipients: 40, sent: 40, pending: 0, failed: 0, cancelled: 0 },
+    ] };
+  });
+  const ctx = createToolContext();
+  const r = await runTool('bulk_email_status', {}, ctx);
+  assert.equal(r.ok, true);
+  assert.equal(r.data.campaigns[0].waiting, 727);
+  assert.deepEqual([...ctx.bulk], [a]);
+  assert.equal(gets[0], '/placement/mail-campaigns?limit=5');
+});

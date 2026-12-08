@@ -244,3 +244,11 @@ export function parseEmailSuggestion(event: unknown): EmailSuggestion | null {
   if (Object.keys(e).sort().join(",") !== "body,student_id,subject,type") return null;
   return emailSuggestion({ student_id: e.student_id, subject: e.subject, body: e.body });
 }
+
+/** Strictly validate a bulk_email stream event in the browser: just an id. */
+export function parseBulkEmail(event: unknown): string | null {
+  if (!event || typeof event !== "object" || Array.isArray(event)) return null;
+  const e = event as Record<string, unknown>;
+  if (e.type !== "bulk_email" || Object.keys(e).sort().join(",") !== "id,type") return null;
+  return typeof e.id === "string" && PROFILE_UUID.test(e.id) ? e.id.toLowerCase() : null;
+}

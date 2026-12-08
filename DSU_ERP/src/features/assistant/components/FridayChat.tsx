@@ -24,6 +24,7 @@ import {
 import type { Row } from "@/features/placement/lib/types";
 import {
   MAX_PROFILE_LINKS,
+  parseBulkEmail,
   parseEmailSuggestion,
   parseProfileLink,
   speakable,
@@ -36,6 +37,7 @@ import { interruptStreaming, streamError } from "@/features/assistant/lib/turns"
 import { Answer } from "./friday/Answer";
 import { History } from "./friday/History";
 import { EmailDraft } from "./friday/EmailDraft";
+import { BulkEmail } from "./friday/BulkEmail";
 
 type Turn = {
   id: string;
@@ -52,6 +54,9 @@ type Turn = {
   // Emails FRIDAY prepared this turn (latest per student). They only fill the
   // Draft email panel; the officer reviews and confirms before anything sends.
   emails?: EmailSuggestion[];
+  // Bulk emails FRIDAY prepared (or that are still sending) this turn. Each
+  // panel loads its campaign from the server; nothing sends without a click.
+  bulk?: string[];
   // Set when the answer finished but the server could not store it.
   unsaved?: string;
 };
@@ -593,6 +598,12 @@ export function FridayChat({
                 emails: [...(t.emails ?? []).filter((e) => e.student_id !== draft.student_id), draft],
               }));
             }
+          } else if (event.type === "bulk_email") {
+            const id = parseBulkEmail(event);
+            if (id)
+              patchTurn(answerId, (t) =>
+                t.bulk?.includes(id) || (t.bulk?.length ?? 0) >= 5 ? t : { ...t, bulk: [...(t.bulk ?? []), id] },
+              );
           } else if (event.type === "text_delta") {
             text += String(event.text ?? "");
             patchTurn(answerId, (t) => ({ ...t, content: text }));
@@ -1255,6 +1266,8 @@ export function FridayChat({
                             }}
                           />
                         )}
+
+                        {t.bulk?.map((id) => <BulkEmail key={id} id={id} />)}
 
                         {t.state === "complete" && t.content && (
                           <div className="fr-turn-actions">

@@ -47,6 +47,9 @@ export type FridayEvent =
   | { type: "profile_link"; id: string; usn: string; name: string; url: string }
   // An email the officer asked FRIDAY to prepare; it only fills the panel.
   | { type: "email_draft"; student_id: string; subject: string; body: string }
+  // A bulk email draft (or one still sending) to show as a panel. Only the
+  // id travels; the panel loads the campaign from the server.
+  | { type: "bulk_email"; id: string }
   | { type: "done"; text: string }
   | { type: "error"; message: string; recoverable: boolean };
 
@@ -100,6 +103,7 @@ export async function* runFriday(opts: {
   const tools = createToolContext();
   let linked = 0;
   let drafted = 0;
+  let bulked = 0;
 
   for (let iteration = 0; iteration <= MAX_TOOL_ITERATIONS; iteration++) {
     if (opts.signal.aborted) {
@@ -282,6 +286,7 @@ export async function* runFriday(opts: {
         const e = tools.emails[drafted++];
         yield { type: "email_draft", student_id: e.student_id, subject: e.subject, body: e.body };
       }
+      while (bulked < tools.bulk.length) yield { type: "bulk_email", id: tools.bulk[bulked++] };
 
       yield {
         type: "tool_status",

@@ -7,6 +7,8 @@ import { emailSuggestion, profileLink, type EmailSuggestion, type ProfileLink } 
 
 // Every tool is narrow, validated, bounded and read-only. Writes stay in the
 // existing proposal/confirmation flow and are never callable by the model.
+// prepare_bulk_email only records an inert draft (the frozen recipient list);
+// sending needs the officer's own click on the panel.
 
 export type ToolResult = { ok: true; data: unknown } | { ok: false; error: string };
 
@@ -17,10 +19,10 @@ export type ToolResult = { ok: true; data: unknown } | { ok: false; error: strin
  * carried over from an earlier answer. Resolved profiles are collected for
  * the profile_link stream event.
  */
-export type ToolContext = { students: Set<string>; profiles: ProfileLink[]; emails: EmailSuggestion[] };
+export type ToolContext = { students: Set<string>; profiles: ProfileLink[]; emails: EmailSuggestion[]; bulk: string[] };
 
 export function createToolContext(): ToolContext {
-  return { students: new Set(), profiles: [], emails: [] };
+  return { students: new Set(), profiles: [], emails: [], bulk: [] };
 }
 
 const BATCH = /^20\d{2}$/;
@@ -275,6 +277,42 @@ Rules: select only the columns you need; always include usn and name when listin
 
 export const FRIDAY_TOOLS = [
   ...COMPETENCY_TOOLS,
+  {
+    type: "function" as const,
+    function: {
+      name: "prepare_bulk_email",
+      description:
+        "Prepare ONE email to MANY students (a batch, departments, a drive's registrants or a list of USNs), for example \"mail all CSE 2026 students about drive preparation\". This does NOT send anything: the server freezes the matching recipients and shows the officer a Bulk email panel with the count, a sample and a Send button; only the officer's click sends it. Each student gets their own email (sent gradually, at most 700 a day) plus an in-app notice. Use department codes and batch years exactly as stored (check with query_database if unsure). Placeholders {first_name}, {name} and {usn} are filled per student. For one student use prepare_email instead. After calling it, tell the officer how many students will receive it, who was left out and why, and that they must review and press Send.",
+      parameters: {
+        type: "object",
+        properties: {
+          subject: { type: "string", description: "One-line subject, at most 180 characters" },
+          body: { type: "string", description: "Plain-text message with greeting and sign-off, e.g. 'Dear {first_name},'. No signature block for a person unless the officer gave one." },
+          batches: { type: "array", items: { type: "string" }, description: "Passing-out years, e.g. ['2026']" },
+          departments: { type: "array", items: { type: "string" }, description: "Department codes, e.g. ['CSE','ECE']" },
+          usns: { type: "array", items: { type: "string" }, description: "Exact USNs, up to 2000" },
+          drive_id: { type: "string", description: "Drive UUID: only students registered for this drive" },
+          registration_statuses: { type: "array", items: { type: "string", enum: ["registered", "in-progress", "selected", "placed", "rejected", "withdrawn"] }, description: "With drive_id: only these registration statuses" },
+          gender: { type: "string", enum: ["male", "female", "other"] },
+          min_cgpa: { type: "number" },
+          max_backlogs: { type: "integer", description: "Maximum current backlogs" },
+          placement_eligible: { type: "boolean" },
+          placed: { type: "boolean", description: "true: only students with an active offer; false: only students without one" },
+        },
+        required: ["subject", "body"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "bulk_email_status",
+      description:
+        "Progress of recent bulk emails (sent, waiting, failed, stopped). Shows each one's panel under your answer, where the officer can stop one that is still sending.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+    },
+  },
   {
     type: "function" as const,
     function: {
@@ -546,6 +584,10 @@ export function toolLabel(name: string): string {
       return "Opening student profile";
     case "prepare_email":
       return "Preparing email draft";
+    case "prepare_bulk_email":
+      return "Preparing bulk email";
+    case "bulk_email_status":
+      return "Checking bulk emails";
     case "skill_profiles":
       return "Checking skills profiles";
     case "list_drives":
@@ -565,6 +607,56 @@ export function toolLabel(name: string): string {
     default:
       return "Retrieving campus information";
   }
+}
+
+/** Validated arguments for prepare_bulk_email, or the error to give the model. */
+export function bulkEmailDraft(args: Record<string, unknown>) {
+  const subject = typeof args.subject === "string" ? args.subject.replace(/\s+/g, " ").trim() : "";
+  const body = typeof args.body === "string" ? args.body.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : "";
+  if (!subject || subject.length > 180 || !body || body.length > 10000)
+    return "Use a one-line subject of up to 180 characters and a message of up to 10,000 characters.";
+  const list = (v: unknown, max: number, ok: (x: string) => boolean, upper = false) => {
+    if (v === undefined || v === null) return undefined;
+    if (!Array.isArray(v) || !v.length || v.length > max) return null;
+    const out = v.map((x) => (typeof x === "string" ? (upper ? x.trim().toUpperCase() : x.trim()) : ""));
+    return out.every(ok) ? [...new Set(out)] : null;
+  };
+  const filters: Record<string, unknown> = {};
+  const lists: [string, unknown][] = [
+    ["batches", list(args.batches, 10, (x) => BATCH.test(x))],
+    ["departments", list(args.departments, 40, (x) => /^[A-Z0-9&. -]{1,40}$/.test(x), true)],
+    ["usns", list(args.usns, 2000, (x) => USN.test(x), true)],
+    ["registration_statuses", list(args.registration_statuses, 6, (x) => ["registered", "in-progress", "selected", "placed", "rejected", "withdrawn"].includes(x))],
+  ];
+  for (const [key, value] of lists) {
+    if (value === null) return `Check ${key.replace("_", " ")}: use a non-empty list of valid values.`;
+    if (value) filters[key] = value;
+  }
+  if (args.drive_id !== undefined) {
+    if (typeof args.drive_id !== "string" || !UUID.test(args.drive_id)) return "drive_id must be a drive UUID from list_drives or query_database.";
+    filters.drive_id = args.drive_id.toLowerCase();
+  }
+  if (filters.registration_statuses && !filters.drive_id) return "registration_statuses need a drive_id.";
+  if (args.gender !== undefined) {
+    if (!["male", "female", "other"].includes(String(args.gender))) return "Gender must be male, female or other.";
+    filters.gender = args.gender;
+  }
+  if (args.min_cgpa !== undefined) {
+    if (typeof args.min_cgpa !== "number" || args.min_cgpa < 0 || args.min_cgpa > 10) return "min_cgpa must be a number from 0 to 10.";
+    filters.min_cgpa = args.min_cgpa;
+  }
+  if (args.max_backlogs !== undefined) {
+    if (!Number.isInteger(args.max_backlogs) || (args.max_backlogs as number) < 0 || (args.max_backlogs as number) > 50) return "max_backlogs must be a whole number from 0 to 50.";
+    filters.max_backlogs = args.max_backlogs;
+  }
+  for (const key of ["placement_eligible", "placed"] as const)
+    if (args[key] !== undefined) {
+      if (typeof args[key] !== "boolean") return `${key} must be true or false.`;
+      filters[key] = args[key];
+    }
+  if (!filters.batches && !filters.departments && !filters.usns && !filters.drive_id)
+    return "Say who receives it: batches, departments, a drive_id or usns.";
+  return { subject, body, filters };
 }
 
 async function withTimeout<T>(work: Promise<T>): Promise<T> {
@@ -1014,6 +1106,42 @@ export async function runTool(
               submitted_at: r.submittedAt,
               review_url: `/placement/drive-requests/${r.id}`,
             })),
+          },
+        };
+      }
+
+      case "prepare_bulk_email": {
+        const draft = bulkEmailDraft(args);
+        if (typeof draft === "string") return { ok: false, error: draft };
+        const campaign = await withTimeout(
+          backendApi<{ data: Row }>("/placement/mail-campaigns", { method: "POST", body: JSON.stringify(draft) }),
+        ).then((r) => r.data);
+        if (typeof campaign.id === "string" && UUID.test(campaign.id)) ctx.bulk.push(campaign.id.toLowerCase());
+        return {
+          ok: true,
+          data: {
+            status: "draft prepared, NOT sent",
+            recipients: campaign.recipients,
+            matched_students: campaign.matched,
+            left_out: { no_email: campaign.no_email, shared_address: campaign.duplicates, test_address: campaign.skipped },
+            groups: campaign.groups,
+            sample: campaign.sample,
+            note: "The Bulk email panel under your answer shows this draft. Nothing is sent until the officer presses Send there. Emails then go out gradually (at most 700 a day); students with an account also get an in-app notice at once. The draft expires in 24 hours.",
+          },
+        };
+      }
+
+      case "bulk_email_status": {
+        const rows = arr(await withTimeout(officerGet<unknown>("/placement/mail-campaigns", { limit: "5" })));
+        for (const c of rows) if (typeof c.id === "string" && UUID.test(c.id) && c.status === "sending") ctx.bulk.push(c.id.toLowerCase());
+        return {
+          ok: true,
+          data: {
+            campaigns: rows.map((c) => ({
+              subject: c.subject, status: c.status, recipients: c.recipients, sent: c.sent, waiting: c.pending,
+              failed: c.failed, cancelled: c.cancelled, confirmed_at: c.confirmed_at, finished_at: c.finished_at,
+            })),
+            note: rows.length ? "Panels for emails still sending are shown under your answer." : "No bulk emails have been sent yet.",
           },
         };
       }
