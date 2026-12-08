@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, LoaderCircle, Newspaper, RefreshCw } from "lucide-react";
+import { ArrowUpRight, History, LoaderCircle, Newspaper, RefreshCw } from "lucide-react";
 import { refreshNews } from "@/app/placement/news/actions";
 import type { NewsItem, NewsState } from "@/features/placement/lib/server";
 
@@ -30,7 +30,10 @@ export function PlacementNews({ state }: { state: NewsState }) {
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
-  const { report, running, lastError, configured } = state;
+  const { report, running, lastError, configured, history = [], latestId = null } = state;
+  // An earlier report is open (chosen from the list of saved reports).
+  const older = Boolean(report && latestId && report.id !== latestId);
+  const open = (id: string | null) => router.push(id && id !== latestId ? `/placement/news?report=${id}` : "/placement/news", { scroll: false });
   const busy = pending || Boolean(running);
 
   // While a report is being made, check every few seconds until it is ready.
@@ -53,7 +56,9 @@ export function PlacementNews({ state }: { state: NewsState }) {
       setError("");
       const result = await refreshNews();
       if (result.error) setError(result.error);
-      router.refresh();
+      // The new report opens when it is ready; earlier ones stay in the list.
+      if (older) open(null);
+      else router.refresh();
     });
 
   return (
@@ -84,11 +89,33 @@ export function PlacementNews({ state }: { state: NewsState }) {
       {report ? (
         <>
           <div className="po-news-meta">
+            {history.length > 1 && (
+              <label className="po-news-history">
+                <History size={15} aria-hidden="true" />
+                <span>Report</span>
+                <select value={report.id} onChange={(e) => open(e.currentTarget.value)} aria-label="Choose a saved report">
+                  {history.map((h) => (
+                    <option key={h.id} value={h.id}>
+                      {h.id === latestId ? "Latest · " : ""}
+                      {h.kind === "daily" ? "Daily report" : "Refreshed"} · {when(h.finished_at)} · {h.items} {h.items === 1 ? "item" : "items"}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+            {older && (
+              <p className="po-news-older" role="status">
+                You are viewing an earlier report.{" "}
+                <button type="button" className="po-news-latest" onClick={() => open(null)}>
+                  Show the latest
+                </button>
+              </p>
+            )}
             <p>
               <strong>{report.summary}</strong>
             </p>
             <p className="erp-muted">
-              {report.kind === "daily" ? "Daily report" : "Refreshed"} · updated {when(report.finished_at ?? report.started_at)} · a new report is made every morning at 7:00
+              {report.kind === "daily" ? "Daily report" : "Refreshed"} · updated {when(report.finished_at ?? report.started_at)} · a new report is made every morning at 7:00; earlier reports stay available above
             </p>
           </div>
 

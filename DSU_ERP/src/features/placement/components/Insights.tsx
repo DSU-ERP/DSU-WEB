@@ -9,8 +9,10 @@ import { href, label, number, type Report, type Query, type Row } from "../lib/t
 const records = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
 
 /** Insights › Summary: the cohort analysis that used to crowd the home dashboard. */
-export function PlacementInsights({ data, charts, chartError, query, environment }: {
-  data: Report; charts: OverviewCharts | null; chartError?: string; query: Query; environment?: string;
+export function PlacementInsights({ data, charts, chartError, query, batchChoice, environment }: {
+  data: Report; charts: OverviewCharts | null; chartError?: string; query: Query;
+  /** The batch the filter shows: a year, or "all". */
+  batchChoice: string; environment?: string;
 }) {
   const k = charts?.kpis;
   const summary = data.summary;
@@ -30,7 +32,7 @@ export function PlacementInsights({ data, charts, chartError, query, environment
         </div>
         <div className="po-actions">{environment && <span className="po-environment">{environment}</span>}<Refresh /></div>
       </header>
-      <OverviewFilters query={query} options={data.options} path="/placement/insights" />
+      <OverviewFilters query={query} batchChoice={batchChoice} options={data.options} path="/placement/insights" />
       {total !== undefined && total !== null && Number(total) === 0 ? (
         <section className="erp-panel po-cohort-empty" role="status">
           <h2>No students match this selection</h2>

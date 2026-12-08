@@ -80,3 +80,20 @@
   .po-news-spin { animation: none; }
   .po-news-filters button { transition: none; }
 }
+
+/* Saved reports: every daily report and refresh stays available. */
+.po-news-history {
+  display: inline-flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;
+  margin-bottom: 0.75rem; font-size: 0.8125rem; color: var(--erp-muted);
+}
+.po-news-history select {
+  min-height: 2.25rem; max-width: 100%; padding: 0 0.75rem;
+  border: 1px solid var(--erp-border); border-radius: 0.5rem;
+  background: var(--po-surface); color: var(--po-text); font: inherit; font-size: 0.8125rem;
+}
+.po-news-history select:focus-visible { outline: 2px solid var(--po-text); outline-offset: 1px; }
+.po-news-older { color: var(--po-text); }
+.po-news-latest {
+  padding: 0; border: 0; background: none; color: inherit; font: inherit;
+  text-decoration: underline; text-underline-offset: 2px; cursor: pointer;
+}

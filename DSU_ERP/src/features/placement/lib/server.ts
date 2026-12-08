@@ -128,14 +128,20 @@ export type NewsReport = {
   id: string; kind: "daily" | "manual"; status: string; started_at: string; finished_at: string | null;
   summary: string | null; items: NewsItem[]; sources: { url: string; title: string }[];
 };
+export type NewsHistoryEntry = { id: string; kind: "daily" | "manual"; report_date: string; finished_at: string; items: number };
 export type NewsState = {
   report: NewsReport | null;
+  /** The newest finished report, so the page can tell when an older one is open. */
+  latestId: string | null;
+  /** Every finished report, newest first. */
+  history: NewsHistoryEntry[];
   running: { id: string; startedAt: string } | null;
   lastError: string | null;
   configured: boolean;
 };
 /** Placement-Officer News: the latest AI report and whether a new one is being made. */
-export async function placementNews(): Promise<NewsState> {
+export async function placementNews(reportId?: string): Promise<NewsState> {
   await officerSession();
-  return (await backendApi<{ data: NewsState }>("/placement/news")).data;
+  const query = reportId ? `?report=${encodeURIComponent(reportId)}` : "";
+  return (await backendApi<{ data: NewsState }>("/placement/news" + query)).data;
 }

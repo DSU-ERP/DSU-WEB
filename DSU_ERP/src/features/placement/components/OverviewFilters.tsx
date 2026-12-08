@@ -4,14 +4,16 @@ import { useRouter } from "next/navigation";
 import type { Query, Report } from "../lib/types";
 import { LiveFilterForm } from "./LiveFilterForm";
 
-export function OverviewFilters({query, options, path = "/placement/insights"}:{query:Query;options:Report["options"];path?:string}) {
+/** Insights filters. The batch select has no empty option: without a batch in
+ * the URL the page picks the default batch, and "All batches" is batch=all. */
+export function OverviewFilters({query, batchChoice, options, path = "/placement/insights"}:{query:Query;batchChoice:string;options:Report["options"];path?:string}) {
   const router=useRouter();
   const [pending, startTransition]=useTransition();
   const navigate=(params:URLSearchParams)=>startTransition(()=>router.push(`${path}${params.size?`?${params}`:""}`,{scroll:false}));
   return <section className="po-overview-toolbar" aria-label="Cohort filters" aria-busy={pending}>
     <LiveFilterForm action={path}>
       <label>Student name or USN<input name="search" defaultValue={query.search||""} placeholder="Search name or USN" maxLength={100}/></label>
-      <label>Passing-out batch<select aria-label="Passing-out batch" name="batch" defaultValue={query.batch||""}><option value="">All batches</option>{options.batches.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+      <label>Passing-out batch<select key={batchChoice} aria-label="Passing-out batch" name="batch" defaultValue={batchChoice}><option value="all">All batches</option>{options.batches.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
       <label>Branch<select aria-label="Branch" name="department" defaultValue={query.department||""}><option value="">All branches</option>{options.departments.map(v=><option key={v} value={v}>{v}</option>)}</select></label>
       <button type="button" className="erp-secondary" disabled={pending} onClick={()=>navigate(new URLSearchParams())}>Clear</button>
     </LiveFilterForm>
