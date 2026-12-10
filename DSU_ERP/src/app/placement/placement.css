@@ -3515,3 +3515,17 @@ html:has(.po-shell) {
   transform: none;
 }
 .po-dark .po-row-delete { color: #f08a8a; border-color: color-mix(in srgb, #f08a8a 40%, transparent); }
+
+/* Table rows whose details open underneath (ExpandableRow). */
+.po-expand-cell { width: 1%; text-align: right; }
+.po-expand {
+  display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; border: 0; border-radius: 0.25rem;
+  background: none; color: var(--erp-muted); font: 0.625rem/1.5 var(--mono); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;
+}
+.po-expand:hover { color: var(--po-text); background: var(--po-highlight); }
+.po-expand:focus-visible { outline: 2px solid var(--po-text); outline-offset: 1px; }
+.po-table tbody tr.po-row-open, .po-table tbody tr.po-detail-row, .po-table tbody tr.po-detail-row:hover { background: var(--po-highlight); }
+.po-detail-row > td { white-space: normal; padding-top: 0; }
+.po-detail-body { padding: 0.25rem 0 1rem; }
+.po-detail-body .erp-table-scroll { margin-top: 0.5rem; }
+.po-detail-body .erp-table { background: var(--po-surface); }

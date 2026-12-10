@@ -82,6 +82,8 @@ export function ReportFilters({
         defaultValue: section === "offers" ? "true" : "false",
       },
     );
+  if (section === "multiple-offers")
+    fields.push({ key: "package", title: "Offer category", options: PACKAGES });
   if (section === "tests")
     fields.push(
       { key: "classification", options: ["Basic", "Medium", "Advanced"] },

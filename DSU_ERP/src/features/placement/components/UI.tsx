@@ -1,4 +1,5 @@
 import { LiveFilterForm } from "./LiveFilterForm";
+import { ExpandableRow } from "./ExpandableRow";
 import Link from "next/link";
 import type { Query, Row, Report } from "@/features/placement/lib/types";
 import { label, number, text, href } from "@/features/placement/lib/types";
@@ -41,35 +42,32 @@ export function Table({
                 {c.title || label(c.key)}
               </th>
             ))}
-            {details && <th scope="col">Details</th>}
+            {details && <th scope="col"><span className="erp-visually-hidden">Details</span></th>}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={text(r.id || r.student_id || r.department || i)}>
-              {columns.map((c) => (
-                <td key={c.key}>
-                  {c.render ? (
-                    c.render(r)
-                  ) : c.link ? (
-                    <Link href={c.link(r)}>{text(r[c.key])} ↗</Link>
-                  ) : c.numeric ? (
-                    number(r[c.key], c.precision ?? 2)
-                  ) : (
-                    text(r[c.key])
-                  )}
-                </td>
-              ))}
-              {details && (
-                <td>
-                  <details>
-                    <summary>Expand</summary>
-                    <div className="po-inline-detail">{details(r)}</div>
-                  </details>
-                </td>
-              )}
-            </tr>
-          ))}
+          {rows.map((r, i) => {
+            const key = text(r.id || r.student_id || r.department || i);
+            const cells = columns.map((c) => (
+              <td key={c.key}>
+                {c.render ? (
+                  c.render(r)
+                ) : c.link ? (
+                  <Link href={c.link(r)}>{text(r[c.key])} ↗</Link>
+                ) : c.numeric ? (
+                  number(r[c.key], c.precision ?? 2)
+                ) : (
+                  text(r[c.key])
+                )}
+              </td>
+            ));
+            // Details open in a full-width row under this one.
+            return details ? (
+              <ExpandableRow key={key} cells={cells} detail={details(r)} span={columns.length + 1} />
+            ) : (
+              <tr key={key}>{cells}</tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
