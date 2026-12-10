@@ -113,31 +113,7 @@ export function ReportBody({
           rows={list}
           columns={[
             { key: "name", link: (r) => `/placement/companies/${r.id}` },
-            { key: "short_name" },
-            { key: "industry" },
-            {
-              key: "website",
-              render: (r) =>
-                typeof r.website === "string" &&
-                /^https?:\/\//.test(r.website) ? (
-                  <a href={r.website} target="_blank" rel="noopener noreferrer">
-                    Website ↗
-                  </a>
-                ) : (
-                  "—"
-                ),
-            },
-            {
-              key: "job_categories",
-              title: "Hires for",
-              render: (r) =>
-                Array.isArray(r.job_categories) && r.job_categories.length
-                  ? r.job_categories.join(", ")
-                  : "—",
-            },
-            { key: "hr_name", title: "HR contact" },
-            { key: "hr_email" },
-            { key: "hr_phone" },
+            // Contact and profile details stay on each company's page.
             {
               key: "active",
               render: (r) => (r.active ? "Active" : "Inactive"),
