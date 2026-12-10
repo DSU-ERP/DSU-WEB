@@ -1,9 +1,9 @@
 "use client";
-import { useEffect, useMemo, useState, useTransition } from "react";
+import { type ReactNode, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, History, LoaderCircle, Newspaper, RefreshCw } from "lucide-react";
-import { refreshNews } from "@/app/placement/news/actions";
-import type { NewsItem, NewsState } from "@/features/placement/lib/server";
+import { ArrowUpRight, EyeOff, History, LoaderCircle, Newspaper, RefreshCw, Search } from "lucide-react";
+import { refreshNews, setNewsOpeningHidden } from "@/app/placement/news/actions";
+import type { NewsItem, NewsOpening, NewsState } from "@/features/placement/lib/server";
 
 const CATEGORY: Record<string, string> = {
   job: "Job", internship: "Internship", hackathon: "Hackathon", coding_contest: "Coding contest",
@@ -25,15 +25,25 @@ const daysLeft = (date: string) => {
   return Math.round((Date.parse(`${date}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
 };
 
-export function PlacementNews({ state }: { state: NewsState }) {
+// An opening first found within this many hours is marked New.
+const NEW_HOURS = 24;
+const isNew = (o: NewsOpening) => Date.now() - Date.parse(o.first_seen_at) < NEW_HOURS * 3600000;
+
+/**
+ * view "open": every opening still open, from all reports (the default).
+ * view "report": one saved report, chosen from the list.
+ */
+export function PlacementNews({ state, view = "open" }: { state: NewsState; view?: "open" | "report" }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
   const { report, running, lastError, configured, history = [], latestId = null } = state;
+  // An older backend sends no openings: show reports only.
+  const showOpen = view === "open" && Array.isArray(state.openings);
   // An earlier report is open (chosen from the list of saved reports).
-  const older = Boolean(report && latestId && report.id !== latestId);
-  const open = (id: string | null) => router.push(id && id !== latestId ? `/placement/news?report=${id}` : "/placement/news", { scroll: false });
+  const older = !showOpen && Boolean(report && latestId && report.id !== latestId);
+  const open = (id: string | null) => router.push(id ? `/placement/news?report=${id}` : "/placement/news", { scroll: false });
   const busy = pending || Boolean(running);
 
   // While a report is being made, check every few seconds until it is ready.
@@ -56,8 +66,8 @@ export function PlacementNews({ state }: { state: NewsState }) {
       setError("");
       const result = await refreshNews();
       if (result.error) setError(result.error);
-      // The new report opens when it is ready; earlier ones stay in the list.
-      if (older) open(null);
+      // New openings join the list when the run is ready; reports stay in the list.
+      if (!showOpen) open(null);
       else router.refresh();
     });
 
@@ -73,49 +83,57 @@ export function PlacementNews({ state }: { state: NewsState }) {
         <div className="po-actions">
           <button type="button" className="erp-primary po-news-refresh" onClick={refresh} disabled={busy || !configured}>
             {busy ? <LoaderCircle size={15} aria-hidden="true" className="po-news-spin" /> : <RefreshCw size={15} aria-hidden="true" />}
-            {busy ? "Searching the web…" : "Refresh now"}
+            {busy ? "Searching the web…" : "Search now"}
           </button>
         </div>
       </div>
 
       <div className="po-news-status" role="status" aria-live="polite">
         {running ? (
-          <p>Making a new report. This takes about a minute; the page updates by itself.</p>
+          <p>Searching the web for new openings. This takes one to two minutes; the page updates by itself.</p>
         ) : null}
         {error || (!running && lastError) ? <p className="po-news-error">{error || `Last refresh failed: ${lastError}`}</p> : null}
         {!configured ? <p className="po-news-error">The AI model is not set up on this server, so News cannot search.</p> : null}
       </div>
 
-      {report ? (
+      {(showOpen || history.length > 0) && (
+        <label className="po-news-history">
+          <History size={15} aria-hidden="true" />
+          <span>Show</span>
+          <select
+            value={showOpen ? "open" : (report?.id ?? "open")}
+            onChange={(e) => open(e.currentTarget.value === "open" ? null : e.currentTarget.value)}
+            aria-label="Show every open opportunity or one saved report"
+          >
+            {Array.isArray(state.openings) && <option value="open">All open opportunities · {state.openings.filter((o) => !o.hidden).length}</option>}
+            {history.map((h) => (
+              <option key={h.id} value={h.id}>
+                {h.id === latestId ? "Latest report · " : ""}
+                {h.kind === "daily" ? "Daily report" : "Search"} · {when(h.finished_at)} · {h.items} found
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
+
+      {showOpen ? (
+        <OpenNow openings={state.openings ?? []} updated={report?.finished_at ?? null} />
+      ) : report ? (
         <>
           <div className="po-news-meta">
-            {history.length > 1 && (
-              <label className="po-news-history">
-                <History size={15} aria-hidden="true" />
-                <span>Report</span>
-                <select value={report.id} onChange={(e) => open(e.currentTarget.value)} aria-label="Choose a saved report">
-                  {history.map((h) => (
-                    <option key={h.id} value={h.id}>
-                      {h.id === latestId ? "Latest · " : ""}
-                      {h.kind === "daily" ? "Daily report" : "Refreshed"} · {when(h.finished_at)} · {h.items} {h.items === 1 ? "item" : "items"}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            )}
-            {older && (
-              <p className="po-news-older" role="status">
-                You are viewing an earlier report.{" "}
+            <p className="po-news-older" role="status">
+              You are viewing {older ? "an earlier" : "one"} report: only what that search found.{" "}
+              {Array.isArray(state.openings) && (
                 <button type="button" className="po-news-latest" onClick={() => open(null)}>
-                  Show the latest
+                  Show all open opportunities
                 </button>
-              </p>
-            )}
+              )}
+            </p>
             <p>
               <strong>{report.summary}</strong>
             </p>
             <p className="erp-muted">
-              {report.kind === "daily" ? "Daily report" : "Refreshed"} · updated {when(report.finished_at ?? report.started_at)} · a new report is made every morning at 7:00; earlier reports stay available above
+              {report.kind === "daily" ? "Daily report" : "Search"} · {when(report.finished_at ?? report.started_at)}
             </p>
           </div>
 
@@ -137,7 +155,7 @@ export function PlacementNews({ state }: { state: NewsState }) {
               {shown.map((item) => <NewsRow key={item.url} item={item} />)}
             </ol>
           ) : (
-            <Empty title="Nothing found this time" detail="No open opportunity with a verified link came back. Refresh to search again." />
+            <Empty title="Nothing found this time" detail="No open opportunity with a verified link came back in this search." />
           )}
 
           <p className="po-note">
@@ -157,19 +175,20 @@ export function PlacementNews({ state }: { state: NewsState }) {
           )}
         </>
       ) : !running ? (
-        <Empty title="No report yet" detail="The first report is made automatically at 7:00 each morning. Press Refresh now to make one immediately." />
+        <Empty title="No report yet" detail="The web is searched automatically at 7:00 each morning. Press Search now to search immediately." />
       ) : null}
     </>
   );
 }
 
-function NewsRow({ item }: { item: NewsItem }) {
+function NewsRow({ item, fresh = false, action }: { item: NewsItem; fresh?: boolean; action?: ReactNode }) {
   const left = item.deadline ? daysLeft(item.deadline) : null;
   const facts = [item.organizer, item.location, MODE[item.mode]].filter(Boolean);
   return (
     <li className="po-news-item">
       <div className="po-news-main">
         <span className={`po-news-kind po-news-kind-${item.category}`}>{CATEGORY[item.category] ?? "Other"}</span>
+        {fresh && <span className="po-news-new">New</span>}
         <h2>
           <a href={item.url} target="_blank" rel="noopener noreferrer nofollow">
             {item.title}
@@ -192,6 +211,7 @@ function NewsRow({ item }: { item: NewsItem }) {
         ) : (
           <span>No deadline listed</span>
         )}
+        {action}
       </div>
     </li>
   );
@@ -204,5 +224,181 @@ function Empty({ title, detail }: { title: string; detail: string }) {
       <h2>{title}</h2>
       <p className="erp-muted">{detail}</p>
     </div>
+  );
+}
+
+const CLOSING: Record<string, string> = { any: "Any deadline", "7": "Closing within 7 days", "30": "Closing within 30 days", none: "No deadline listed" };
+
+/** Every opening still open, gathered from all reports, with filters and Hide. */
+function OpenNow({ openings, updated }: { openings: NewsOpening[]; updated: string | null }) {
+  const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
+  const [mode, setMode] = useState("any");
+  const [closing, setClosing] = useState("any");
+  const [onlyNew, setOnlyNew] = useState(false);
+  const [showHidden, setShowHidden] = useState(false);
+  // Hide/show changes made on this page, applied before the server confirms.
+  const [hiddenNow, setHiddenNow] = useState<Record<string, boolean>>({});
+  const [notice, setNotice] = useState<{ id: string; title: string; hidden: boolean } | null>(null);
+  const [error, setError] = useState("");
+
+  const all = useMemo(() => openings.map((o) => (o.id in hiddenNow ? { ...o, hidden: hiddenNow[o.id] } : o)), [openings, hiddenNow]);
+  const visible = all.filter((o) => !o.hidden);
+  const hiddenCount = all.length - visible.length;
+  const newCount = visible.filter(isNew).length;
+  const pool = showHidden ? all : visible;
+  const counts = useMemo(() => {
+    const c = new Map<string, number>();
+    for (const o of pool) c.set(o.category, (c.get(o.category) ?? 0) + 1);
+    return [...c.entries()].sort((a, b) => b[1] - a[1]);
+  }, [pool]);
+
+  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const shown = pool.filter((o) => {
+    if (category !== "all" && o.category !== category) return false;
+    if (mode !== "any" && o.mode !== mode) return false;
+    if (onlyNew && !isNew(o)) return false;
+    if (closing === "none" && o.deadline) return false;
+    if ((closing === "7" || closing === "30") && (!o.deadline || daysLeft(o.deadline) > Number(closing))) return false;
+    if (words.length) {
+      const text = [o.title, o.organizer, o.location, o.eligibility, o.summary].join(" ").toLowerCase();
+      if (!words.every((w) => text.includes(w))) return false;
+    }
+    return true;
+  });
+
+  const toggle = async (o: NewsOpening, hidden: boolean) => {
+    setError("");
+    setHiddenNow((h) => ({ ...h, [o.id]: hidden }));
+    setNotice({ id: o.id, title: o.title, hidden });
+    const result = await setNewsOpeningHidden(o.id, hidden).catch(() => ({ error: "The change could not be saved. Try again." }));
+    if (result.error) {
+      setHiddenNow((h) => ({ ...h, [o.id]: !hidden }));
+      setNotice(null);
+      setError(result.error);
+    }
+  };
+  const filtered = category !== "all" || mode !== "any" || closing !== "any" || onlyNew || words.length > 0;
+  const clear = () => { setCategory("all"); setMode("any"); setClosing("any"); setOnlyNew(false); setQuery(""); };
+
+  return (
+    <>
+      <div className="po-news-meta">
+        <p>
+          <strong>
+            {visible.length} open {visible.length === 1 ? "opportunity" : "opportunities"}
+          </strong>
+          {newCount > 0 && <> · {newCount} new in the last day</>}
+        </p>
+        <p className="erp-muted">
+          Gathered from every search{updated ? `, last on ${when(updated)}` : ""}. Each search covers different fields and cities. An opening stays here until
+          its deadline passes, or for {30} days after it was last found when it lists no deadline.
+        </p>
+      </div>
+
+      {all.length > 0 && (
+        <>
+          {counts.length > 1 && (
+            <div className="po-news-filters" role="group" aria-label="Filter by type">
+              <button type="button" aria-pressed={category === "all"} onClick={() => setCategory("all")}>
+                All <span>{pool.length}</span>
+              </button>
+              {counts.map(([c, n]) => (
+                <button key={c} type="button" aria-pressed={category === c} onClick={() => setCategory(c)}>
+                  {PLURAL[c] ?? c} <span>{n}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className="po-news-tools">
+            <label className="po-news-search">
+              <Search size={15} aria-hidden="true" />
+              <span className="sr-only">Search openings</span>
+              <input type="search" value={query} onChange={(e) => setQuery(e.currentTarget.value)} placeholder="Search title, company, city, eligibility" />
+            </label>
+            <select value={mode} onChange={(e) => setMode(e.currentTarget.value)} aria-label="Mode">
+              <option value="any">Any mode</option>
+              <option value="online">Online</option>
+              <option value="onsite">On site</option>
+              <option value="hybrid">Hybrid</option>
+            </select>
+            <select value={closing} onChange={(e) => setClosing(e.currentTarget.value)} aria-label="Deadline">
+              {Object.entries(CLOSING).map(([v, label]) => (
+                <option key={v} value={v}>{label}</option>
+              ))}
+            </select>
+            <label className="po-news-check">
+              <input type="checkbox" checked={onlyNew} onChange={(e) => setOnlyNew(e.currentTarget.checked)} /> New only
+            </label>
+            {hiddenCount > 0 && (
+              <label className="po-news-check">
+                <input type="checkbox" checked={showHidden} onChange={(e) => setShowHidden(e.currentTarget.checked)} /> Show hidden ({hiddenCount})
+              </label>
+            )}
+          </div>
+        </>
+      )}
+
+      <div role="status" aria-live="polite">
+        {notice && (
+          <p className="po-news-older">
+            {notice.hidden ? "Hidden" : "Shown again"}: {notice.title}.{" "}
+            {notice.hidden && (
+              <button
+                type="button"
+                className="po-news-latest"
+                onClick={() => {
+                  const o = all.find((x) => x.id === notice.id);
+                  if (o) void toggle(o, false);
+                }}
+              >
+                Undo
+              </button>
+            )}
+          </p>
+        )}
+        {error && <p className="po-news-error">{error}</p>}
+      </div>
+
+      {shown.length ? (
+        <ol className="po-news-list">
+          {shown.map((o) => (
+            <NewsRow
+              key={o.id}
+              item={o}
+              fresh={isNew(o)}
+              action={
+                <button
+                  type="button"
+                  className="po-news-hide"
+                  onClick={() => void toggle(o, !o.hidden)}
+                  aria-label={`${o.hidden ? "Show again" : "Hide"}: ${o.title}`}
+                >
+                  <EyeOff size={13} aria-hidden="true" />
+                  {o.hidden ? "Show again" : "Hide"}
+                </button>
+              }
+            />
+          ))}
+        </ol>
+      ) : all.length ? (
+        <Empty
+          title="No openings match"
+          detail={filtered ? "Change or clear the filters to see more." : "Every opening is hidden. Tick Show hidden to see them."}
+        />
+      ) : (
+        <Empty title="No openings yet" detail="The web is searched automatically at 7:00 each morning. Press Search now to search immediately." />
+      )}
+      {filtered && shown.length > 0 && shown.length < pool.length && (
+        <p className="erp-muted po-news-count">
+          Showing {shown.length} of {pool.length}.{" "}
+          <button type="button" className="po-news-latest" onClick={clear}>Clear filters</button>
+        </p>
+      )}
+
+      <p className="po-note">
+        AI-compiled from live web search. Links come only from pages the search returned, but dates, eligibility and prizes can change: open the site and check before sharing with students.
+      </p>
+    </>
   );
 }

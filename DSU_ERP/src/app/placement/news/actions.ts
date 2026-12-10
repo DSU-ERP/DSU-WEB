@@ -18,3 +18,17 @@ export async function refreshNews(): Promise<{ error: string }> {
   revalidatePath("/placement/news");
   return { error: "" };
 }
+
+/** Hides an opening that is not relevant, or shows it again. */
+export async function setNewsOpeningHidden(id: string, hidden: boolean): Promise<{ error: string }> {
+  await officerSession();
+  if (!(await insightsAllowed())) return { error: "News is available to Placement Officers only." };
+  if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(id)) return { error: "That opening no longer exists." };
+  try {
+    await backendApi(`/placement/news/openings/${id}`, { method: "POST", body: JSON.stringify({ hidden: Boolean(hidden) }) });
+  } catch (error) {
+    if (error instanceof CampusError) return { error: error.message };
+    throw error;
+  }
+  return { error: "" };
+}

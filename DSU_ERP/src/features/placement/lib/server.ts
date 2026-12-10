@@ -128,6 +128,10 @@ export type NewsReport = {
   id: string; kind: "daily" | "manual"; status: string; started_at: string; finished_at: string | null;
   summary: string | null; items: NewsItem[]; sources: { url: string; title: string }[];
 };
+/** An opening kept from every report until it closes (placement.news_openings). */
+export type NewsOpening = NewsItem & {
+  id: string; first_seen_at: string; last_seen_at: string; times_seen: number; hidden: boolean;
+};
 export type NewsHistoryEntry = { id: string; kind: "daily" | "manual"; report_date: string; finished_at: string; items: number };
 export type NewsState = {
   report: NewsReport | null;
@@ -135,6 +139,8 @@ export type NewsState = {
   latestId: string | null;
   /** Every finished report, newest first. */
   history: NewsHistoryEntry[];
+  /** Every opening still open, from all reports, soonest deadline first (hidden ones flagged). */
+  openings?: NewsOpening[];
   running: { id: string; startedAt: string } | null;
   lastError: string | null;
   configured: boolean;
