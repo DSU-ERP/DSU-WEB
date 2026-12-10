@@ -5,8 +5,8 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Plus, X } from "lucide-react";
 import { addOutreach } from "@/app/placement/outreach/actions";
-import type { OutreachState } from "@/features/placement/lib/performance";
-import { MetricStrip, OutreachTable, TargetBars, UpcomingList } from "./PerformanceParts";
+import type { Channel, CompanyChoice, OutreachState } from "@/features/placement/lib/performance";
+import { CHANNEL, HiringList, MetricStrip, OutreachTable, RecruiterFields, TargetBars, UpcomingList } from "./PerformanceParts";
 
 type PeriodKey = "week" | "month" | "year";
 const PERIOD: Record<PeriodKey, [string, string]> = { week: ["This week", "last week"], month: ["This month", "last month"], year: ["This academic year", "last year"] };
@@ -43,7 +43,7 @@ export function PlacementOutreach({ state }: { state: OutreachState }) {
         </div>
       </div>
 
-      {adding ? <AddApproach state={state} onClose={() => setAdding(false)} /> : null}
+      {adding ? <AddApproach companies={state.companies} cohort={state.cohort} cohortLabel={state.cohortLabel} today={state.today} onClose={() => setAdding(false)} /> : null}
 
       <section className="erp-panel" aria-labelledby="pf-mine">
         <div className="pf-panel-head">
@@ -69,6 +69,12 @@ export function PlacementOutreach({ state }: { state: OutreachState }) {
         </section>
       </div>
 
+      <section className="erp-panel" aria-labelledby="pf-hiring">
+        <h2 id="pf-hiring">Hiring now</h2>
+        <p className="pf-small erp-muted">Your converted companies with an upcoming or ongoing drive, and what each one needs.</p>
+        <HiringList items={state.hiring} />
+      </section>
+
       <section className="erp-panel" aria-labelledby="pf-log">
         <h2 id="pf-log">Companies · {state.cohortLabel}</h2>
         <OutreachTable entries={state.entries} today={state.today} />
@@ -77,29 +83,36 @@ export function PlacementOutreach({ state }: { state: OutreachState }) {
   );
 }
 
-function AddApproach({ state, onClose }: { state: OutreachState; onClose: () => void }) {
+type Stage = "approached" | "responded" | "interested";
+
+/** Logs an approach; the Chief can pass officerId to assign the company to an officer. */
+export function AddApproach({ companies, cohort, cohortLabel, today, onClose, officerId, officerName }: {
+  companies: CompanyChoice[]; cohort: number; cohortLabel: string; today: string; onClose: () => void; officerId?: string; officerName?: string;
+}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [companyId, setCompanyId] = useState("");
-  const [status, setStatus] = useState<"approached" | "in_talks">("approached");
-  const [approachedOn, setApproachedOn] = useState(state.today);
+  const [status, setStatus] = useState<Stage>("approached");
+  const [channel, setChannel] = useState<Channel>("email");
+  const [rec, setRec] = useState({ recruiterName: "", recruiterRole: "", recruiterEmail: "", recruiterPhone: "", requirements: "" });
+  const [approachedOn, setApproachedOn] = useState(today);
   const [followUpOn, setFollowUpOn] = useState("");
   const [hiring, setHiring] = useState("");
   const [notes, setNotes] = useState("");
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return state.companies.filter((c) => !q || c.name.toLowerCase().includes(q)).slice(0, 200);
-  }, [query, state.companies]);
-  const chosen = state.companies.find((c) => c.id === companyId);
+    return companies.filter((c) => !q || c.name.toLowerCase().includes(q)).slice(0, 200);
+  }, [query, companies]);
+  const chosen = companies.find((c) => c.id === companyId);
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     if (!chosen) return setError("Pick a company from the list.");
     start(async () => {
-      const result = await addOutreach({ companyId, status, approachedOn, followUpOn, expectedHiringOn: hiring, notes, cohortYear: state.cohort });
+      const result = await addOutreach({ companyId, status, channel, approachedOn, followUpOn, expectedHiringOn: hiring, notes, cohortYear: cohort, officerId, ...rec });
       if (result.error) return setError(result.error);
       onClose();
       router.refresh();
@@ -109,7 +122,7 @@ function AddApproach({ state, onClose }: { state: OutreachState; onClose: () => 
   return (
     <form className="erp-panel pf-add" onSubmit={submit} aria-labelledby="pf-add-title">
       <div className="pf-panel-head">
-        <h2 id="pf-add-title">Log an approach · {state.cohortLabel}</h2>
+        <h2 id="pf-add-title">{officerName ? `Assign a company to ${officerName}` : "Log an approach"} · {cohortLabel}</h2>
         <button type="button" className="pf-icon" onClick={onClose} aria-label="Close"><X size={16} aria-hidden /></button>
       </div>
       <p className="pf-small erp-muted">
@@ -124,26 +137,33 @@ function AddApproach({ state, onClose }: { state: OutreachState; onClose: () => 
             <option value="">{matches.length ? `Choose (${matches.length})` : "No match"}</option>
             {matches.map((c) => (
               <option key={c.id} value={c.id} disabled={c.taken || c.hasDrive}>
-                {c.name}{c.mine ? " · already yours" : c.taken ? " · handled by another officer" : c.hasDrive ? " · already has a drive" : ""}
+                {c.name}{c.mine ? (officerId ? " · already theirs" : " · already yours") : c.taken ? " · handled by another officer" : c.hasDrive ? " · already has a drive" : ""}
               </option>
             ))}
           </select>
         </label>
         <label className="pf-field">Stage
-          <select value={status} onChange={(e) => setStatus(e.target.value as "approached" | "in_talks")}>
+          <select value={status} onChange={(e) => setStatus(e.target.value as Stage)}>
             <option value="approached">Approached</option>
-            <option value="in_talks">In talks</option>
+            <option value="responded">Responded</option>
+            <option value="interested">Interested</option>
+          </select>
+        </label>
+        <label className="pf-field">First contact by
+          <select value={channel} onChange={(e) => setChannel(e.target.value as Channel)}>
+            {(Object.keys(CHANNEL) as Channel[]).map((c) => <option key={c} value={c}>{CHANNEL[c]}</option>)}
           </select>
         </label>
         <label className="pf-field">Approached on
-          <input type="date" value={approachedOn} max={state.today} onChange={(e) => setApproachedOn(e.target.value)} required />
+          <input type="date" value={approachedOn} max={today} onChange={(e) => setApproachedOn(e.target.value)} required />
         </label>
         <label className="pf-field">Next follow-up
-          <input type="date" value={followUpOn} min={state.today} onChange={(e) => setFollowUpOn(e.target.value)} />
+          <input type="date" value={followUpOn} min={today} onChange={(e) => setFollowUpOn(e.target.value)} />
         </label>
         <label className="pf-field">Expected hiring date
           <input type="date" value={hiring} onChange={(e) => setHiring(e.target.value)} />
         </label>
+        <RecruiterFields value={rec} onChange={setRec} />
         <label className="pf-field pf-wide">Notes
           <textarea rows={2} maxLength={2000} value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="Who you spoke to, roles discussed, what they need from us" />
         </label>

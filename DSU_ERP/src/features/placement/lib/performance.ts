@@ -5,10 +5,11 @@ import "server-only";
 import { backendApi } from "@/shared/http/backend";
 import { officerSession } from "./server";
 
-export type OutreachStatus = "approached" | "in_talks" | "converted" | "rejected";
+export type OutreachStatus = "approached" | "responded" | "interested" | "converted" | "rejected";
+export type Channel = "call" | "email" | "meeting" | "visit" | "message" | "other";
 
 export type Metrics = {
-  approached: number; converted: number; rejected: number; pending: number; cohortConverted: number;
+  approached: number; responded: number; interested: number; drives: number; followUpsOverdue: number; followUpsPending: number; converted: number; rejected: number; pending: number; cohortConverted: number;
   offers: number; placed: number; followUpsDue: number; followUpsMissed: number;
 };
 export type Ratio = { value: number; converted: number; approached: number; ranked: boolean } | null;
@@ -20,9 +21,18 @@ export type OutreachEntry = {
   status: OutreachStatus; recordedStatus: OutreachStatus; approachedOn: string; convertedOn: string | null;
   rejectedOn: string | null; rejectionReason: string | null; followUpOn: string | null; expectedHiringOn: string | null;
   lastContactOn: string | null; firstDriveOn: string | null; notes: string | null; revision: number; updatedAt: string;
+  respondedOn: string | null; interestedOn: string | null; recruiterName: string | null; recruiterRole: string | null;
+  recruiterEmail: string | null; recruiterPhone: string | null; requirements: string | null; drives: number;
+  companyHrName: string | null; companyHrEmail: string | null; companyHrPhone: string | null;
+};
+export type HiringItem = {
+  driveId: string; outreachId: string; officerId: string; company: string; title: string; status: string;
+  driveDate: string | null; registrationDeadline: string | null; packageLpa: number; branches: string[];
+  minCgpa: number; maxBacklogs: number; requirements: string | null;
 };
 export type ActivityItem = {
-  id: string; outreachId: string; kind: "created" | "status" | "contact" | "follow_up" | "hiring_date" | "note" | "reassigned";
+  id: string; outreachId: string; channel: Channel | null;
+  kind: "created" | "status" | "contact" | "follow_up" | "hiring_date" | "note" | "reassigned" | "recruiter" | "requirements";
   onDate: string; dueOn: string | null; fromStatus: string | null; toStatus: string | null; note: string | null; createdAt: string;
 };
 export type Upcoming = {
@@ -37,7 +47,7 @@ export type OutreachState = {
   access: "full" | "standard"; today: string; me: { id: string; name: string };
   cohort: number; cohortLabel: string; entries: OutreachEntry[];
   summary: { week: PeriodSummary; month: PeriodSummary; year: PeriodSummary; target: Target; achievement: Achievement; cohort: number; cohortLabel: string };
-  upcoming: Upcoming; companies: CompanyChoice[];
+  upcoming: Upcoming; hiring: HiringItem[]; companies: CompanyChoice[];
 };
 
 export type TeamOfficer = {
@@ -52,7 +62,7 @@ export type TeamState = {
   period: { kind: PeriodKind; from: string; to: string; label: string; cohort: number; cohortLabel: string };
   previous: { from: string; to: string; cohort?: number };
   minCohort: number; today: string;
-  officers: TeamOfficer[]; department: Department; previousDepartment: Department; leaderboard: Leaderboard; upcoming: Upcoming;
+  officers: TeamOfficer[]; department: Department; previousDepartment: Department; leaderboard: Leaderboard; upcoming: Upcoming; hiring: HiringItem[];
 };
 
 export type OfficerDetail = {
@@ -60,7 +70,7 @@ export type OfficerDetail = {
   today: string; cohort: number; cohortLabel: string; entries: OutreachEntry[]; activity: ActivityItem[];
   year: { metrics: Metrics; ratio: Ratio }; target: Target; achievement: Achievement;
   trend: { weekStart: string; approached: number; converted: number; rejected: number; placed: number; offers: number }[];
-  upcoming: Upcoming; officers: { id: string; name: string }[];
+  upcoming: Upcoming; hiring: HiringItem[]; companies: CompanyChoice[]; officers: { id: string; name: string }[];
 };
 
 export type ReportListItem = { id: string; weekStart: string; status: "running" | "ready" | "failed"; kind: string; startedAt: string; finishedAt: string | null; hasAnalysis: boolean };

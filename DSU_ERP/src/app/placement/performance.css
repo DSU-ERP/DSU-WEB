@@ -67,7 +67,8 @@
 /* Status chips: a dot plus the word, never colour alone. */
 .pf-chip { display: inline-flex; align-items: center; gap: 0.375rem; font-size: 0.75rem; white-space: nowrap; }
 .pf-chip::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--pf-idle); }
-.pf-chip-in_talks::before { background: var(--pf-warn); }
+.pf-chip-responded::before { background: var(--pf-warn); }
+.pf-chip-interested::before { background: var(--pf-warn); box-shadow: 0 0 0 2px color-mix(in oklab, var(--pf-warn) 35%, transparent); }
 .pf-chip-converted::before { background: var(--pf-good); }
 .pf-chip-rejected::before { background: var(--pf-bad); }
 
@@ -149,3 +150,11 @@
   .pf-report-layout { grid-template-columns: 1fr; }
   .pf-period-nav strong { min-width: 0; }
 }
+
+.pf-follow { margin: 0.75rem 0 0; }
+.pf-hiring { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.pf-hiring li { padding: 0.75rem 0; border-top: 1px solid var(--erp-border); }
+.pf-hiring li:first-child { border-top: 0; }
+.pf-hiring-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.25rem 0.75rem; }
+.pf-hiring-head strong { font-weight: 500; }
+.pf-hiring p { margin: 0.25rem 0 0; }

@@ -5,12 +5,14 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, LoaderCircle } from "lucide-react";
 import { loadOutreach, removeOutreach, updateOutreach } from "@/app/placement/outreach/actions";
 import type {
-  Achievement, ActivityItem, Metrics, OutreachEntry, OutreachStatus, Ratio, Target, Upcoming,
+  Achievement, ActivityItem, Channel, HiringItem, Metrics, OutreachEntry, OutreachStatus, Ratio, Target, Upcoming,
 } from "@/features/placement/lib/performance";
 
 export const STATUS: Record<OutreachStatus, string> = {
-  approached: "Approached", in_talks: "In talks", converted: "Converted", rejected: "Not converted",
+  approached: "Approached", responded: "Responded", interested: "Interested", converted: "Converted", rejected: "Not converted",
 };
+export const isOpen = (s: OutreachStatus) => s === "approached" || s === "responded" || s === "interested";
+export const CHANNEL: Record<Channel, string> = { call: "Call", email: "Email", meeting: "Meeting", visit: "Campus visit", message: "Message", other: "Other" };
 
 export const fmtDay = (date: string | null | undefined) =>
   date
@@ -35,35 +37,66 @@ export const ratioText = (r: Ratio) => (r ? `${r.value}%` : "—");
 export const ratioDetail = (r: Ratio, min: number) =>
   r ? `${r.converted} of ${r.approached} approached${r.ranked ? "" : ` · needs ${min} to rank`}` : "none approached";
 
-/** The main numbers for a period, each against the period before. */
+/**
+ * The pipeline for a period, each step against the period before:
+ * approached -> responded -> interested -> converted -> drives -> offers -> placed.
+ * Responded and interested count companies approached in the period that got that far.
+ */
 export function MetricStrip({ m, prev, ratio, prevLabel, minCohort = 3 }: { m: Metrics; prev?: Metrics; ratio: Ratio; prevLabel?: string; minCohort?: number }) {
-  const items: [string, number, keyof Metrics][] = [
-    ["Approached", m.approached, "approached"],
-    ["Converted", m.converted, "converted"],
-    ["Not converted", m.rejected, "rejected"],
-    ["Offers", m.offers, "offers"],
-    ["Students placed", m.placed, "placed"],
+  const items: [string, keyof Metrics][] = [
+    ["Approached", "approached"], ["Responded", "responded"], ["Interested", "interested"], ["Converted", "converted"],
+    ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"], ["Students placed", "placed"],
   ];
+  const kept = m.followUpsDue - m.followUpsMissed;
   return (
-    <dl className="pf-strip">
-      {items.map(([label, value, key]) => (
-        <div key={key}>
-          <dt>{label}</dt>
-          <dd>{value}</dd>
-          {prev && prevLabel ? <Delta now={value} before={prev[key]} label={prevLabel} /> : null}
+    <>
+      <dl className="pf-strip">
+        {items.map(([label, key]) => (
+          <div key={key}>
+            <dt>{label}</dt>
+            <dd>{m[key]}</dd>
+            {prev && prevLabel ? <Delta now={m[key]} before={prev[key]} label={prevLabel} /> : null}
+          </div>
+        ))}
+        <div>
+          <dt>Conversion</dt>
+          <dd>{ratioText(ratio)}</dd>
+          <span className="pf-delta">{ratioDetail(ratio, minCohort)}</span>
         </div>
+        <div>
+          <dt>Open now</dt>
+          <dd>{m.pending}</dd>
+          <span className="pf-delta">companies still in progress</span>
+        </div>
+      </dl>
+      <p className="pf-small pf-follow">
+        Follow-ups: <strong className={m.followUpsOverdue ? "pf-late" : undefined}>{m.followUpsOverdue} overdue</strong> · {m.followUpsPending} pending ·{" "}
+        {m.followUpsDue ? `${kept} of ${m.followUpsDue} due in this period completed${m.followUpsMissed ? `, ${m.followUpsMissed} missed` : ""}` : "none fell due in this period"}
+      </p>
+    </>
+  );
+}
+
+/** Companies hiring now through these officers' work, with what each drive asks for. */
+export function HiringList({ items, names }: { items: HiringItem[]; names?: Map<string, string> }) {
+  if (!items.length) return <p className="erp-muted pf-small">No upcoming or ongoing drives for these companies.</p>;
+  return (
+    <ul className="pf-hiring">
+      {items.map((h) => (
+        <li key={`${h.driveId}-${h.officerId}`}>
+          <div className="pf-hiring-head">
+            <strong>{h.company}</strong>
+            <span className="erp-muted">{h.title}</span>
+            <span className="pf-small">{h.driveDate ? fmtDay(h.driveDate) : "Date not set"}{h.status === "ongoing" ? " · ongoing" : ""}</span>
+          </div>
+          <p className="pf-small erp-muted">
+            {h.packageLpa} LPA · {h.branches.length ? h.branches.join(", ") : "all branches"} · CGPA {h.minCgpa}+ · up to {h.maxBacklogs} backlogs
+            {h.registrationDeadline ? ` · register by ${fmtDay(h.registrationDeadline)}` : ""}{names ? ` · ${names.get(h.officerId) ?? "Officer"}` : ""}
+          </p>
+          {h.requirements ? <p className="pf-small pf-wrap">{h.requirements}</p> : null}
+        </li>
       ))}
-      <div>
-        <dt>Conversion</dt>
-        <dd>{ratioText(ratio)}</dd>
-        <span className="pf-delta">{ratioDetail(ratio, minCohort)}</span>
-      </div>
-      <div>
-        <dt>Open now</dt>
-        <dd>{m.pending}</dd>
-        <span className="pf-delta">{m.followUpsMissed ? `${m.followUpsMissed} of ${m.followUpsDue} follow-ups missed` : m.followUpsDue ? "no follow-ups missed" : "no follow-ups due"}</span>
-      </div>
-    </dl>
+    </ul>
   );
 }
 
@@ -122,7 +155,9 @@ function relative(today: string, date: string) {
 const ACTIVITY: Record<ActivityItem["kind"], (a: ActivityItem) => string> = {
   created: (a) => `Logged as ${STATUS[(a.toStatus as OutreachStatus) ?? "approached"].toLowerCase()}`,
   status: (a) => `Status: ${STATUS[a.fromStatus as OutreachStatus] ?? a.fromStatus} → ${STATUS[a.toStatus as OutreachStatus] ?? a.toStatus}`,
-  contact: () => "Contacted the company",
+  contact: (a) => `Contacted the company${a.channel ? ` (${CHANNEL[a.channel].toLowerCase()})` : ""}`,
+  recruiter: () => "Recruiter details changed",
+  requirements: () => "Requirements changed",
   follow_up: (a) => (a.dueOn ? `Follow-up set for ${fmtDay(a.dueOn)}` : "Follow-up cleared"),
   hiring_date: (a) => (a.dueOn ? `Expected hiring date set to ${fmtDay(a.dueOn)}` : "Expected hiring date cleared"),
   note: () => "Notes changed",
@@ -136,7 +171,7 @@ export function ActivityLog({ items, companies }: { items: ActivityItem[]; compa
       {items.map((a) => (
         <li key={a.id}>
           <time>{fmtDay(a.onDate)}</time>
-          <span>{companies ? <strong>{companies.get(a.outreachId) ?? "Company"}: </strong> : null}{ACTIVITY[a.kind]?.(a) ?? a.kind}{a.note && a.kind !== "note" ? `: ${a.note}` : ""}</span>
+          <span>{companies ? <strong>{companies.get(a.outreachId) ?? "Company"}: </strong> : null}{ACTIVITY[a.kind]?.(a) ?? a.kind}{a.note && a.kind !== "note" && a.kind !== "requirements" ? `: ${a.note}` : ""}</span>
         </li>
       ))}
     </ol>
@@ -157,11 +192,11 @@ export function OutreachTable({ entries, today, officers, canDeleteAny = false }
   const [filter, setFilter] = useState<Filter>("open");
   const [openId, setOpenId] = useState<string | null>(null);
   const counts = useMemo(() => {
-    const c: Record<string, number> = { all: entries.length, open: 0, approached: 0, in_talks: 0, converted: 0, rejected: 0 };
-    for (const e of entries) { c[e.status]++; if (e.status === "approached" || e.status === "in_talks") c.open++; }
+    const c: Record<string, number> = { all: entries.length, open: 0, approached: 0, responded: 0, interested: 0, converted: 0, rejected: 0 };
+    for (const e of entries) { c[e.status]++; if (isOpen(e.status)) c.open++; }
     return c;
   }, [entries]);
-  const shown = entries.filter((e) => filter === "all" || (filter === "open" ? e.status === "approached" || e.status === "in_talks" : e.status === filter));
+  const shown = entries.filter((e) => filter === "all" || (filter === "open" ? isOpen(e.status) : e.status === filter));
   const tabs: [Filter, string][] = [["open", "Open"], ["converted", "Converted"], ["rejected", "Not converted"], ["all", "All"]];
 
   return (
@@ -185,12 +220,12 @@ export function OutreachTable({ entries, today, officers, canDeleteAny = false }
             </thead>
             <tbody>
               {shown.map((e) => {
-                const overdue = e.followUpOn && e.followUpOn < today && (e.status === "approached" || e.status === "in_talks");
+                const overdue = e.followUpOn && e.followUpOn < today && isOpen(e.status);
                 const open = openId === e.id;
                 return (
                   <Fragment key={e.id}>
                     <tr>
-                      <td><strong>{e.company}</strong>{e.status === "rejected" && e.rejectionReason ? <div className="pf-small erp-muted pf-wrap">{e.rejectionReason}</div> : null}</td>
+                      <td><strong>{e.company}</strong>{e.recruiterName ? <div className="pf-small erp-muted">{e.recruiterName}{e.recruiterRole ? `, ${e.recruiterRole}` : ""}</div> : null}{e.status === "rejected" && e.rejectionReason ? <div className="pf-small erp-muted pf-wrap">{e.rejectionReason}</div> : null}</td>
                       <td><StatusChip status={e.status} />{e.firstDriveOn && e.recordedStatus !== "converted" ? <div className="pf-small erp-muted">drive added {fmtDay(e.firstDriveOn)}</div> : null}</td>
                       <td>{fmtDay(e.approachedOn)}</td>
                       <td className={overdue ? "pf-late" : undefined}>{fmtDay(e.followUpOn)}{overdue ? " · overdue" : ""}</td>
@@ -235,7 +270,12 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
   const [notes, setNotes] = useState(entry.notes ?? "");
   const [owner, setOwner] = useState(entry.officerId);
   const [history, setHistory] = useState<ActivityItem[] | null>(null);
-  const open = status === "approached" || status === "in_talks";
+  const open = isOpen(status);
+  const [channel, setChannel] = useState<Channel>("call");
+  const [rec, setRec] = useState({
+    recruiterName: entry.recruiterName ?? "", recruiterRole: entry.recruiterRole ?? "",
+    recruiterEmail: entry.recruiterEmail ?? "", recruiterPhone: entry.recruiterPhone ?? "", requirements: entry.requirements ?? "",
+  });
 
   const save = () => {
     setError("");
@@ -248,7 +288,8 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
         ...(open && followUp !== (entry.followUpOn ?? "") ? { followUpOn: followUp || null } : {}),
         ...(hiring !== (entry.expectedHiringOn ?? "") ? { expectedHiringOn: hiring || null } : {}),
         ...(notes !== (entry.notes ?? "") ? { notes: notes || null } : {}),
-        ...(contacted ? { contacted: true, contactNote } : {}),
+        ...(contacted ? { contacted: true, contactNote, channel } : {}),
+        ...rec,
         ...(owner !== entry.officerId ? { officerId: owner } : {}),
       });
       if (result.error) return setError(result.error);
@@ -280,6 +321,13 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
           I contacted {entry.company} today
         </label>
         {contacted ? (
+          <label className="pf-field">How
+            <select value={channel} onChange={(e) => setChannel(e.target.value as Channel)}>
+              {(Object.keys(CHANNEL) as Channel[]).map((c) => <option key={c} value={c}>{CHANNEL[c]}</option>)}
+            </select>
+          </label>
+        ) : null}
+        {contacted ? (
           <label className="pf-field pf-wide">What happened (optional)
             <input value={contactNote} maxLength={2000} onChange={(e) => setContactNote(e.target.value)} placeholder="Spoke to HR; they want the batch list by Friday" />
           </label>
@@ -309,6 +357,7 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
             <input value={reason} maxLength={500} required onChange={(e) => setReason(e.target.value)} placeholder="Hiring freeze this year; package below their band" />
           </label>
         ) : null}
+        <RecruiterFields value={rec} onChange={setRec} hr={entry} />
         <label className="pf-field pf-wide">Notes
           <textarea rows={2} value={notes} maxLength={2000} onChange={(e) => setNotes(e.target.value)} />
         </label>
@@ -327,5 +376,37 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
       </div>
       {history ? <ActivityLog items={history} /> : null}
     </div>
+  );
+}
+
+type RecruiterValue = { recruiterName: string; recruiterRole: string; recruiterEmail: string; recruiterPhone: string; requirements: string };
+
+/** The company's recruiter contact for this outreach and what it is hiring for. */
+export function RecruiterFields({ value, onChange, hr }: {
+  value: RecruiterValue; onChange: (v: RecruiterValue) => void;
+  hr?: { companyHrName: string | null; companyHrEmail: string | null; companyHrPhone: string | null } | null;
+}) {
+  const set = (k: keyof RecruiterValue) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => onChange({ ...value, [k]: e.target.value });
+  const directory = hr && (hr.companyHrName || hr.companyHrEmail || hr.companyHrPhone)
+    ? [hr.companyHrName, hr.companyHrEmail, hr.companyHrPhone].filter(Boolean).join(" · ") : null;
+  return (
+    <>
+      <label className="pf-field">Recruiter name
+        <input value={value.recruiterName} maxLength={200} autoComplete="off" onChange={set("recruiterName")} />
+      </label>
+      <label className="pf-field">Designation
+        <input value={value.recruiterRole} maxLength={200} autoComplete="off" onChange={set("recruiterRole")} placeholder="Talent acquisition lead" />
+      </label>
+      <label className="pf-field">Recruiter email
+        <input type="email" value={value.recruiterEmail} maxLength={320} autoComplete="off" onChange={set("recruiterEmail")} />
+      </label>
+      <label className="pf-field">Recruiter phone
+        <input type="tel" value={value.recruiterPhone} maxLength={40} autoComplete="off" onChange={set("recruiterPhone")} />
+      </label>
+      {directory ? <p className="pf-small erp-muted pf-wide">HR contact in the company directory: {directory}</p> : null}
+      <label className="pf-field pf-wide">Recruitment requirements
+        <textarea rows={2} value={value.requirements} maxLength={2000} onChange={set("requirements")} placeholder="Roles, openings, package, eligibility, timeline" />
+      </label>
+    </>
   );
 }

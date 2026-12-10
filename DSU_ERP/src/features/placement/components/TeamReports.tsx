@@ -86,7 +86,7 @@ export function TeamReports({ reports, lastWeek, configured, report, thisWeek }:
 
 function avg(trend: Metrics[], key: keyof Metrics) {
   if (!trend.length) return 0;
-  return Math.round((trend.reduce((s, t) => s + t[key], 0) / trend.length) * 10) / 10;
+  return Math.round((trend.reduce((s, t) => s + (t[key] ?? 0), 0) / trend.length) * 10) / 10;
 }
 
 function ReportView({ report, onRebuild, busy }: { report: TeamReport; onRebuild: () => void; busy: boolean }) {
@@ -129,7 +129,7 @@ function ReportView({ report, onRebuild, busy }: { report: TeamReport; onRebuild
 }
 
 function OfficerSection({ o, ai, minCohort }: { o: ReportOfficer; ai?: { assessment: string; recommendations: string[] }; minCohort: number }) {
-  const rows: [string, keyof Metrics][] = [["Approached", "approached"], ["Converted", "converted"], ["Not converted", "rejected"], ["Offers", "offers"], ["Students placed", "placed"], ["Follow-ups missed", "followUpsMissed"]];
+  const rows: [string, keyof Metrics][] = [["Approached", "approached"], ["Responded", "responded"], ["Interested", "interested"], ["Converted", "converted"], ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"], ["Students placed", "placed"], ["Follow-ups missed", "followUpsMissed"]];
   return (
     <section className="erp-panel pf-officer-report" aria-label={o.name}>
       <div className="pf-panel-head">

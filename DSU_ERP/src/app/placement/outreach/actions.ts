@@ -1,13 +1,27 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { officerSession } from "@/features/placement/lib/server";
-import type { ActivityItem, OutreachEntry, OutreachStatus } from "@/features/placement/lib/performance";
+import type { ActivityItem, Channel, OutreachEntry, OutreachStatus } from "@/features/placement/lib/performance";
 import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 
 const UUID = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const STATUSES: OutreachStatus[] = ["approached", "in_talks", "converted", "rejected"];
+const STATUSES: OutreachStatus[] = ["approached", "responded", "interested", "converted", "rejected"];
+const CHANNELS: Channel[] = ["call", "email", "meeting", "visit", "message", "other"];
+export type Recruiter = { recruiterName?: string; recruiterRole?: string; recruiterEmail?: string; recruiterPhone?: string; requirements?: string };
+/** Recruiter fields as sent: trimmed and capped; "" clears a field on update. */
+const recruiterBody = (r: Recruiter, keepEmpty: boolean) => {
+  const out: Record<string, string> = {};
+  const caps: [keyof Recruiter, number][] = [["recruiterName", 200], ["recruiterRole", 200], ["recruiterEmail", 320], ["recruiterPhone", 40], ["requirements", 2000]];
+  for (const [k, n] of caps) {
+    const v = r[k];
+    if (typeof v !== "string") continue;
+    const t = v.trim().slice(0, n);
+    if (t || keepEmpty) out[k] = t;
+  }
+  return out;
+};
 
 async function post<T>(path: string, body: unknown): Promise<{ data?: T; error: string }> {
   await officerSession();
@@ -25,8 +39,8 @@ async function post<T>(path: string, body: unknown): Promise<{ data?: T; error: 
 const day = (v: unknown) => (typeof v === "string" && DAY.test(v) ? v : undefined);
 const text = (v: unknown, n: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, n) : undefined);
 
-export type NewOutreach = {
-  companyId: string; status?: "approached" | "in_talks"; approachedOn?: string; followUpOn?: string;
+export type NewOutreach = Recruiter & {
+  companyId: string; status?: "approached" | "responded" | "interested"; channel?: Channel; officerId?: string; approachedOn?: string; followUpOn?: string;
   expectedHiringOn?: string; notes?: string; cohortYear?: number;
 };
 
@@ -35,7 +49,10 @@ export async function addOutreach(input: NewOutreach) {
   if (!UUID.test(input.companyId)) return { error: "Pick a company from the list." };
   return post<OutreachEntry>("/placement/outreach", {
     companyId: input.companyId,
-    ...(input.status === "in_talks" ? { status: "in_talks" } : {}),
+    ...(input.status === "responded" || input.status === "interested" ? { status: input.status } : {}),
+    ...(input.channel && CHANNELS.includes(input.channel) ? { channel: input.channel } : {}),
+    ...(input.officerId && UUID.test(input.officerId) ? { officerId: input.officerId } : {}),
+    ...recruiterBody(input, false),
     ...(day(input.approachedOn) ? { approachedOn: input.approachedOn } : {}),
     ...(day(input.followUpOn) ? { followUpOn: input.followUpOn } : {}),
     ...(day(input.expectedHiringOn) ? { expectedHiringOn: input.expectedHiringOn } : {}),
@@ -44,7 +61,8 @@ export async function addOutreach(input: NewOutreach) {
   });
 }
 
-export type OutreachChange = {
+export type OutreachChange = Recruiter & {
+  channel?: Channel;
   revision: number; status?: OutreachStatus; rejectionReason?: string; followUpOn?: string | null;
   expectedHiringOn?: string | null; notes?: string | null; contacted?: boolean; contactNote?: string; officerId?: string;
 };
@@ -61,6 +79,8 @@ export async function updateOutreach(id: string, change: OutreachChange) {
   if (change.contacted) body.contacted = true;
   if (change.contacted && text(change.contactNote, 2000)) body.contactNote = text(change.contactNote, 2000);
   if (change.officerId && UUID.test(change.officerId)) body.officerId = change.officerId;
+  if (change.contacted && change.channel && CHANNELS.includes(change.channel)) body.channel = change.channel;
+  Object.assign(body, recruiterBody(change, true));
   return post<OutreachEntry>(`/placement/outreach/${id}`, body);
 }
 

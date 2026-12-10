@@ -4,10 +4,11 @@
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, Plus, Trophy } from "lucide-react";
 import { saveTarget } from "@/app/placement/team/actions";
 import type { OfficerDetail, PeriodKind, RankRow, TeamOfficer, TeamState, Target } from "@/features/placement/lib/performance";
-import { ActivityLog, MetricStrip, OutreachTable, TargetBars, UpcomingList, fmtDay, fmtDayYear, ratioDetail, ratioText } from "./PerformanceParts";
+import { AddApproach } from "./Outreach";
+import { ActivityLog, HiringList, MetricStrip, OutreachTable, TargetBars, UpcomingList, fmtDay, fmtDayYear, ratioDetail, ratioText } from "./PerformanceParts";
 
 const PERIODS: [PeriodKind, string, string][] = [["week", "Week", "last week"], ["month", "Month", "last month"], ["year", "Academic year", "last year"]];
 const prevLabel = (k: PeriodKind) => PERIODS.find((p) => p[0] === k)![2];
@@ -76,9 +77,10 @@ export function TeamPerformance({ state }: { state: TeamState }) {
             <table className="erp-table po-table pf-table">
               <thead>
                 <tr>
-                  <th>Officer</th><th className="pf-num">Approached</th><th className="pf-num">Converted</th><th className="pf-num">Not converted</th>
-                  <th className="pf-num">Open</th><th className="pf-num">Conversion</th><th className="pf-num">Offers</th><th className="pf-num">Placed</th>
-                  <th className="pf-num">Missed follow-ups</th><th className="pf-num">Target ({p.cohortLabel})</th><th><span className="sr-only">Target</span></th>
+                  <th>Officer</th><th className="pf-num">Approached</th><th className="pf-num">Responded</th><th className="pf-num">Interested</th>
+                  <th className="pf-num">Converted</th><th className="pf-num">Not converted</th>
+                  <th className="pf-num">Open</th><th className="pf-num">Conversion</th><th className="pf-num">Drives</th><th className="pf-num">Offers</th><th className="pf-num">Placed</th>
+                  <th className="pf-num">Follow-ups overdue</th><th className="pf-num">Missed follow-ups</th><th className="pf-num">Target ({p.cohortLabel})</th><th><span className="sr-only">Target</span></th>
                 </tr>
               </thead>
               <tbody>
@@ -88,6 +90,11 @@ export function TeamPerformance({ state }: { state: TeamState }) {
           </div>
         )}
         <p className="po-note">Conversion = companies approached in the period that have converted, out of all approached in the period. It is ranked only from {state.minCohort} companies approached.</p>
+      </section>
+
+      <section className="erp-panel" aria-labelledby="pf-team-hiring">
+        <h2 id="pf-team-hiring">Hiring now</h2>
+        <HiringList items={state.hiring} names={names} />
       </section>
 
       <section className="erp-panel" aria-labelledby="pf-team-next">
@@ -109,19 +116,23 @@ function OfficerRow({ o, cohort, minCohort }: { o: TeamOfficer; cohort: number; 
           <div className="pf-small erp-muted">{o.access === "full" ? "Chief / full access" : "Placement officer"}{o.active ? "" : " · inactive"}</div>
         </td>
         <td className="pf-num">{m.approached}</td>
+        <td className="pf-num">{m.responded}</td>
+        <td className="pf-num">{m.interested}</td>
         <td className="pf-num">{m.converted}</td>
         <td className="pf-num">{m.rejected}</td>
         <td className="pf-num">{m.pending}</td>
         <td className="pf-num" title={ratioDetail(o.ratio, minCohort)}>{ratioText(o.ratio)}{o.ratio && !o.ratio.ranked ? <span className="pf-small erp-muted"> (n={o.ratio.approached})</span> : null}</td>
+        <td className="pf-num">{m.drives}</td>
         <td className="pf-num">{m.offers}</td>
         <td className="pf-num">{m.placed}</td>
+        <td className={`pf-num${m.followUpsOverdue ? " pf-late" : ""}`}>{m.followUpsOverdue}</td>
         <td className={`pf-num${m.followUpsMissed ? " pf-late" : ""}`}>{m.followUpsDue ? `${m.followUpsMissed} / ${m.followUpsDue}` : "—"}</td>
         <td className="pf-num">{o.achievement ? `${o.achievement.percent}%` : "—"}</td>
         <td><button type="button" className="pf-link" aria-expanded={editing} onClick={() => setEditing(!editing)}>{o.target ? "Edit target" : "Set target"}</button></td>
       </tr>
       {editing ? (
         <tr className="pf-editor-row">
-          <td colSpan={11}><TargetForm officerId={o.id} name={o.name} cohort={cohort} target={o.target} onDone={() => setEditing(false)} /></td>
+          <td colSpan={15}><TargetForm officerId={o.id} name={o.name} cohort={cohort} target={o.target} onDone={() => setEditing(false)} /></td>
         </tr>
       ) : null}
     </>
@@ -228,6 +239,7 @@ export function TeamLeaderboard({ state }: { state: TeamState }) {
 
 export function OfficerDetailView({ detail }: { detail: OfficerDetail }) {
   const router = useRouter();
+  const [assigning, setAssigning] = useState(false);
   const d = detail;
   const years = [d.cohort + 1, d.cohort, d.cohort - 1, d.cohort - 2];
   const max = Math.max(1, ...d.trend.map((w) => Math.max(w.approached, w.converted)));
@@ -246,8 +258,17 @@ export function OfficerDetailView({ detail }: { detail: OfficerDetail }) {
               {years.map((y) => <option key={y} value={y}>{`${y}-${String((y + 1) % 100).padStart(2, "0")}`}</option>)}
             </select>
           </label>
+          {d.officer.active ? (
+            <button type="button" className="erp-primary pf-button" onClick={() => setAssigning(true)} disabled={assigning}>
+              <Plus size={16} aria-hidden /> Assign a company
+            </button>
+          ) : null}
         </div>
       </div>
+      {assigning ? (
+        <AddApproach companies={d.companies} cohort={d.cohort} cohortLabel={d.cohortLabel} today={d.today}
+          officerId={d.officer.id} officerName={d.officer.name} onClose={() => setAssigning(false)} />
+      ) : null}
 
       <section className="erp-panel" aria-labelledby="pf-year">
         <h2 id="pf-year">{d.cohortLabel} so far</h2>
@@ -280,6 +301,11 @@ export function OfficerDetailView({ detail }: { detail: OfficerDetail }) {
           </div>
         </section>
       </div>
+
+      <section className="erp-panel" aria-labelledby="pf-od-hiring">
+        <h2 id="pf-od-hiring">Hiring now</h2>
+        <HiringList items={d.hiring} />
+      </section>
 
       <section className="erp-panel" aria-labelledby="pf-od-next">
         <h2 id="pf-od-next">Coming up</h2>
