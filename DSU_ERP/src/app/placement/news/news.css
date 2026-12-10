@@ -122,3 +122,40 @@
 .po-news-hide:focus-visible { outline: 2px solid var(--po-text); outline-offset: 1px; }
 .po-news-count { margin: 0.75rem 0 0; font-size: 0.8125rem; }
 .po-news-history { margin-bottom: 1rem; }
+
+/* Add an opening (paste or type) and openings to review. */
+.po-news-text-button {
+  display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.875rem;
+  border: 1px solid var(--erp-border); border-radius: 0.5rem; background: var(--po-surface);
+  color: var(--po-text); font: inherit; font-size: 0.875rem; cursor: pointer;
+}
+.po-news-text-button:hover { border-color: var(--po-text); }
+.po-news-text-button:focus-visible, .po-news-icon:focus-visible { outline: 2px solid var(--po-text); outline-offset: 1px; }
+.po-news-add {
+  margin-bottom: 1.5rem; padding: 1.25rem; border: 1px solid var(--erp-border); border-radius: 0.75rem; background: var(--po-surface);
+}
+.po-news-add-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
+.po-news-add h2 { margin: 0; font-size: 1rem; font-weight: 500; }
+.po-news-add > p { margin: 0.375rem 0 0.75rem; font-size: 0.875rem; max-width: 72ch; }
+.po-news-icon { display: inline-grid; place-items: center; width: 2rem; height: 2rem; border: 0; border-radius: 0.375rem; background: none; color: var(--erp-muted); cursor: pointer; }
+.po-news-icon:hover { color: var(--po-text); background: var(--po-highlight); }
+.po-news-add textarea, .po-news-field input, .po-news-field select, .po-news-field textarea {
+  width: 100%; box-sizing: border-box; padding: 0.5rem 0.75rem;
+  border: 1px solid var(--erp-border); border-radius: 0.5rem; background: var(--po-surface); color: var(--po-text);
+  font: inherit; font-size: 0.875rem;
+}
+.po-news-add textarea:focus-visible, .po-news-field :is(input, select, textarea):focus-visible { outline: 2px solid var(--po-text); outline-offset: 1px; }
+.po-news-add-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.75rem; }
+.po-news-inbox { margin: 0.75rem 0 0; font-size: 0.8125rem; }
+.po-news-draft {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 0.75rem;
+  margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--erp-border);
+}
+.po-news-field { display: grid; gap: 0.25rem; font-size: 0.8125rem; color: var(--erp-muted); }
+.po-news-wide { grid-column: 1 / -1; }
+.po-news-saved { display: flex; align-items: center; gap: 0.375rem; margin: 0.75rem 0 0; font-size: 0.875rem; }
+.po-news-review { margin-bottom: 1.5rem; }
+.po-news-review h2 { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.25rem; font-size: 1rem; font-weight: 500; }
+.po-news-review h2 span { color: var(--erp-muted); font-variant-numeric: tabular-nums; font-size: 0.875rem; }
+.po-news-review > p { margin: 0 0 0.75rem; font-size: 0.8125rem; }
+.po-news-review-actions { display: flex; gap: 0.375rem; flex-wrap: wrap; justify-content: flex-end; }

@@ -129,9 +129,14 @@ export type NewsReport = {
   summary: string | null; items: NewsItem[]; sources: { url: string; title: string }[];
 };
 /** An opening kept from every report until it closes (placement.news_openings). */
-export type NewsOpening = NewsItem & {
-  id: string; first_seen_at: string; last_seen_at: string; times_seen: number; hidden: boolean;
+export type NewsSource = "web" | "codeforces" | "clist" | "adzuna" | "greenhouse" | "lever" | "ashby" | "officer" | "email";
+export type NewsOpening = Omit<NewsItem, "url"> & {
+  id: string; url: string | null; first_seen_at: string; last_seen_at: string; times_seen: number; hidden: boolean;
+  /** Where it came from; email openings wait for review (pending) before they are listed. */
+  source?: NewsSource; pending?: boolean; origin?: string | null;
 };
+/** An opening read from pasted text, for the officer to check before saving. */
+export type NewsDraft = Omit<NewsItem, "url"> & { url: string | null };
 export type NewsHistoryEntry = { id: string; kind: "daily" | "manual"; report_date: string; finished_at: string; items: number };
 export type NewsState = {
   report: NewsReport | null;
@@ -141,6 +146,8 @@ export type NewsState = {
   history: NewsHistoryEntry[];
   /** Every opening still open, from all reports, soonest deadline first (hidden ones flagged). */
   openings?: NewsOpening[];
+  /** The News inbox (company emails forwarded to this address), when set up. */
+  inbox?: { address: string; lastRunAt: string | null; lastError: string | null } | null;
   running: { id: string; startedAt: string } | null;
   lastError: string | null;
   configured: boolean;

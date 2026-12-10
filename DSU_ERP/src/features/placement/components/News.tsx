@@ -1,9 +1,10 @@
 "use client";
 import { type ReactNode, useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowUpRight, EyeOff, History, LoaderCircle, Newspaper, RefreshCw, Search } from "lucide-react";
-import { refreshNews, setNewsOpeningHidden } from "@/app/placement/news/actions";
-import type { NewsItem, NewsOpening, NewsState } from "@/features/placement/lib/server";
+import { ArrowUpRight, Check, EyeOff, History, LoaderCircle, Newspaper, Plus, RefreshCw, Search, X } from "lucide-react";
+import { refreshNews, reviewNewsOpening, setNewsOpeningHidden } from "@/app/placement/news/actions";
+import { NewsAdd } from "./NewsAdd";
+import type { NewsItem, NewsOpening, NewsSource, NewsState } from "@/features/placement/lib/server";
 
 const CATEGORY: Record<string, string> = {
   job: "Job", internship: "Internship", hackathon: "Hackathon", coding_contest: "Coding contest",
@@ -14,6 +15,10 @@ const PLURAL: Record<string, string> = {
   fellowship: "Fellowships", scholarship: "Scholarships", program: "Programs", other: "Other",
 };
 const MODE: Record<string, string> = { online: "Online", onsite: "On site", hybrid: "Hybrid" };
+const VIA: Partial<Record<NewsSource, string>> = {
+  greenhouse: "Company careers page", lever: "Company careers page", ashby: "Company careers page",
+  codeforces: "Codeforces", clist: "Contest calendar", adzuna: "Adzuna job ads", officer: "Added by an officer", email: "Company email",
+};
 
 const when = (iso: string) =>
   new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
@@ -38,6 +43,7 @@ export function PlacementNews({ state, view = "open" }: { state: NewsState; view
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [filter, setFilter] = useState("all");
+  const [adding, setAdding] = useState(false);
   const { report, running, lastError, configured, history = [], latestId = null } = state;
   // An older backend sends no openings: show reports only.
   const showOpen = view === "open" && Array.isArray(state.openings);
@@ -77,16 +83,23 @@ export function PlacementNews({ state, view = "open" }: { state: NewsState; view
         <div>
           <h1>News</h1>
           <p className="erp-muted">
-            Open jobs, internships, hackathons and coding contests for engineering students, found on the web by AI.
+            Open jobs, internships, hackathons and coding contests for engineering students: from web search, recruiters' careers pages, contest calendars and what officers add.
           </p>
         </div>
         <div className="po-actions">
+          {Array.isArray(state.openings) && (
+            <button type="button" className="po-news-text-button po-news-add-open" onClick={() => setAdding((a) => !a)} aria-expanded={adding}>
+              <Plus size={15} aria-hidden="true" /> Add opening
+            </button>
+          )}
           <button type="button" className="erp-primary po-news-refresh" onClick={refresh} disabled={busy || !configured}>
             {busy ? <LoaderCircle size={15} aria-hidden="true" className="po-news-spin" /> : <RefreshCw size={15} aria-hidden="true" />}
             {busy ? "Searching the web…" : "Search now"}
           </button>
         </div>
       </div>
+
+      {adding && <NewsAdd inbox={state.inbox} onClose={() => setAdding(false)} onSaved={() => router.refresh()} />}
 
       <div className="po-news-status" role="status" aria-live="polite">
         {running ? (
@@ -181,7 +194,9 @@ export function PlacementNews({ state, view = "open" }: { state: NewsState; view
   );
 }
 
-function NewsRow({ item, fresh = false, action }: { item: NewsItem; fresh?: boolean; action?: ReactNode }) {
+function NewsRow({ item, fresh = false, action, via }: {
+  item: Omit<NewsItem, "url"> & { url: string | null }; fresh?: boolean; action?: ReactNode; via?: string;
+}) {
   const left = item.deadline ? daysLeft(item.deadline) : null;
   const facts = [item.organizer, item.location, MODE[item.mode]].filter(Boolean);
   return (
@@ -190,16 +205,20 @@ function NewsRow({ item, fresh = false, action }: { item: NewsItem; fresh?: bool
         <span className={`po-news-kind po-news-kind-${item.category}`}>{CATEGORY[item.category] ?? "Other"}</span>
         {fresh && <span className="po-news-new">New</span>}
         <h2>
-          <a href={item.url} target="_blank" rel="noopener noreferrer nofollow">
-            {item.title}
-            <ArrowUpRight size={15} aria-hidden="true" />
-            <span className="sr-only"> (opens in a new tab)</span>
-          </a>
+          {item.url ? (
+            <a href={item.url} target="_blank" rel="noopener noreferrer nofollow">
+              {item.title}
+              <ArrowUpRight size={15} aria-hidden="true" />
+              <span className="sr-only"> (opens in a new tab)</span>
+            </a>
+          ) : (
+            item.title
+          )}
         </h2>
         {facts.length > 0 && <p className="po-news-facts">{facts.join(" · ")}</p>}
         {item.summary && <p>{item.summary}</p>}
         {item.eligibility && <p className="po-news-facts">Eligibility: {item.eligibility}</p>}
-        <p className="po-news-host">{host(item.url)}</p>
+        <p className="po-news-host">{[item.url ? host(item.url) : null, via].filter(Boolean).join(" · ")}</p>
       </div>
       <div className="po-news-deadline">
         {item.deadline ? (
@@ -242,7 +261,26 @@ function OpenNow({ openings, updated }: { openings: NewsOpening[]; updated: stri
   const [notice, setNotice] = useState<{ id: string; title: string; hidden: boolean } | null>(null);
   const [error, setError] = useState("");
 
-  const all = useMemo(() => openings.map((o) => (o.id in hiddenNow ? { ...o, hidden: hiddenNow[o.id] } : o)), [openings, hiddenNow]);
+  // Openings read from emails wait for an officer before they are listed.
+  const [reviewed, setReviewed] = useState<Record<string, boolean>>({});
+  const pending = openings.filter((o) => o.pending && !(o.id in reviewed));
+  const all = useMemo(
+    () => openings.filter((o) => !o.pending || reviewed[o.id] === true).map((o) => (o.id in hiddenNow ? { ...o, hidden: hiddenNow[o.id] } : o)),
+    [openings, hiddenNow, reviewed],
+  );
+  const review = async (o: NewsOpening, approve: boolean) => {
+    setError("");
+    setReviewed((r) => ({ ...r, [o.id]: approve }));
+    const result = await reviewNewsOpening(o.id, approve).catch(() => ({ error: "The change could not be saved. Try again." }));
+    if (result.error) {
+      setReviewed((r) => {
+        const next = { ...r };
+        delete next[o.id];
+        return next;
+      });
+      setError(result.error);
+    }
+  };
   const visible = all.filter((o) => !o.hidden);
   const hiddenCount = all.length - visible.length;
   const newCount = visible.filter(isNew).length;
@@ -291,10 +329,36 @@ function OpenNow({ openings, updated }: { openings: NewsOpening[]; updated: stri
           {newCount > 0 && <> · {newCount} new in the last day</>}
         </p>
         <p className="erp-muted">
-          Gathered from every search{updated ? `, last on ${when(updated)}` : ""}. Each search covers different fields and cities. An opening stays here until
+          Gathered from every search{updated ? `, last on ${when(updated)}` : ""}: web search (different fields and cities each time), the careers pages of companies that recruit from DSU, Codeforces contests, and openings officers add. An opening stays here until
           its deadline passes, or for {30} days after it was last found when it lists no deadline.
         </p>
       </div>
+
+      {pending.length > 0 && (
+        <section className="po-news-review" aria-label="Openings to review">
+          <h2>To review <span>{pending.length}</span></h2>
+          <p className="erp-muted">Read from forwarded company emails. Approve to list them, or reject.</p>
+          <ol className="po-news-list">
+            {pending.map((o) => (
+              <NewsRow
+                key={o.id}
+                item={o}
+                via={o.origin ? `From: ${o.origin}` : VIA.email}
+                action={
+                  <span className="po-news-review-actions">
+                    <button type="button" className="po-news-hide" onClick={() => void review(o, true)} aria-label={`Approve: ${o.title}`}>
+                      <Check size={13} aria-hidden="true" /> Approve
+                    </button>
+                    <button type="button" className="po-news-hide" onClick={() => void review(o, false)} aria-label={`Reject: ${o.title}`}>
+                      <X size={13} aria-hidden="true" /> Reject
+                    </button>
+                  </span>
+                }
+              />
+            ))}
+          </ol>
+        </section>
+      )}
 
       {all.length > 0 && (
         <>
@@ -367,6 +431,7 @@ function OpenNow({ openings, updated }: { openings: NewsOpening[]; updated: stri
               key={o.id}
               item={o}
               fresh={isNew(o)}
+              via={o.source ? VIA[o.source] : undefined}
               action={
                 <button
                   type="button"
