@@ -89,14 +89,20 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
   return insights ? sections : sections.filter((s) => s.id !== "insights" && s.id !== "team" && s.id !== "news");
 }
 
-const tabMatches = (path: string, tab: NavTab) =>
-  [tab.href, ...(tab.also ?? [])].some((href) => routeMatches(path, href));
+/** How specific a tab's match is (the longest matching href), or -1 when it does not match. */
+const tabMatch = (path: string, tab: NavTab) =>
+  Math.max(-1, ...[tab.href, ...(tab.also ?? [])].filter((href) => routeMatches(path, href)).map((href) => href.length));
 
 /** The section and tab a path belongs to, or nulls (for example FRIDAY). */
 export function activeNav(path: string, sections: NavSection[]) {
   if (path === "/placement") return { section: sections[0], tab: sections[0].tabs[0] };
   for (const section of sections) {
-    const tab = section.tabs.find((t) => tabMatches(path, t));
+    // /placement/team/leaderboard also starts with /placement/team: the most specific tab wins.
+    let tab: NavTab | null = null, best = -1;
+    for (const t of section.tabs) {
+      const score = tabMatch(path, t);
+      if (score > best) { best = score; tab = t; }
+    }
     if (tab) return { section, tab };
   }
   return { section: null, tab: null };

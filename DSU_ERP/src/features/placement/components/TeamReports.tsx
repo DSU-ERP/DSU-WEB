@@ -6,8 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, RefreshCw } from "lucide-react";
 import { buildReport } from "@/app/placement/team/actions";
-import type { Metrics, OutreachStatus, ReportListItem, ReportOfficer, TeamReport } from "@/features/placement/lib/performance";
-import { MetricStrip, StatusChip, fmtDay, fmtDayYear, ratioText } from "./PerformanceParts";
+import type { Metrics, ReportListItem, ReportOfficer, TeamReport } from "@/features/placement/lib/performance";
+import { MetricStrip, STATUS, fmtDay, fmtDayYear, ratioText } from "./PerformanceParts";
 
 const weekTitle = (from: string) => {
   const to = new Date(Date.parse(`${from}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
@@ -44,7 +44,7 @@ export function TeamReports({ reports, lastWeek, configured, report, thisWeek }:
         <div>
           <h1>Weekly reports</h1>
           <p className="erp-muted">
-            Built every Monday morning for the week before: each officer&apos;s results against earlier weeks, companies converted and lost, missed follow-ups and what is coming up{configured ? ", with an AI analysis that uses only these records" : ""}.
+            Built every Monday morning for the week before: each officer&apos;s results against earlier weeks, companies converted and lost, missed follow-ups and what is coming up.
           </p>
         </div>
         <div className="po-actions">
@@ -99,8 +99,6 @@ function ReportView({ report, onRebuild, busy }: { report: TeamReport; onRebuild
       </section>
     );
   const d = report.data;
-  const ai = report.analysis;
-  const aiFor = new Map((ai?.officers ?? []).map((o) => [o.officerId, o]));
   return (
     <>
       <section className="erp-panel">
@@ -111,76 +109,96 @@ function ReportView({ report, onRebuild, busy }: { report: TeamReport; onRebuild
         <p className="pf-small erp-muted">Built {report.finishedAt ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(report.finishedAt)) : ""} from the outreach log and drive records.</p>
         <MetricStrip m={d.department} prev={d.previousDepartment} ratio={d.department.ratio} prevLabel="the week before" minCohort={d.minCohort} />
       </section>
-
-      <section className="erp-panel" aria-labelledby="pf-ai">
-        <h2 id="pf-ai">Analysis</h2>
-        {ai ? (
-          <>
-            <p className="pf-prose">{ai.overview}</p>
-            {ai.teamRecommendations.length ? (<><h3>For the team</h3><ul className="pf-recs">{ai.teamRecommendations.map((r, i) => <li key={i}>{r}</li>)}</ul></>) : null}
-            <p className="po-note">Written by an AI model from this report&apos;s numbers and lists only. Check anything important against the records below.</p>
-          </>
-        ) : <p className="erp-muted pf-small">{report.analysisError ?? "No analysis for this report."}</p>}
-      </section>
-
-      {d.officers.map((o) => <OfficerSection key={o.id} o={o} ai={aiFor.get(o.id)} minCohort={d.minCohort} />)}
+      <OfficersTable officers={d.officers} minCohort={d.minCohort} />
+      {d.officers.map((o) => <OfficerSection key={o.id} o={o} />)}
     </>
   );
 }
 
-function OfficerSection({ o, ai, minCohort }: { o: ReportOfficer; ai?: { assessment: string; recommendations: string[] }; minCohort: number }) {
-  const rows: [string, keyof Metrics][] = [["Approached", "approached"], ["Responded", "responded"], ["Interested", "interested"], ["Converted", "converted"], ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"], ["Students placed", "placed"], ["Follow-ups missed", "followUpsMissed"]];
+const COLUMNS: [string, keyof Metrics][] = [
+  ["Approached", "approached"], ["Responded", "responded"], ["Interested", "interested"], ["Converted", "converted"],
+  ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"], ["Placed", "placed"], ["Missed follow-ups", "followUpsMissed"],
+];
+
+/** Every officer's week in one table, each number with its 4-week average beneath. */
+function OfficersTable({ officers, minCohort }: { officers: ReportOfficer[]; minCohort: number }) {
   return (
-    <section className="erp-panel pf-officer-report" aria-label={o.name}>
-      <div className="pf-panel-head">
-        <h2>{o.name}</h2>
-        <Link href={`/placement/team/officers/${o.id}`} className="pf-link">Open</Link>
-      </div>
-      <div className="pf-columns">
-        <div className="erp-table-scroll" tabIndex={0} role="region" aria-label={`${o.name}: this week against earlier weeks`}>
-          <table className="erp-table po-table pf-table">
-            <thead><tr><th>This week</th><th className="pf-num">Count</th><th className="pf-num">4-week average</th>{o.trend.map((t) => <th key={t.weekStart} className="pf-num">{fmtDay(t.weekStart)}</th>)}</tr></thead>
+    <section className="erp-panel" aria-labelledby="pf-rep-officers">
+      <h2 id="pf-rep-officers">Officers this week</h2>
+      <p className="pf-small erp-muted">Each number is this week; the smaller figure beneath is the average of the four weeks before.</p>
+      {!officers.length ? <p className="erp-empty">No officers in this report.</p> : (
+        <div className="erp-table-scroll" tabIndex={0} role="region" aria-label="Officers this week">
+          <table className="erp-table pf-table pf-report-table">
+            <thead>
+              <tr>
+                <th>Officer</th>
+                {COLUMNS.map(([label, key]) => <th key={key} className="pf-num">{label}</th>)}
+                <th className="pf-num">Conversion</th><th className="pf-num">Year target</th>
+              </tr>
+            </thead>
             <tbody>
-              {rows.map(([label, key]) => (
-                <tr key={key}><td>{label}</td><td className="pf-num"><strong>{o.week[key]}</strong></td><td className="pf-num">{avg(o.trend, key)}</td>{o.trend.map((t) => <td key={t.weekStart} className="pf-num">{t[key]}</td>)}</tr>
+              {officers.map((o) => (
+                <tr key={o.id}>
+                  <td><Link href={`/placement/team/officers/${o.id}`}>{o.name}</Link></td>
+                  {COLUMNS.map(([, key]) => (
+                    <td key={key} className={`pf-num${key === "followUpsMissed" && o.week[key] ? " pf-late" : ""}`}>
+                      {o.week[key] ?? 0}<span className="pf-avg">{avg(o.trend, key)}</span>
+                    </td>
+                  ))}
+                  <td className="pf-num" title={o.ratio ? `${o.ratio.converted} of ${o.ratio.approached} approached` : "none approached"}>
+                    {ratioText(o.ratio)}{o.ratio && !o.ratio.ranked ? <span className="pf-avg">n={o.ratio.approached}, needs {minCohort}</span> : null}
+                  </td>
+                  <td className="pf-num">{o.achievement ? `${o.achievement.percent}%` : "—"}</td>
+                </tr>
               ))}
-              <tr><td>Conversion</td><td className="pf-num"><strong>{ratioText(o.ratio)}</strong></td><td colSpan={1 + o.trend.length} className="pf-small erp-muted">{o.ratio ? `${o.ratio.converted} of ${o.ratio.approached} approached this week${o.ratio.ranked ? "" : `; too few to judge (needs ${minCohort})`}` : "none approached"}</td></tr>
             </tbody>
           </table>
-          {o.achievement ? <p className="pf-small">Year target achievement: <strong>{o.achievement.percent}%</strong></p> : null}
         </div>
-        <div>
-          {ai ? (
-            <>
-              <p className="pf-prose">{ai.assessment}</p>
-              {ai.recommendations.length ? <ul className="pf-recs">{ai.recommendations.map((r, i) => <li key={i}>{r}</li>)}</ul> : null}
-            </>
-          ) : null}
-        </div>
-      </div>
-      <div className="pf-report-lists">
-        <List title="Converted" items={o.converted.map((c) => `${c.company} · ${fmtDay(c.on)}`)} />
-        <List title="Approached" items={o.approached.map((c) => c.company)} chips={o.approached.map((c) => c.status)} />
-        <List title="Not converted, and why" items={o.lost.map((c) => `${c.company}: ${c.reason ?? "no reason recorded"}`)} />
-        <List title="Open for 3+ weeks" items={o.stale.map((c) => `${c.company} · approached ${fmtDay(c.approachedOn)}${c.lastContactOn ? `, last contact ${fmtDay(c.lastContactOn)}` : ", no contact logged"}`)} />
-        <List title="Missed follow-ups" items={o.missedFollowUps.map((f) => `${f.company} · due ${fmtDay(f.dueOn)}`)} />
-        <List title="Next two weeks" items={[
-          ...o.upcoming.followUps.map((f) => `${fmtDay(f.date)} · follow up with ${f.company}`),
-          ...o.upcoming.hiring.map((h) => `${fmtDay(h.date)} · ${h.company} expected to hire`),
-          ...o.upcoming.drives.map((x) => `${x.date ? fmtDay(x.date) : "Date not set"} · drive: ${x.title}`),
-        ]} />
-      </div>
+      )}
     </section>
   );
 }
 
-function List({ title, items, chips }: { title: string; items: string[]; chips?: OutreachStatus[] }) {
+type Row = { company: string; what: string; date: string | null; detail: string; tone?: "late" | "good" };
+
+/** One officer's companies this week as a single table: what happened, when, and why. */
+function OfficerSection({ o }: { o: ReportOfficer }) {
+  const rows: Row[] = [
+    ...o.converted.map((c) => ({ company: c.company, what: "Converted", date: c.on, detail: "", tone: "good" as const })),
+    ...o.approached.map((c) => ({ company: c.company, what: "Approached", date: null, detail: `Now: ${STATUS[c.status]}` })),
+    ...o.lost.map((c) => ({ company: c.company, what: "Not converted", date: null, detail: c.reason ?? "No reason recorded" })),
+    ...o.missedFollowUps.map((f) => ({ company: f.company, what: "Missed follow-up", date: f.dueOn, detail: "No contact logged before the due date", tone: "late" as const })),
+    ...o.stale.map((c) => ({
+      company: c.company, what: "Open 3+ weeks", date: c.approachedOn,
+      detail: `${STATUS[c.status]} · ${c.lastContactOn ? `last contact ${fmtDay(c.lastContactOn)}` : "no contact logged"}`,
+    })),
+    ...o.upcoming.followUps.map((f) => ({ company: f.company, what: "Follow-up due", date: f.date, detail: "Next two weeks" })),
+    ...o.upcoming.hiring.map((h) => ({ company: h.company, what: "Expected hiring", date: h.date, detail: "Next two weeks" })),
+    ...o.upcoming.drives.map((x) => ({ company: x.company, what: "Drive", date: x.date, detail: x.title })),
+  ];
   return (
-    <div className="pf-report-list-block">
-      <h3>{title} <span className="erp-muted">{items.length}</span></h3>
-      {items.length ? (
-        <ul>{items.slice(0, 25).map((t, i) => <li key={i}>{t}{chips?.[i] ? <> <StatusChip status={chips[i]} /></> : null}</li>)}</ul>
-      ) : <p className="erp-muted pf-small">None.</p>}
-    </div>
+    <section className="erp-panel" aria-label={o.name}>
+      <div className="pf-panel-head">
+        <h2>{o.name}</h2>
+        <Link href={`/placement/team/officers/${o.id}`} className="pf-link">Open</Link>
+      </div>
+      {!rows.length ? <p className="erp-muted pf-small">No company activity recorded this week, and nothing due in the next two weeks.</p> : (
+        <div className="erp-table-scroll" tabIndex={0} role="region" aria-label={`${o.name}: companies this week`}>
+          <table className="erp-table pf-table pf-report-table">
+            <thead><tr><th>Company</th><th>What happened</th><th>Date</th><th>Details</th></tr></thead>
+            <tbody>
+              {rows.map((r, i) => (
+                <tr key={i}>
+                  <td><strong>{r.company}</strong></td>
+                  <td className={r.tone === "late" ? "pf-late" : undefined}>{r.what}</td>
+                  <td>{r.date ? fmtDay(r.date) : "—"}</td>
+                  <td className="pf-wrap">{r.detail || "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </section>
   );
 }

@@ -242,7 +242,6 @@ export function OfficerDetailView({ detail }: { detail: OfficerDetail }) {
   const [assigning, setAssigning] = useState(false);
   const d = detail;
   const years = [d.cohort + 1, d.cohort, d.cohort - 1, d.cohort - 2];
-  const max = Math.max(1, ...d.trend.map((w) => Math.max(w.approached, w.converted)));
   const companyByEntry = new Map(d.entries.map((e) => [e.id, e.company]));
   return (
     <div className="pf-page">
@@ -283,22 +282,20 @@ export function OfficerDetailView({ detail }: { detail: OfficerDetail }) {
         </section>
         <section className="erp-panel" aria-labelledby="pf-od-trend">
           <h2 id="pf-od-trend">Last 8 weeks</h2>
-          <div className="erp-table-scroll" tabIndex={0} role="region" aria-label="Weekly activity">
-            <table className="erp-table po-table pf-table pf-trend">
-              <thead><tr><th>Week of</th><th className="pf-num">Approached</th><th className="pf-num">Converted</th><th className="pf-num">Not converted</th><th className="pf-num">Placed</th></tr></thead>
-              <tbody>
-                {d.trend.map((w) => (
-                  <tr key={w.weekStart}>
-                    <td>{fmtDay(w.weekStart)}</td>
-                    <td className="pf-num"><span className="pf-inline-bar" style={{ width: `${(w.approached / max) * 3}rem` }} aria-hidden />{w.approached}</td>
-                    <td className="pf-num"><span className="pf-inline-bar pf-bar-strong" style={{ width: `${(w.converted / max) * 3}rem` }} aria-hidden />{w.converted}</td>
-                    <td className="pf-num">{w.rejected}</td>
-                    <td className="pf-num">{w.placed}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <table className="erp-table pf-table pf-trend">
+            <thead><tr><th>Week of</th><th className="pf-num">Approached</th><th className="pf-num">Converted</th><th className="pf-num">Not converted</th><th className="pf-num">Placed</th></tr></thead>
+            <tbody>
+              {d.trend.map((w) => (
+                <tr key={w.weekStart}>
+                  <td>{fmtDay(w.weekStart)}</td>
+                  <td className="pf-num">{w.approached}</td>
+                  <td className="pf-num">{w.converted}</td>
+                  <td className="pf-num">{w.rejected}</td>
+                  <td className="pf-num">{w.placed}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </section>
       </div>
 
