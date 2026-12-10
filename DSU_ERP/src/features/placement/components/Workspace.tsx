@@ -18,6 +18,7 @@ import {
   Sun,
   Users,
   Wrench,
+  UsersRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -32,6 +33,7 @@ const ICONS: Record<string, LucideIcon> = {
   students: Users,
   offers: Award,
   insights: ChartLine,
+  team: UsersRound,
   news: Newspaper,
   tools: Wrench,
 };

@@ -27,6 +27,8 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
       tabs: [
         { href: "/placement/companies", label: "Directory" },
         { href: "/placement/company-reports", label: "Reports" },
+        // Each officer's own company acquisition log (juniors see only theirs).
+        { href: "/placement/outreach", label: "My outreach" },
       ],
     },
     {
@@ -60,6 +62,17 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
         { href: "/placement/batch", label: "Batch" },
       ],
     },
+    // Chief Placement Officer only: officers' performance, leaderboard, weekly reports.
+    {
+      id: "team",
+      label: "Team",
+      href: "/placement/team",
+      tabs: [
+        { href: "/placement/team", label: "Performance", also: ["/placement/team/officers"] },
+        { href: "/placement/team/leaderboard", label: "Leaderboard" },
+        { href: "/placement/team/reports", label: "Weekly reports" },
+      ],
+    },
     // AI report of open jobs, internships, hackathons and contests from the web.
     { id: "news", label: "News", href: "/placement/news", tabs: [{ href: "/placement/news", label: "News" }] },
     {
@@ -72,8 +85,8 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
       ],
     },
   ];
-  // The Placement workspace (standard access) has no Insights or News.
-  return insights ? sections : sections.filter((s) => s.id !== "insights" && s.id !== "news");
+  // The Placement workspace (standard access) has no Insights, Team or News.
+  return insights ? sections : sections.filter((s) => s.id !== "insights" && s.id !== "team" && s.id !== "news");
 }
 
 const tabMatches = (path: string, tab: NavTab) =>
