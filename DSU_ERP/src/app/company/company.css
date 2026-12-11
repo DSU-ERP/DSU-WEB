@@ -17,6 +17,23 @@
   gap: 1.5rem;
   align-items: start;
 }
+/* Both columns start on the same line; panels in the left column keep one gap. */
+.co-dashboard > div > .erp-panel,
+.co-dashboard > .dsu-notices {
+  margin: 0;
+}
+.co-dashboard > div {
+  display: grid;
+  gap: 1.5rem;
+  min-width: 0;
+}
+.co-dashboard .erp-panel h2,
+.co-dashboard .dsu-notices h2 {
+  font-size: 1.0625rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  margin: 0 0 0.75rem;
+}
 .co-stats {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -49,13 +66,21 @@
   letter-spacing: -0.02em;
 }
 .co-steps {
-  margin: 0;
+  margin: 0.75rem 0 0;
   padding-left: 1.25rem;
+  list-style: decimal;
   display: grid;
   gap: 0.75rem;
   font-size: 0.8125rem;
   line-height: 1.6;
   max-width: 64ch;
+}
+.co-steps li {
+  padding-left: 0.25rem;
+}
+.co-steps li::marker {
+  color: var(--erp-muted);
+  font-variant-numeric: tabular-nums;
 }
 .co-steps strong {
   font-weight: 600;
@@ -219,116 +244,6 @@
 .cp-round-trail .is-pass { color: var(--cp-good); }
 .cp-round-trail .is-fail { color: var(--cp-bad); }
 .cp-round-trail .is-absent { color: var(--cp-warn); }
-/* Company FRIDAY */
-.co-chat {
-  display: grid;
-  grid-template-columns: 15rem minmax(0, 1fr);
-  min-height: calc(100svh - 4rem);
-}
-.co-chat-list {
-  border-right: 1px solid var(--erp-border);
-  padding: 1.25rem 1rem;
-  display: grid;
-  align-content: start;
-  gap: 0.5rem;
-}
-.co-chat-list ul {
-  list-style: none;
-  margin: 0.75rem 0 0;
-  padding: 0;
-  display: grid;
-  gap: 0.125rem;
-}
-.co-chat-list button.co-thread {
-  width: 100%;
-  text-align: left;
-  border: 0;
-  background: transparent;
-  padding: 0.5rem 0.625rem;
-  border-radius: 0.25rem;
-  font-size: 0.8125rem;
-  color: var(--po-text);
-  cursor: pointer;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.co-chat-list button.co-thread[aria-current="true"],
-.co-chat-list button.co-thread:hover {
-  background: var(--po-highlight);
-}
-.co-chat-main {
-  display: grid;
-  grid-template-rows: 1fr auto;
-  min-height: 0;
-}
-.co-chat-messages {
-  padding: 2rem clamp(1rem, 4vw, 3rem);
-  overflow-y: auto;
-  display: grid;
-  align-content: start;
-  gap: 1.25rem;
-}
-.co-chat-intro {
-  max-width: 60ch;
-}
-.co-chat-intro h1 {
-  font-size: clamp(1.5rem, 3vw, 2rem);
-  letter-spacing: -0.03em;
-  font-weight: 500;
-  margin: 0 0 0.5rem;
-}
-.co-msg {
-  max-width: 72ch;
-  font-size: 0.875rem;
-  line-height: 1.7;
-  white-space: pre-wrap;
-  overflow-wrap: anywhere;
-}
-.co-msg-user {
-  justify-self: end;
-  background: var(--po-highlight);
-  border: 1px solid var(--erp-border);
-  border-radius: 0.5rem;
-  padding: 0.625rem 0.875rem;
-}
-.co-chat-form {
-  display: flex;
-  gap: 0.625rem;
-  padding: 1rem clamp(1rem, 4vw, 3rem) 1.5rem;
-  border-top: 1px solid var(--erp-border);
-}
-.co-chat-form textarea {
-  flex: 1;
-  min-height: 2.75rem;
-  max-height: 10rem;
-  resize: vertical;
-  padding: 0.625rem 0.75rem;
-  border: 1px solid var(--erp-border);
-  border-radius: 0.25rem;
-  background: var(--po-surface);
-  color: var(--po-text);
-  font: inherit;
-  font-size: 0.875rem;
-}
-.co-suggestions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin-top: 1rem;
-}
-.co-suggestions button {
-  border: 1px solid var(--erp-border);
-  background: var(--po-surface);
-  color: var(--po-text);
-  border-radius: 0.25rem;
-  padding: 0.4375rem 0.75rem;
-  font-size: 0.75rem;
-  cursor: pointer;
-}
-.co-suggestions button:hover {
-  background: var(--po-highlight);
-}
 /* Join */
 .co-join form {
   display: grid;

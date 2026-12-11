@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 // Same-origin proxy for the company portal's browser calls. Only these
 // resources are forwarded; the backend authorizes every one of them.
-const ALLOWED = new Set(["session", "requests", "drives", "files", "friday"]);
+const ALLOWED = new Set(["session", "requests", "drives", "files"]);
 const json = (body: unknown, status = 200) => Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
 
 async function handle(req: NextRequest, context: { params: Promise<{ path: string[] }> }) {
@@ -37,7 +37,7 @@ async function handle(req: NextRequest, context: { params: Promise<{ path: strin
       body = Buffer.concat(chunks).toString("utf8");
       JSON.parse(body);
     }
-    const ai = (path[0] === "friday" && path[3] === "message") || (path[0] === "files" && req.method === "POST");
+    const ai = (path[0] === "files" && req.method === "POST");
     const result = await backendApi(`/company/${path.join("/")}`, {
       method: req.method as "GET" | "POST",
       body,
