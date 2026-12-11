@@ -811,7 +811,7 @@ export async function runTool(
           backendApi<{ data: {
             id: string; title: string; format: string; filename: string; size: number; includesContacts: boolean;
             sections: { title: string; rows: number }[];
-            analysis?: { headline: string | null; findings: string[] } | null;
+            analysis?: { headline: string | null; summary: string[]; findings: string[] } | null;
           } }>(
             "/placement/documents",
             {
@@ -830,11 +830,9 @@ export async function runTool(
             status: "ready",
             title: data.title,
             filename: data.filename,
-            sections: data.sections,
-            headline: data.analysis?.headline ?? null,
-            key_findings: (data.analysis?.findings ?? []).slice(0, 4),
+            summary: [data.analysis?.headline, data.analysis?.summary?.[0]].filter(Boolean).join(" ") || null,
             includes_contacts: data.includesContacts,
-            note: "A download card for this file is shown under your answer. Do not paste a link. Reply with the headline and two or three key findings exactly as given (same numbers), then say what else the file contains. Every file is also kept under Home > Reports & files for 90 days.",
+            note: "A download card for this file is shown under your answer. Reply with ONE short paragraph (at most three sentences) built from summary, keeping its numbers exactly. Do not list sections, tables, findings, row counts or links; the details are in the file.",
           },
         };
       }
