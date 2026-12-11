@@ -37,29 +37,3 @@ test("FRIDAY is told today's date in India time", () => {
   // 20:00 UTC on 13 Dec is already Monday 14 Dec in India.
   assert.equal(fridayDateLine(new Date("2026-12-13T20:00:00Z")), "Today is Monday, 2026-12-14 (India time).");
 });
-
-test("document plans keep only complete, known sections", async () => {
-  const { readPlan } = await import("../src/features/assistant/lib/document-plan");
-  const result = readPlan({
-    title: "  Weekly   update ", subtitle: null,
-    sections: [
-      { dataset: "period_kpis", from: "2026-12-07", to: "2026-12-13", batch: null, branch: null, title: null, note: null, chart: null },
-      { dataset: "summary", batch: 2026, branch: "CSE", from: null, to: null, title: "Batch", note: null, chart: false },
-      { dataset: "branch_status", batch: "26" }, // bad batch: dropped
-      { dataset: "period_offers", from: "yesterday", to: "2026-12-13" }, // bad date: dropped
-      { dataset: "drop_table" },
-      { dataset: "unplaced_eligible", batch: "2026", branch: "ME" },
-    ],
-  });
-  assert.ok("plan" in result);
-  assert.deepEqual(result.plan, {
-    title: "Weekly update",
-    sections: [
-      { dataset: "period_kpis", params: { from: "2026-12-07", to: "2026-12-13" } },
-      { dataset: "summary", params: { batch: "2026" }, title: "Batch", chart: false },
-      { dataset: "unplaced_eligible", params: { batch: "2026", branch: "ME" } },
-    ],
-  });
-  assert.ok("error" in readPlan({ title: "x", sections: [{ dataset: "summary" }] }));
-  assert.ok("error" in readPlan(null));
-});

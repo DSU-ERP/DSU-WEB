@@ -3,7 +3,6 @@ import {COMPETENCY_TOOLS,runCompetencyTool} from '@/features/competency/friday-t
 import { placementRead } from "@/features/placement/lib/server";
 import type { Report, Row } from "@/features/placement/lib/types";
 import { backendApi } from "@/shared/http/backend";
-import { planDocument } from "./document-planner";
 import { documentLink, emailSuggestion, profileLink, type DocumentLink, type EmailSuggestion, type ProfileLink } from "./protocol";
 
 // Every tool is narrow, validated, bounded and read-only. Writes stay in the
@@ -316,7 +315,7 @@ export const FRIDAY_TOOLS = [
     function: {
       name: "generate_document",
       description:
-        "Make a downloadable PDF, PowerPoint (pptx) or Excel (xlsx) file from live placement data: daily or weekly updates, batch placement reports, branch-wise status, Regular/Dream/Super Dream/Mega breakdowns, package statistics, companies visited or zero-select companies, placed or unplaced student lists, company outreach reports. Use it whenever the officer asks for a report, update, deck, slides, PPT, PDF, spreadsheet, sheet or Excel, or to download or export placement data. Pass the officer's request in full; a dedicated report designer chooses the sections and the server fills every number from the database. A download card appears under your answer.",
+        "Make a downloadable PDF, PowerPoint (pptx) or Excel (xlsx) file from live placement data: daily or weekly updates, batch placement reports, branch-wise status, Regular/Dream/Super Dream/Mega breakdowns, package statistics, companies visited or zero-select companies, placed or unplaced student lists, company outreach reports. Use it whenever the officer asks for a report, update, deck, slides, PPT, PDF, spreadsheet, sheet or Excel, or to download or export placement data. Pass the officer's question in full; the server works out what data it needs, fetches it live from the database, writes an analysis that answers the question and builds the file. A download card appears under your answer.",
       parameters: {
         type: "object",
         properties: {
@@ -807,18 +806,21 @@ export async function runTool(
         if (format !== "pdf" && format !== "pptx" && format !== "xlsx") return { ok: false, error: "Format must be pdf, pptx or xlsx." };
         const request = str(args.request, 2000);
         if (!request) return { ok: false, error: "Describe what the file should contain in request." };
-        // The document model designs the file; it never sees student records.
-        const plan = await planDocument(request, format);
+        // The backend plans the data, fetches it live, writes the analysis and builds the file.
         const data = await withTimeout(
-          backendApi<{ data: { id: string; title: string; format: string; filename: string; size: number; includesContacts: boolean; sections: { title: string; rows: number }[] } }>(
+          backendApi<{ data: {
+            id: string; title: string; format: string; filename: string; size: number; includesContacts: boolean;
+            sections: { title: string; rows: number }[];
+            analysis?: { headline: string | null; findings: string[] } | null;
+          } }>(
             "/placement/documents",
             {
               method: "POST",
-              timeoutMs: 60000,
-              body: JSON.stringify({ ...plan, format, includeContacts: args.include_contacts === true }),
+              timeoutMs: 150000,
+              body: JSON.stringify({ request, format, includeContacts: args.include_contacts === true }),
             },
           ),
-          65000,
+          155000,
         ).then((r) => r.data);
         const link = documentLink({ id: data.id, title: data.title, format: data.format, filename: data.filename, size: data.size, contacts: data.includesContacts });
         if (link && !ctx.documents.some((d) => d.id === link.id)) ctx.documents.push(link);
@@ -829,8 +831,10 @@ export async function runTool(
             title: data.title,
             filename: data.filename,
             sections: data.sections,
+            headline: data.analysis?.headline ?? null,
+            key_findings: (data.analysis?.findings ?? []).slice(0, 4),
             includes_contacts: data.includesContacts,
-            note: "A download card for this file is shown under your answer. Do not paste a link; summarise what the file contains (sections and row counts). Every file is also kept under Home > Reports & files for 90 days.",
+            note: "A download card for this file is shown under your answer. Do not paste a link. Reply with the headline and two or three key findings exactly as given (same numbers), then say what else the file contains. Every file is also kept under Home > Reports & files for 90 days.",
           },
         };
       }
