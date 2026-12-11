@@ -25,6 +25,8 @@ import type { Row } from "@/features/placement/lib/types";
 import {
   MAX_PROFILE_LINKS,
   parseBulkEmail,
+  parseDocumentLink,
+  type DocumentLink,
   parseEmailSuggestion,
   parseProfileLink,
   speakable,
@@ -38,6 +40,7 @@ import { Answer } from "./friday/Answer";
 import { History } from "./friday/History";
 import { EmailDraft } from "./friday/EmailDraft";
 import { BulkEmail } from "./friday/BulkEmail";
+import { DocumentCard } from "./friday/DocumentCard";
 
 type Turn = {
   id: string;
@@ -57,6 +60,7 @@ type Turn = {
   // Bulk emails FRIDAY prepared (or that are still sending) this turn. Each
   // panel loads its campaign from the server; nothing sends without a click.
   bulk?: string[];
+  documents?: DocumentLink[];
   // Set when the answer finished but the server could not store it.
   unsaved?: string;
 };
@@ -603,6 +607,14 @@ export function FridayChat({
             if (id)
               patchTurn(answerId, (t) =>
                 t.bulk?.includes(id) || (t.bulk?.length ?? 0) >= 5 ? t : { ...t, bulk: [...(t.bulk ?? []), id] },
+              );
+          } else if (event.type === "document") {
+            const doc = parseDocumentLink(event);
+            if (doc)
+              patchTurn(answerId, (t) =>
+                t.documents?.some((d) => d.id === doc.id) || (t.documents?.length ?? 0) >= 6
+                  ? t
+                  : { ...t, documents: [...(t.documents ?? []), doc] },
               );
           } else if (event.type === "text_delta") {
             text += String(event.text ?? "");
@@ -1268,6 +1280,12 @@ export function FridayChat({
                         )}
 
                         {t.bulk?.map((id) => <BulkEmail key={id} id={id} />)}
+
+                        {!!t.documents?.length && (
+                          <div className="fr-docs">
+                            {t.documents.map((d) => <DocumentCard key={d.id} doc={d} />)}
+                          </div>
+                        )}
 
                         {t.state === "complete" && t.content && (
                           <div className="fr-turn-actions">

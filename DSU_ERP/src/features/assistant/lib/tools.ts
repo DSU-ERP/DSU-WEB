@@ -3,7 +3,8 @@ import {COMPETENCY_TOOLS,runCompetencyTool} from '@/features/competency/friday-t
 import { placementRead } from "@/features/placement/lib/server";
 import type { Report, Row } from "@/features/placement/lib/types";
 import { backendApi } from "@/shared/http/backend";
-import { emailSuggestion, profileLink, type EmailSuggestion, type ProfileLink } from "./protocol";
+import { planDocument } from "./document-planner";
+import { documentLink, emailSuggestion, profileLink, type DocumentLink, type EmailSuggestion, type ProfileLink } from "./protocol";
 
 // Every tool is narrow, validated, bounded and read-only. Writes stay in the
 // existing proposal/confirmation flow and are never callable by the model.
@@ -19,10 +20,10 @@ export type ToolResult = { ok: true; data: unknown } | { ok: false; error: strin
  * carried over from an earlier answer. Resolved profiles are collected for
  * the profile_link stream event.
  */
-export type ToolContext = { students: Set<string>; profiles: ProfileLink[]; emails: EmailSuggestion[]; bulk: string[] };
+export type ToolContext = { students: Set<string>; profiles: ProfileLink[]; emails: EmailSuggestion[]; bulk: string[]; documents: DocumentLink[] };
 
 export function createToolContext(): ToolContext {
-  return { students: new Set(), profiles: [], emails: [], bulk: [] };
+  return { students: new Set(), profiles: [], emails: [], bulk: [], documents: [] };
 }
 
 const BATCH = /^20\d{2}$/;
@@ -313,6 +314,27 @@ export const FRIDAY_TOOLS = [
   {
     type: "function" as const,
     function: {
+      name: "generate_document",
+      description:
+        "Make a downloadable PDF, PowerPoint (pptx) or Excel (xlsx) file from live placement data: daily or weekly updates, batch placement reports, branch-wise status, Regular/Dream/Super Dream/Mega breakdowns, package statistics, companies visited or zero-select companies, placed or unplaced student lists, company outreach reports. Use it whenever the officer asks for a report, update, deck, slides, PPT, PDF, spreadsheet, sheet or Excel, or to download or export placement data. Pass the officer's request in full; a dedicated report designer chooses the sections and the server fills every number from the database. A download card appears under your answer.",
+      parameters: {
+        type: "object",
+        properties: {
+          request: {
+            type: "string",
+            description: "What the file should contain, in the officer's words plus anything from this conversation it depends on: batch year(s), branch, dates or period, which tables or charts, audience. Do not include student data or numbers.",
+          },
+          format: { type: "string", enum: ["pdf", "pptx", "xlsx"], description: "The format the officer named; if none: pdf for a report to read or share, pptx for a presentation, xlsx for lists to work on" },
+          include_contacts: { type: "boolean", description: "Only true when the officer explicitly asked for student phone numbers or emails in the file" },
+        },
+        required: ["request", "format"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
       name: "bulk_email_status",
       description:
         "Progress of recent bulk emails (sent, waiting, failed, stopped). Shows each one's panel under your answer, where the officer can stop one that is still sending.",
@@ -584,6 +606,8 @@ export function toolLabel(name: string): string {
       return "Ranking students by CGPA";
     case "query_database":
       return "Querying campus records";
+    case "generate_document":
+      return "Building the document";
     case "student_detail":
       return "Opening student record";
     case "student_profile":
@@ -665,7 +689,7 @@ export function bulkEmailDraft(args: Record<string, unknown>) {
   return { subject, body, filters };
 }
 
-async function withTimeout<T>(work: Promise<T>): Promise<T> {
+async function withTimeout<T>(work: Promise<T>, ms = TOOL_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -673,7 +697,7 @@ async function withTimeout<T>(work: Promise<T>): Promise<T> {
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error("This lookup took too long.")),
-          TOOL_TIMEOUT_MS,
+          ms,
         );
       }),
     ]);
@@ -778,6 +802,38 @@ export async function runTool(
         };
       }
 
+      case "generate_document": {
+        const format = typeof args.format === "string" ? args.format : "";
+        if (format !== "pdf" && format !== "pptx" && format !== "xlsx") return { ok: false, error: "Format must be pdf, pptx or xlsx." };
+        const request = str(args.request, 2000);
+        if (!request) return { ok: false, error: "Describe what the file should contain in request." };
+        // The document model designs the file; it never sees student records.
+        const plan = await planDocument(request, format);
+        const data = await withTimeout(
+          backendApi<{ data: { id: string; title: string; format: string; filename: string; size: number; includesContacts: boolean; sections: { title: string; rows: number }[] } }>(
+            "/placement/documents",
+            {
+              method: "POST",
+              timeoutMs: 60000,
+              body: JSON.stringify({ ...plan, format, includeContacts: args.include_contacts === true }),
+            },
+          ),
+          65000,
+        ).then((r) => r.data);
+        const link = documentLink({ id: data.id, title: data.title, format: data.format, filename: data.filename, size: data.size, contacts: data.includesContacts });
+        if (link && !ctx.documents.some((d) => d.id === link.id)) ctx.documents.push(link);
+        return {
+          ok: true,
+          data: {
+            status: "ready",
+            title: data.title,
+            filename: data.filename,
+            sections: data.sections,
+            includes_contacts: data.includesContacts,
+            note: "A download card for this file is shown under your answer. Do not paste a link; summarise what the file contains (sections and row counts). Every file is also kept under Home > Reports & files for 90 days.",
+          },
+        };
+      }
       case "query_database": {
         const sql = typeof args.sql === "string" ? args.sql.trim() : "";
         if (!sql) return { ok: false, error: "Provide one SELECT query in sql." };

@@ -252,3 +252,48 @@ export function parseBulkEmail(event: unknown): string | null {
   if (e.type !== "bulk_email" || Object.keys(e).sort().join(",") !== "id,type") return null;
   return typeof e.id === "string" && PROFILE_UUID.test(e.id) ? e.id.toLowerCase() : null;
 }
+
+/**
+ * A file FRIDAY generated for the officer (PDF, PowerPoint or Excel). The
+ * download URL is built here from a validated UUID, never taken from model
+ * text, so the card can only fetch the officer's own document through the
+ * officer-only download route (the backend re-checks ownership).
+ */
+export const DOCUMENT_FORMATS = ["pdf", "pptx", "xlsx"] as const;
+export type DocumentFormat = (typeof DOCUMENT_FORMATS)[number];
+export type DocumentLink = {
+  id: string;
+  title: string;
+  format: DocumentFormat;
+  filename: string;
+  size: number;
+  contacts: boolean;
+  url: string;
+};
+
+export function documentLink(input: {
+  id: unknown; title: unknown; format: unknown; filename: unknown; size: unknown; contacts: unknown;
+}): DocumentLink | null {
+  if (typeof input.id !== "string" || !PROFILE_UUID.test(input.id)) return null;
+  if (!DOCUMENT_FORMATS.includes(input.format as DocumentFormat)) return null;
+  const title = label(input.title, 200);
+  const filename = label(input.filename, 200);
+  if (!title || !filename || !filename.toLowerCase().endsWith(`.${input.format}`)) return null;
+  if (typeof input.size !== "number" || !Number.isInteger(input.size) || input.size < 1 || input.size > 15728640) return null;
+  const id = input.id.toLowerCase();
+  return {
+    id, title, filename, size: input.size, format: input.format as DocumentFormat,
+    contacts: input.contacts === true, url: `/placement/documents/${id}/download`,
+  };
+}
+
+/** Strictly validate a document stream event in the browser. */
+export function parseDocumentLink(event: unknown): DocumentLink | null {
+  if (!event || typeof event !== "object" || Array.isArray(event)) return null;
+  const e = event as Record<string, unknown>;
+  if (e.type !== "document") return null;
+  if (Object.keys(e).sort().join(",") !== "contacts,filename,format,id,size,title,type,url") return null;
+  const link = documentLink(e as Parameters<typeof documentLink>[0]);
+  if (!link || e.id !== link.id || e.url !== link.url) return null;
+  return link;
+}

@@ -8,6 +8,7 @@ import {
   openRouterKey,
 } from "./config";
 import { FRIDAY_SYSTEM_PROMPT, FRIDAY_VOICE_HINT } from "./prompt";
+import { fridayDateLine } from "./today";
 import { extractTextToolCalls, safeLength } from "./dsml";
 import { FRIDAY_TOOLS, FRIDAY_TOOL_NAMES, createToolContext, runTool, toolLabel } from "./tools";
 import { toolErrorCategory, type FridayTrace } from "@/features/admin/lib/officer-trace";
@@ -50,6 +51,8 @@ export type FridayEvent =
   // A bulk email draft (or one still sending) to show as a panel. Only the
   // id travels; the panel loads the campaign from the server.
   | { type: "bulk_email"; id: string }
+  // A generated PDF/PowerPoint/Excel file. The URL is built from a validated id.
+  | { type: "document"; id: string; title: string; format: string; filename: string; size: number; contacts: boolean; url: string }
   | { type: "done"; text: string }
   | { type: "error"; message: string; recoverable: boolean };
 
@@ -89,7 +92,7 @@ export async function* runFriday(opts: {
   const or = client();
 
   const messages: ChatMessages[] = [
-    { role: "system", content: FRIDAY_SYSTEM_PROMPT },
+    { role: "system", content: `${FRIDAY_SYSTEM_PROMPT}\n\n${fridayDateLine()}` },
     ...(opts.spoken
       ? [{ role: "system" as const, content: FRIDAY_VOICE_HINT }]
       : []),
@@ -104,6 +107,7 @@ export async function* runFriday(opts: {
   let linked = 0;
   let drafted = 0;
   let bulked = 0;
+  let documented = 0;
 
   for (let iteration = 0; iteration <= MAX_TOOL_ITERATIONS; iteration++) {
     if (opts.signal.aborted) {
@@ -287,6 +291,10 @@ export async function* runFriday(opts: {
         yield { type: "email_draft", student_id: e.student_id, subject: e.subject, body: e.body };
       }
       while (bulked < tools.bulk.length) yield { type: "bulk_email", id: tools.bulk[bulked++] };
+      while (documented < tools.documents.length) {
+        const d = tools.documents[documented++];
+        yield { type: "document", id: d.id, title: d.title, format: d.format, filename: d.filename, size: d.size, contacts: d.contacts, url: d.url };
+      }
 
       yield {
         type: "tool_status",

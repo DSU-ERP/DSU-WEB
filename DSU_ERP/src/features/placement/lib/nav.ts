@@ -10,7 +10,16 @@ export const routeMatches = (path: string, href: string) =>
 
 export function placementNav(competencyTesting = false, studentTools = true, insights = true): NavSection[] {
   const sections: NavSection[] = [
-    { id: "home", label: "Home", href: "/placement/overview", tabs: [{ href: "/placement/overview", label: "Home" }] },
+    {
+      id: "home",
+      label: "Home",
+      href: "/placement/overview",
+      tabs: [
+        { href: "/placement/overview", label: "Home" },
+        // Daily/weekly updates and the PDF, PowerPoint and Excel files FRIDAY made.
+        { href: "/placement/documents", label: "Reports & files" },
+      ],
+    },
     {
       id: "drives",
       label: "Drives",
