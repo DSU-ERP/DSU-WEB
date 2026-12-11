@@ -5,8 +5,6 @@ import { text, type Report, type Row } from "@/features/placement/lib/types";
 import { DeleteRecord } from "@/features/placement/components/Controls";
 import { CompanyEditorForm } from "@/features/placement/components/CompanyEditorForm";
 import { Metrics, Table } from "@/features/placement/components/UI";
-import { CompanyAccessPanel } from "@/features/placement/components/CompanyRequests";
-import { companyAccess } from "@/features/placement/lib/company";
 export default async function CompanyEditor({
   params,
 }: {
@@ -22,12 +20,7 @@ export default async function CompanyEditor({
     ? (await placementRead<Report>("companies", { limit: "1" })).options
     : (company as Row & { options?: Report["options"] }).options) as Report["options"] | undefined;
   const departments = Array.isArray(options?.departments) ? options.departments : [];
-  const [drives, access] = newRecord
-    ? [null, null]
-    : await Promise.all([
-        placementRead<Report>("drives", { company: id, limit: "100" }),
-        companyAccess(id).catch(() => null),
-      ]);
+  const drives = newRecord ? null : await placementRead<Report>("drives", { company: id, limit: "100" });
   const rows = drives?.rows || [];
   const totals: Row = {
     drives: rows.length,
@@ -75,14 +68,11 @@ export default async function CompanyEditor({
               Schedule a drive for this company +
             </Link>
           </section>
-          {access && (
-            <CompanyAccessPanel
-              companyId={id}
-              companyName={text(company.name)}
-              defaultEmail={typeof company.hr_email === "string" ? company.hr_email : undefined}
-              access={access}
-            />
-          )}
+          <p className="cp-portal-link">
+            <Link className="erp-secondary" href={`/placement/companies/invite?company=${id}`}>
+              Invite to the company portal ↗
+            </Link>
+          </p>
         </>
       )}
       <CompanyEditorForm company={company} newRecord={newRecord} departments={departments} />

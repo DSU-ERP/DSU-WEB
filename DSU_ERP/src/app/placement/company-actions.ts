@@ -122,20 +122,20 @@ export async function inviteContact(
       emailError = "The invitation email could not be sent. Share the link directly.";
     }
   }
-  revalidatePath(`/placement/companies/${companyId}`);
+  { revalidatePath(`/placement/companies/${companyId}`); revalidatePath("/placement/companies/invite"); }
   return { ok: true, data: { link, email: result.data.email, expiresAt: result.data.expiresAt, emailed, emailError } };
 }
 
 export async function revokeInvite(companyId: string, inviteId: string) {
   if (!uuid.test(inviteId) || !uuid.test(companyId)) return { ok: false, error: "Invalid invitation." } as const;
   const result = await post<{ revoked: boolean }>(`/placement/company-invites/${inviteId}/revoke`, {});
-  if (result.ok) revalidatePath(`/placement/companies/${companyId}`);
+  if (result.ok) { revalidatePath(`/placement/companies/${companyId}`); revalidatePath("/placement/companies/invite"); }
   return result;
 }
 
 export async function revokeMember(companyId: string, userId: string) {
   if (!uuid.test(userId) || !uuid.test(companyId)) return { ok: false, error: "Invalid member." } as const;
   const result = await post<{ revoked: boolean }>(`/placement/company-members/${userId}/revoke`, {});
-  if (result.ok) revalidatePath(`/placement/companies/${companyId}`);
+  if (result.ok) { revalidatePath(`/placement/companies/${companyId}`); revalidatePath("/placement/companies/invite"); }
   return result;
 }

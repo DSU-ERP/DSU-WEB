@@ -456,3 +456,6 @@
     align-items: stretch;
   }
 }
+
+.cp-invite-pick select { min-width: min(100%, 22rem); }
+.cp-portal-link { margin: 0 0 1.5rem; }

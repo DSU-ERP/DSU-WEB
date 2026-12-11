@@ -87,9 +87,14 @@ export default async function PlacementSection({
         <div className="po-actions">
           <Refresh />
           {section === "companies" && (
-            <Link className="erp-primary" href="/placement/companies/new">
-              Add company +
-            </Link>
+            <>
+              <Link className="erp-secondary" href="/placement/companies/invite">
+                Invite a company
+              </Link>
+              <Link className="erp-primary" href="/placement/companies/new">
+                Add company +
+              </Link>
+            </>
           )}
           {section === "drives" && (
             <Link className="erp-primary" href="/placement/drives/new">
