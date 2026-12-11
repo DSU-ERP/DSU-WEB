@@ -229,6 +229,10 @@ html:has(.po-shell) {
 }
 .po-shell button:disabled {
   opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Only a button that is actually working shows the wait cursor. */
+.po-shell button[aria-busy="true"] {
   cursor: wait;
 }
 .po-shell select[multiple] {
@@ -1033,6 +1037,12 @@ html:has(.po-shell) {
 .po-import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .po-import-row input[type="file"] { font-size: 12px; max-width: 100%; }
 .po-import-row .erp-secondary { gap: 6px; }
+.po-import-clear {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: -4px; border: 1px solid var(--erp-border);
+  border-radius: 999px; background: var(--po-surface); color: var(--erp-muted); cursor: pointer;
+}
+.po-import-clear:hover { color: var(--po-text); background: var(--po-highlight); }
+.po-import-clear:focus-visible { outline: 2px solid var(--po-text); outline-offset: 1px; }
 .po-import-review { margin-top: 10px; display: grid; gap: 10px; font-size: 13px; }
 .po-import-warnings { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .po-import-warnings li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 4px; border: 1px solid #e7c27a; background: #fbf3e2; color: #6f4708; font-size: 12px; line-height: 1.5; }
@@ -3529,3 +3539,6 @@ html:has(.po-shell) {
 .po-detail-body { padding: 0.25rem 0 1rem; }
 .po-detail-body .erp-table-scroll { margin-top: 0.5rem; }
 .po-detail-body .erp-table { background: var(--po-surface); }
+
+.po-drive-pdf { margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--erp-border); }
+.po-drive-pdf h2 { margin-top: 0; }

@@ -27,11 +27,11 @@ export function BatchPicker({batch, batches}:{batch?:string;batches:string[]}) {
   const [pending, startTransition]=useTransition();
   return <label className="po-batch-picker" aria-busy={pending}>
     <span>Batch</span>
-    <select aria-label="Passing-out batch" value={batch||""} disabled={pending} onChange={e=>{
+    <select aria-label="Passing-out batch" value={batch||"all"} disabled={pending} onChange={e=>{
       const value=e.currentTarget.value;
-      startTransition(()=>router.push(`/placement/overview${value?`?batch=${encodeURIComponent(value)}`:""}`,{scroll:false}));
+      startTransition(()=>router.push(`/placement/overview?batch=${encodeURIComponent(value)}`,{scroll:false}));
     }}>
-      <option value="">All batches</option>
+      <option value="all">All batches</option>
       {batches.map(v=><option key={v} value={v}>{v}</option>)}
     </select>
   </label>;

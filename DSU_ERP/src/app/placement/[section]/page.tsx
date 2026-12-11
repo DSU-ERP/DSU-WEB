@@ -20,6 +20,8 @@ import {
 } from "@/features/placement/lib/types";
 import { ReportBody, ReportFilters } from "@/features/placement/components/Reports";
 import { Refresh } from "@/features/placement/components/Controls";
+const DEFAULT_HOME_BATCH = "2026";
+
 export default async function PlacementSection({
   params,
   searchParams,
@@ -36,7 +38,9 @@ export default async function PlacementSection({
   const config = SECTIONS[section as Section],
     query = queryFrom(await searchParams);
   // Home is scoped by passing-out batch only; branch and search live in Insights.
-  const overviewQuery: Record<string, string> = query.batch ? { batch: query.batch } : {};
+  // Home opens on the current passing-out batch; "all" shows every batch.
+  const homeBatch = query.batch === "all" ? "" : query.batch || DEFAULT_HOME_BATCH;
+  const overviewQuery: Record<string, string> = homeBatch ? { batch: homeBatch } : {};
   const [data, charts, notices, pendingRequests] = await Promise.all([
     placementRead<Report>(config.resource, section === "overview" ? overviewQuery : query),
     section === "overview"

@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
-import { FileText, TriangleAlert } from "lucide-react";
+import { TriangleAlert } from "lucide-react";
+import { RecruiterPdfPicker } from "./RecruiterPdf";
 import { ChangeForm } from "./Controls";
 import { EMPLOYMENT_TYPES, JOB_CATEGORIES, label, type Row } from "../lib/types";
 import {
@@ -13,7 +14,6 @@ import {
   type DriveImportResult,
 } from "../lib/driveImport";
 
-const LIMIT = 10 * 1024 * 1024;
 const FIELDS: [keyof CompanyImportFields, string, number][] = [
   ["name", "text", 200],
   ["short_name", "text", 50],
@@ -52,47 +52,11 @@ export function CompanyEditorForm({
   const [values, setValues] = useState<Values>(() => companyValues(company));
   const [defaults, setDefaults] = useState<DriveDefaults>(() => readDriveDefaults(company.drive_defaults));
   const [version, setVersion] = useState(0);
-  const [file, setFile] = useState<File | null>(null),
-    [busy, setBusy] = useState(false),
-    [error, setError] = useState(""),
-    [result, setResult] = useState<DriveImportResult | null>(null),
+  const [result, setResult] = useState<DriveImportResult | null>(null),
     [filled, setFilled] = useState<string[] | null>(null);
   // Set when the officer edits the form, so the PDF never silently replaces their work.
   const edited = useRef(false);
 
-  const read = async () => {
-    if (!file) return;
-    if (!/\.pdf$/i.test(file.name) || !file.size || file.size > LIMIT) {
-      setError("Choose a PDF of 10 MB or less.");
-      return;
-    }
-    setBusy(true);
-    setError("");
-    setResult(null);
-    setFilled(null);
-    try {
-      const data = await new Promise<string>((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
-        reader.onerror = () => reject(new Error("This file could not be read."));
-        reader.readAsDataURL(file);
-      });
-      const response = await fetch("/placement/company-import-api", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ filename: file.name, data }),
-        cache: "no-store",
-      });
-      const body = await response.json().catch(() => null);
-      if (!response.ok || !body?.data)
-        throw new Error(body?.error || "The PDF could not be read. Fill in the form manually.");
-      setResult(body.data as DriveImportResult);
-    } catch (e) {
-      setError((e as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  };
 
   // What the PDF found: company details (falling back to the role's company
   // name for older backends) and the role's default drive details.
@@ -147,25 +111,7 @@ export function CompanyEditorForm({
           clearly stated is left for you. Nothing is saved until you review it and press Save. The
           extracted text is kept for officers; the PDF itself is not stored.
         </p>
-        <div className="po-import-row">
-          <input
-            type="file"
-            accept="application/pdf,.pdf"
-            aria-label="Recruiter PDF"
-            onChange={(e) => {
-              setFile(e.target.files?.[0] || null);
-              setResult(null);
-              setError("");
-            }}
-          />
-          <button type="button" className="erp-secondary" disabled={!file || busy} onClick={() => void read()}>
-            <FileText size={14} aria-hidden="true" />
-            {busy ? "Reading the PDF…" : "Read PDF"}
-          </button>
-        </div>
-        <p role="status" aria-live="polite" className={error ? "erp-form-error" : "erp-muted"}>
-          {error || (busy ? "Reading the PDF. This takes a few seconds." : "")}
-        </p>
+        <RecruiterPdfPicker onResult={setResult} onClear={() => { setResult(null); setFilled(null); }} />
         {result && found && (
           <div className="po-import-review">
             <p>

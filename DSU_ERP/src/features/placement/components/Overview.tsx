@@ -40,7 +40,8 @@ export function PlacementOverview({ data, charts, chartError, query, environment
   const summary = data.summary;
   const total = k?.totalStudents ?? summary?.students;
   const placed = k?.placed ?? summary?.placed;
-  const rate = formatPercent(k?.placementRate ?? (Number(total) > 0 ? summary?.placement_percentage : null), 2);
+  // Only placement-eligible students count toward the headline rate.
+  const rate = formatPercent(k?.eligiblePlacementRate ?? null, 2);
   const drives = records(data.scheduled);
   const late = drives.flatMap(d => { const warning = driveDateWarning(d, today); return warning ? [{ drive: d, warning }] : []; });
   const batchQuery = query.batch ? `?batch=${encodeURIComponent(query.batch)}` : "";
@@ -70,7 +71,7 @@ export function PlacementOverview({ data, charts, chartError, query, environment
           <section className="gw-panel gw-reveal po-cohort-empty" role="status">
             <h2>No students in this batch</h2>
             <p>Choose another passing-out batch.</p>
-            <Link className="erp-secondary" href="/placement/overview">Show all batches</Link>
+            <Link className="erp-secondary" href="/placement/overview?batch=all">Show all batches</Link>
           </section>
         ) : (
           <div className="gw-overview-grid">
@@ -81,7 +82,7 @@ export function PlacementOverview({ data, charts, chartError, query, environment
               </div>
               <strong className="gw-balance-value">{rate}</strong>
               <p className="gw-balance-meta">
-                <span className="gw-positive">{formatCount(placed)}</span> of {formatCount(total)} students placed
+                <span className="gw-positive">{formatCount(k?.eligiblePlaced)}</span> of {formatCount(k?.eligible)} eligible students placed
               </p>
               <ul className="po-glass-kpis" aria-label="Placement key indicators">
                 {kpis.map(([title, value, detail]) => (
