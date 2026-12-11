@@ -5,7 +5,9 @@ import { revalidatePath } from "next/cache";
 import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 import { siteOrigin } from "@/shared/config/site";
-import { officerSession } from "@/features/placement/lib/server";
+import { randomUUID } from "node:crypto";
+import { officerSession, placementMutate, placementRead } from "@/features/placement/lib/server";
+import type { Report } from "@/features/placement/lib/types";
 import type { AudiencePreview, AudienceSpec, AudienceStudent } from "@/features/placement/lib/company-types";
 
 // Officer actions for company drive requests, audiences and portal access.
@@ -138,4 +140,43 @@ export async function revokeMember(companyId: string, userId: string) {
   const result = await post<{ revoked: boolean }>(`/placement/company-members/${userId}/revoke`, {});
   if (result.ok) { revalidatePath(`/placement/companies/${companyId}`); revalidatePath("/placement/companies/invite"); }
   return result;
+}
+
+const sameName = (a: unknown, b: string) => String(a ?? "").trim().toLowerCase().replace(/\s+/g, " ") === b;
+
+/**
+ * Invites a NEW company: adds it to Companies (with the contact as its HR
+ * contact), then creates the portal invitation. A company already in the
+ * directory is refused, because invitations are only for new companies.
+ */
+export async function inviteNewCompany(companyName: string, email: string, name: string) {
+  const company = companyName.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (company.length < 2) return { ok: false, error: "Enter the company's name." } as const;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return { ok: false, error: "Enter the recruiter's email address." } as const;
+  let companyId: string;
+  try {
+    await officerSession();
+    const key = company.toLowerCase();
+    const found = await placementRead<Report>("companies", { search: company, limit: "50" });
+    const existing = found.rows.find((c) => sameName(c.name, key) || sameName(c.short_name, key));
+    if (existing)
+      return {
+        ok: false,
+        error: `${String(existing.name)} is already in Companies. Invitations are only for new companies.`,
+        existingId: String(existing.id),
+      } as const;
+    const created = await placementMutate<{ id?: string }>(
+      "company.save",
+      { name: company, hr_email: email.trim(), ...(name.trim() ? { hr_name: name.trim().slice(0, 200) } : {}), active: true },
+      randomUUID(),
+    );
+    if (typeof created.id !== "string" || !uuid.test(created.id)) return { ok: false, error: "The company could not be added. Try again." } as const;
+    companyId = created.id;
+  } catch (error) {
+    return { ok: false, error: error instanceof CampusError ? error.message : "The company could not be added. Try again." } as const;
+  }
+  revalidatePath("/placement", "layout");
+  const invite = await inviteContact(companyId, email, name);
+  if (!invite.ok) return { ok: false, error: `${company} was added to Companies, but the invitation failed: ${invite.error}`, existingId: companyId } as const;
+  return { ok: true, data: { ...invite.data, companyId, company } } as const;
 }

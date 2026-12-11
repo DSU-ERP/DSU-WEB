@@ -213,11 +213,13 @@ export function DriveAudiencePanel({ driveId, state }: { driveId: string; state:
 }
 
 /** Invite a company contact and manage who can use the company portal. */
-export function CompanyAccessPanel({ companyId, companyName, defaultEmail, access }: {
+export function CompanyAccessPanel({ companyId, companyName, defaultEmail, access, canInvite = true }: {
   companyId: string;
   companyName: string;
   defaultEmail?: string;
   access: CompanyAccess;
+  /** False on an existing company's page: invitations are only for new companies (Companies → Invite a company). */
+  canInvite?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(defaultEmail || "");
@@ -275,7 +277,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
         Invited contacts can submit drive details for {companyName}, follow your review and see applicants you release. They never see other
         companies or students who have not applied.
       </p>
-      <form className="cp-invite" onSubmit={send}>
+      {canInvite && <form className="cp-invite" onSubmit={send}>
         <label>
           Contact email
           <input type="email" required maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="hr@company.com" />
@@ -287,7 +289,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
         <button className="erp-primary" disabled={busy}>
           <Mail size={15} aria-hidden="true" /> {busy ? "Creating…" : "Create invitation"}
         </button>
-      </form>
+      </form>}
       {error && <p className="erp-form-error" role="alert">{error}</p>}
       {invite && (
         <div className="cp-invite-result" role="status">

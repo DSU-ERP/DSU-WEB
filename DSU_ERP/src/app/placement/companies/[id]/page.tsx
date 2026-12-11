@@ -5,6 +5,8 @@ import { text, type Report, type Row } from "@/features/placement/lib/types";
 import { DeleteRecord } from "@/features/placement/components/Controls";
 import { CompanyEditorForm } from "@/features/placement/components/CompanyEditorForm";
 import { Metrics, Table } from "@/features/placement/components/UI";
+import { CompanyAccessPanel } from "@/features/placement/components/CompanyRequests";
+import { companyAccess } from "@/features/placement/lib/company";
 export default async function CompanyEditor({
   params,
 }: {
@@ -20,7 +22,13 @@ export default async function CompanyEditor({
     ? (await placementRead<Report>("companies", { limit: "1" })).options
     : (company as Row & { options?: Report["options"] }).options) as Report["options"] | undefined;
   const departments = Array.isArray(options?.departments) ? options.departments : [];
-  const drives = newRecord ? null : await placementRead<Report>("drives", { company: id, limit: "100" });
+  // Who already has company-portal access (invitations are made from Companies → Invite a company).
+  const [drives, access] = newRecord
+    ? [null, null]
+    : await Promise.all([
+        placementRead<Report>("drives", { company: id, limit: "100" }),
+        companyAccess(id).catch(() => null),
+      ]);
   const rows = drives?.rows || [];
   const totals: Row = {
     drives: rows.length,
@@ -68,11 +76,14 @@ export default async function CompanyEditor({
               Schedule a drive for this company +
             </Link>
           </section>
-          <p className="cp-portal-link">
-            <Link className="erp-secondary" href={`/placement/companies/invite?company=${id}`}>
-              Invite to the company portal ↗
-            </Link>
-          </p>
+          {access && (access.members.length > 0 || access.invites.length > 0) && (
+            <CompanyAccessPanel
+              companyId={id}
+              companyName={text(company.name)}
+              access={access}
+              canInvite={false}
+            />
+          )}
         </>
       )}
       <CompanyEditorForm company={company} newRecord={newRecord} departments={departments} />
