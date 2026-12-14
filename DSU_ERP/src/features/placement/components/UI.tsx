@@ -144,6 +144,10 @@ export type Filter = {
   title?: string;
   options?: string[];
   defaultValue?: string;
+  /** Text of the blank choice (default "All"). */
+  blankLabel?: string;
+  /** Display text for particular option values. */
+  optionLabels?: Record<string, string>;
 };
 export function Filters({
   path,
@@ -177,10 +181,10 @@ export function Filters({
               name={f.key}
               defaultValue={query[f.key] ?? f.defaultValue ?? ""}
             >
-              <option value="">All</option>
+              <option value="">{f.blankLabel ?? "All"}</option>
               {f.options.map((v) => (
                 <option key={v} value={v}>
-                  {label(v)}
+                  {f.optionLabels?.[v] ?? label(v)}
                 </option>
               ))}
             </select>

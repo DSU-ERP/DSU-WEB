@@ -64,7 +64,8 @@ export function ReportFilters({
     );
   if (section === "drives")
     fields.push(
-      { key: "status", options: STATUSES },
+      // The list opens on current drives; past ones are one choice away.
+      { key: "status", options: [...STATUSES, "all"], blankLabel: "Current (upcoming and ongoing)", optionLabels: { all: "All drives" } },
       { key: "package", title: "Package category", options: PACKAGES },
     );
   if (["offers", "departments"].includes(section))
@@ -142,6 +143,7 @@ export function ReportBody({
               link: (r) => `/placement/drives/${r.id}`,
             },
             { key: "company" },
+            { key: "owner", title: "Owner", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
             { key: "job_category", title: "Job category" },
             {
               key: "employment_type",

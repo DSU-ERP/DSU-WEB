@@ -37,12 +37,14 @@ export default async function PlacementSection({
   if (!insights && (section === "departments" || section === "batch")) redirect("/placement/overview");
   const config = SECTIONS[section as Section],
     query = queryFrom(await searchParams);
+  // Drives opens on the current ones (upcoming and ongoing); "all" shows every drive.
+  const readQuery = section === "drives" && !query.status ? { ...query, status: "current" } : query;
   // Home is scoped by passing-out batch only; branch and search live in Insights.
   // Home opens on the current passing-out batch; "all" shows every batch.
   const homeBatch = query.batch === "all" ? "" : query.batch || DEFAULT_HOME_BATCH;
   const overviewQuery: Record<string, string> = homeBatch ? { batch: homeBatch } : {};
   const [data, charts, notices, pendingRequests] = await Promise.all([
-    placementRead<Report>(config.resource, section === "overview" ? overviewQuery : query),
+    placementRead<Report>(config.resource, section === "overview" ? overviewQuery : readQuery),
     section === "overview"
       ? placementOverviewCharts(overviewQuery).then(
           (value): { value: ChartsData | null; error?: string } => ({ value }),
