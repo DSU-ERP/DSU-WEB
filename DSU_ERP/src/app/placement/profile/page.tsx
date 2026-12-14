@@ -2,6 +2,7 @@ import Link from "next/link";
 import { officerSession } from "@/features/placement/lib/server";
 import { myProfile } from "@/features/placement/lib/ownership";
 import { shortDate } from "@/features/placement/lib/ownership-types";
+import { PasswordPanel } from "./PasswordPanel";
 
 export const metadata = { title: "Profile · DSU Placements" };
 
@@ -42,6 +43,7 @@ export default async function ProfilePage() {
         </dl>
         <p className="erp-muted pf-small">To change your name, email or phone, ask the system administrator.</p>
       </section>
+      <PasswordPanel email={p.email} />
       <section className="erp-panel" aria-labelledby="profile-work">
         <h2 id="profile-work">Your work</h2>
         <dl className="own-facts">
