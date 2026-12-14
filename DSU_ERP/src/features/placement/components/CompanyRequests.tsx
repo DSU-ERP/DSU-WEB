@@ -39,7 +39,11 @@ export function RequestReview({ request }: { request: DriveRequest }) {
       setBusy("");
     }
     if (!result.ok) return setError(result.error);
-    if (decision === "approve" && result.data.driveId) {
+    if (decision === "approve" && result.data.status === "waiting_for_owner" && result.data.publishRequestId) {
+      // Another officer owns this company: it publishes only when they approve.
+      setDone("Reviewed. The company's owner has been asked to approve it; nothing reaches students until they do.");
+      router.push(`/placement/approvals/${result.data.publishRequestId}`);
+    } else if (decision === "approve" && result.data.driveId) {
       setDone(
         isNew
           ? `Approved. The drive is live for ${result.data.audience} student${result.data.audience === 1 ? "" : "s"}; ${result.data.notified ?? 0} linked student account${result.data.notified === 1 ? " was" : "s were"} notified.`

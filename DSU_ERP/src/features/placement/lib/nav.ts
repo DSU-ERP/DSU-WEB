@@ -38,6 +38,8 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
         { href: "/placement/company-reports", label: "Reports" },
         // Each officer's own company acquisition log (juniors see only theirs).
         { href: "/placement/outreach", label: "My outreach" },
+        // Publish requests for companies an officer owns, and the ones they sent.
+        { href: "/placement/approvals", label: "Approvals" },
       ],
     },
     {
@@ -80,6 +82,8 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
         { href: "/placement/team", label: "Performance", also: ["/placement/team/officers"] },
         { href: "/placement/team/leaderboard", label: "Leaderboard" },
         { href: "/placement/team/reports", label: "Weekly reports" },
+        // Read-only: who owns which company, delayed approvals and blocked attempts.
+        { href: "/placement/team/ownership", label: "Ownership" },
       ],
     },
     // AI report of open jobs, internships, hackathons and contests from the web.

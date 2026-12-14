@@ -2,6 +2,7 @@
 import { useActionState, useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { changePlacement, type MutationState } from "@/app/placement/actions";
+import { submitDriveChange } from "@/app/placement/approvals/actions";
 import type { Row } from "@/features/placement/lib/types";
 
 export function ChangeForm({
@@ -84,8 +85,47 @@ export function ChangeForm({
             {state.error || state.success}
           </p>
         </div>
+        {state.approval && <SubmitChange approval={state.approval} />}
       </fieldset>
     </form>
+  );
+}
+
+/** A live drive's edit that needs the company owner's approval. */
+function SubmitChange({ approval }: { approval: NonNullable<MutationState["approval"]> }) {
+  const router = useRouter();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  return (
+    <div className="own-note">
+      <p>Nothing was changed. You can send this edit to the owner; it goes live only if they approve it.</p>
+      <label className="cp-inline-field">
+        Note for the owner (optional)
+        <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={2000} />
+      </label>
+      {error && <p className="erp-form-error" role="alert">{error}</p>}
+      <button
+        type="button"
+        className="erp-secondary"
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          setError("");
+          try {
+            const result = await submitDriveChange(approval.driveId, approval.changes, note);
+            if (!result.ok) return setError(result.error);
+            router.push(`/placement/approvals/${result.data.id}`);
+          } catch {
+            setError("That could not be sent. Try again.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      >
+        {busy ? "Sending…" : "Submit the change for approval"}
+      </button>
+    </div>
   );
 }
 export function RoundsInput({

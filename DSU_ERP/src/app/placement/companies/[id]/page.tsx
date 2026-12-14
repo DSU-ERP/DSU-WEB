@@ -7,6 +7,8 @@ import { CompanyEditorForm } from "@/features/placement/components/CompanyEditor
 import { Metrics, Table } from "@/features/placement/components/UI";
 import { CompanyAccessPanel } from "@/features/placement/components/CompanyRequests";
 import { companyAccess } from "@/features/placement/lib/company";
+import { companyOwnership, handoverOfficers } from "@/features/placement/lib/ownership";
+import { OwnershipPanel } from "@/features/placement/components/Ownership";
 export default async function CompanyEditor({
   params,
 }: {
@@ -23,11 +25,14 @@ export default async function CompanyEditor({
     : (company as Row & { options?: Report["options"] }).options) as Report["options"] | undefined;
   const departments = Array.isArray(options?.departments) ? options.departments : [];
   // Who already has company-portal access (invitations are made from Companies → Invite a company).
-  const [drives, access] = newRecord
-    ? [null, null]
+  const [drives, access, ownership, officers] = newRecord
+    ? [null, null, null, []]
     : await Promise.all([
         placementRead<Report>("drives", { company: id, limit: "100" }),
         companyAccess(id).catch(() => null),
+        // Ownership is shown when available; an older backend just omits the panel.
+        companyOwnership(id).catch(() => null),
+        handoverOfficers().catch(() => []),
       ]);
   const rows = drives?.rows || [];
   const totals: Row = {
@@ -76,6 +81,7 @@ export default async function CompanyEditor({
               Schedule a drive for this company +
             </Link>
           </section>
+          {ownership && <OwnershipPanel data={ownership} officers={officers} />}
           {access && (access.members.length > 0 || access.invites.length > 0) && (
             <CompanyAccessPanel
               companyId={id}

@@ -52,7 +52,7 @@ export async function reviewRequest(
   details: { comment?: string; revision?: number; academic_year?: string; audience?: AudienceSpec },
 ) {
   if (!uuid.test(id)) return { ok: false, error: "Invalid request." } as const;
-  const result = await post<{ status: string; driveId?: string; audience?: number; notified?: number }>(
+  const result = await post<{ status: string; driveId?: string; audience?: number; notified?: number; publishRequestId?: string }>(
     `/placement/company-requests/${id}/review`,
     {
       decision,

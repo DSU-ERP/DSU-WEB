@@ -137,7 +137,7 @@ export function AddApproach({ companies, cohort, cohortLabel, today, onClose, of
             <option value="">{matches.length ? `Choose (${matches.length})` : "No match"}</option>
             {matches.map((c) => (
               <option key={c.id} value={c.id} disabled={c.taken || c.hasDrive}>
-                {c.name}{c.mine ? (officerId ? " · already theirs" : " · already yours") : c.taken ? " · handled by another officer" : c.hasDrive ? " · already has a drive" : ""}
+                {c.name}{c.mine ? (officerId ? " · already theirs" : " · already yours") : c.owned && !c.ownedByMe ? " · owned by another officer" : c.taken ? " · handled by another officer" : c.hasDrive ? " · already has a drive" : ""}
               </option>
             ))}
           </select>

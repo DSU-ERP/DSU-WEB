@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { officerSession, placementRead } from "@/features/placement/lib/server";
 import { queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
 import { DriveEditor } from "@/features/placement/components/DriveEditor";
+import { companyOwnership } from "@/features/placement/lib/ownership";
+import { SubmitDriveForApproval } from "@/features/placement/components/Ownership";
 import { DriveCreator } from "@/features/placement/components/DriveImport";
 import { DriveCandidates } from "@/features/placement/components/DriveCandidates";
 import { DeleteRecord } from "@/features/placement/components/Controls";
@@ -66,6 +68,12 @@ export default async function DrivePage({
     driveAudience(id).catch(() => null),
   ]);
   const drive = report.drive as Row;
+  // Permanent ownership: an older backend has no endpoint, and the page still works.
+  const ownership = typeof drive.company_id === "string" ? await companyOwnership(drive.company_id).catch(() => null) : null;
+  const driveRequests = ownership?.requests.filter((r) => r.driveId === id) ?? [];
+  const pending = driveRequests.find((r) => r.status === "pending") ?? null;
+  const approvedBy = driveRequests.find((r) => r.status === "approved" && r.kind === "drive") ?? null;
+  const needsOwner = !!ownership?.owned && !ownership.mine && drive.published !== true && drive.status !== "cancelled";
   if (!companies.rows.some((c) => c.id === drive.company_id))
     companies.rows.unshift({
       id: drive.company_id,
@@ -92,6 +100,22 @@ export default async function DrivePage({
         {drive.job_category ? ` · ${text(drive.job_category)}` : ""}
         {drive.employment_type ? ` · ${drive.employment_type === "internship-ppo" ? "Internship + PPO" : text(drive.employment_type)}` : ""}
       </p>
+      {ownership?.owned && (
+        <p className="own-meta">
+          <span>
+            Lead acquired by <strong>{ownership.leadOwner?.name}</strong>
+          </span>
+          {approvedBy && (
+            <span>
+              Brought by <strong>{approvedBy.requester.name}</strong> · approved by <strong>{approvedBy.decidedBy?.name}</strong>
+            </span>
+          )}
+          {!ownership.mine && ownership.owner && <span>Owner: {ownership.owner.name}</span>}
+        </p>
+      )}
+      {needsOwner && ownership?.owner && (
+        <SubmitDriveForApproval driveId={id} owner={ownership.owner.name} pendingId={pending?.id ?? null} />
+      )}
       <DriveDetails drive={drive} company={report.company} />
       {(() => {
         const counts = report.counts as Row;

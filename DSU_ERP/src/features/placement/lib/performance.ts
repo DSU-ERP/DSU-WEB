@@ -41,7 +41,11 @@ export type Upcoming = {
   drives: { driveId: string; officerId: string; company: string; title: string; date: string | null; registrationDeadline: string | null; status: string }[];
 };
 export type PeriodSummary = { from: string; to: string; label: string; metrics: Metrics; previous: Metrics; ratio: Ratio };
-export type CompanyChoice = { id: string; name: string; mine: boolean; taken: boolean; hasDrive: boolean };
+export type CompanyChoice = {
+  id: string; name: string; mine: boolean; taken: boolean; hasDrive: boolean;
+  /** Permanently owned (by anyone); ownedByMe when it is the signed-in officer. Older backends omit both. */
+  owned?: boolean; ownedByMe?: boolean;
+};
 
 export type OutreachState = {
   access: "full" | "standard"; today: string; me: { id: string; name: string };

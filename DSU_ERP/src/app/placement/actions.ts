@@ -5,7 +5,13 @@ import { randomUUID } from "node:crypto";
 import { placementMutate, placementRead, officerSession } from "@/features/placement/lib/server";
 import { CampusError } from "@/shared/http/errors";
 import type { Row } from "@/features/placement/lib/types";
-export type MutationState = { error: string; success?: string; id?: string };
+export type MutationState = {
+  error: string;
+  success?: string;
+  id?: string;
+  /** The save needs the company owner's approval: what can be submitted instead. */
+  approval?: { driveId: string; changes: Row };
+};
 export async function changePlacement(
   _previous: MutationState,
   form: FormData,
@@ -16,10 +22,10 @@ export async function changePlacement(
   const leaveTo = String(form.get("redirect") || "");
   const safeLeave = /^\/placement(?:\/[a-z0-9-]+)*$/i.test(leaveTo) ? leaveTo : "";
   let state: MutationState;
+  const action = String(form.get("action") || ""),
+    requestId = String(form.get("request_id") || ""),
+    serialized = String(form.get("payload") || "{}");
   try {
-    const action = String(form.get("action") || ""),
-      requestId = String(form.get("request_id") || "");
-    const serialized = String(form.get("payload") || "{}");
     if (serialized.length > 260000 || !/^[0-9a-f-]{36}$/i.test(requestId))
       return { error: "Invalid request. Reload and try again." };
     const result = await placementMutate<Row>(
@@ -34,6 +40,15 @@ export async function changePlacement(
       id: typeof result.id === "string" ? result.id : undefined,
     };
   } catch (error) {
+    // A live drive of a company another officer owns: offer to send the edit
+    // to the owner as a change request instead (the backend decides).
+    if (error instanceof CampusError && error.code === "APPROVAL_REQUIRED" && action === "drive.save") {
+      const payload = JSON.parse(serialized) as Row;
+      if (typeof payload.id === "string" && payload.published === true) {
+        const { id, revision: _revision, published: _published, request_id: _request, ...changes } = payload;
+        return { error: error.message, approval: { driveId: id, changes } };
+      }
+    }
     return {
       error:
         error instanceof CampusError
