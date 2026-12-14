@@ -86,6 +86,8 @@ export function placementNav(competencyTesting = false, studentTools = true, ins
         { href: "/placement/team/ownership", label: "Ownership" },
       ],
     },
+    // The signed-in officer's own details (officers and the Chief).
+    { id: "profile", label: "Profile", href: "/placement/profile", tabs: [{ href: "/placement/profile", label: "Profile" }] },
     // AI report of open jobs, internships, hackathons and contests from the web.
     { id: "news", label: "News", href: "/placement/news", tabs: [{ href: "/placement/news", label: "News" }] },
     {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { officerSession, placementRead } from "@/features/placement/lib/server";
+import { insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
 import { queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
 import { DriveEditor } from "@/features/placement/components/DriveEditor";
 import { companyOwnership } from "@/features/placement/lib/ownership";
@@ -19,7 +19,7 @@ export default async function DrivePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await officerSession();
+  const session = await officerSession();
   const { id } = await params;
   if (id !== "new" && !/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const raw = await searchParams;
@@ -200,7 +200,10 @@ export default async function DrivePage({
         />
         <Pagination report={report} path={`drives/${id}`} query={query} />
       </section>
-      <DeleteRecord kind="drive" record={drive} back="/placement/drives" />
+      {/* Only the officer who posted the drive, or the Chief, may delete it (the database enforces this too). */}
+      {(drive.submitted_by ? drive.submitted_by === session.id : false) || (await insightsAllowed()) ? (
+        <DeleteRecord kind="drive" record={drive} back="/placement/drives" />
+      ) : null}
     </>
   );
 }

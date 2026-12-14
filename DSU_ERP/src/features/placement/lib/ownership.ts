@@ -3,7 +3,7 @@ import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 import { signInAgain } from "@/shared/auth/session";
 import { officerSession } from "./server";
-import type { ApprovalDetail, ApprovalList, CompanyOwnership, OwnerRow, OwnershipOverview } from "./ownership-types";
+import type { ApprovalDetail, ApprovalList, CompanyOwnership, OfficerProfile, OwnerRow, OwnershipOverview } from "./ownership-types";
 
 // Reads for permanent company ownership and owner approvals. Every rule is
 // enforced by the backend and database; these only fetch for the signed-in officer.
@@ -28,6 +28,7 @@ export function approvals(query: { box?: string; status?: string } = {}) {
 export const approval = (id: string) => officerGet<ApprovalDetail>(`/placement/approvals/${uuid(id)}`);
 export const companyOwnership = (id: string) => officerGet<CompanyOwnership>(`/placement/companies/${uuid(id)}/ownership`);
 export const companyOwners = () => officerGet<OwnerRow[]>("/placement/ownership/owners");
+export const myProfile = () => officerGet<OfficerProfile>("/placement/profile");
 export const ownershipOverview = () => officerGet<OwnershipOverview>("/placement/team/ownership");
 /** Colleagues the signed-in owner can hand a company to (empty for non-owners). */
 export const handoverOfficers = () => officerGet<{ id: string; name: string }[]>("/placement/ownership/officers");

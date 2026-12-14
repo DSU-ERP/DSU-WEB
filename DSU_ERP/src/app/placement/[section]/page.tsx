@@ -99,6 +99,13 @@ export default async function PlacementSection({
             </>
           )}
           {section === "drives" && (
+            query.status === "all" ? (
+              <Link className="erp-secondary" href="/placement/drives">Show current drives</Link>
+            ) : (
+              <Link className="erp-secondary" href="/placement/drives?status=all">See all drives</Link>
+            )
+          )}
+          {section === "drives" && (
             <Link className="erp-primary" href="/placement/drives/new">
               Create drive +
             </Link>

@@ -126,6 +126,13 @@ export type OwnershipOverview = {
   recent: { kind: string; at: string; companyId: string; company: string; actor: string | null; officer: string | null }[];
 };
 
+/** The signed-in officer's own details (Profile page). */
+export type OfficerProfile = {
+  id: string; name: string | null; email: string | null; phone: string | null; role: "chief" | "officer";
+  memberSince: string; lastSignIn: string | null; companiesOwned: number; companiesAcquired: number;
+  drivesPosted: number; liveDrivesPosted: number; pendingApprovals: number;
+};
+
 export const APPROVAL_STATUS: Record<ApprovalStatus, string> = {
   pending: "Waiting for owner",
   changes_requested: "Changes requested",

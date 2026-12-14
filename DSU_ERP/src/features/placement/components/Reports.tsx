@@ -144,6 +144,7 @@ export function ReportBody({
             },
             { key: "company" },
             { key: "owner", title: "Owner", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
+            { key: "posted_by", title: "Posted by", render: (r) => (r.posted_by ? String(r.posted_by) : "Imported") },
             { key: "job_category", title: "Job category" },
             {
               key: "employment_type",
@@ -160,7 +161,8 @@ export function ReportBody({
             {
               key: "delete",
               title: "Actions",
-              render: (r) => <DeleteRowButton kind="drive" id={String(r.id)} name={String(r.title ?? "")} />,
+              // Only the officer who posted the drive, or the Chief, may delete it.
+              render: (r) => (r.can_delete ? <DeleteRowButton kind="drive" id={String(r.id)} name={String(r.title ?? "")} /> : null),
             },
           ]}
         />
