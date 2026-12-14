@@ -110,25 +110,11 @@ const css='*{box-sizing:border-box}body,h1,h2,h3,p,dl,dd{margin:0}a{color:inheri
   assert.equal(await page.locator('.po-glass-kpis a').first().getAttribute('href'),'/placement/insights?batch=2026');
   assert.equal(await page.locator('.po-glass-rate a.gw-account').getAttribute('href'),'/placement/insights?batch=2026');
 
-  // Adjust glass: popover with presets and sliders, saved per browser, Escape returns focus.
+  // Home glass is fixed: no Adjust glass control, default frosted material.
   await open();
-  const adjust=page.getByRole('button',{name:'Adjust glass'});
   const glass=page.locator('.gw-root.po-glass');
-  const blur=()=>glass.evaluate(e=>e.style.getPropertyValue('--gw-blur'));
-  assert.equal(await blur(),'22px');
-  await adjust.click();assert.equal(await adjust.getAttribute('aria-expanded'),'true');
-  const panel=page.getByRole('complementary',{name:'Glass appearance'});assert.ok(await panel.isVisible());
-  assert.ok(await panel.getByRole('button',{name:'Close glass settings'}).evaluate(e=>e===document.activeElement),'focus moves into the panel');
-  await panel.getByRole('slider',{name:'Blur'}).fill('8');assert.equal(await blur(),'8px');
-  await panel.getByRole('button',{name:'Solid',exact:true}).click();
-  assert.equal(await glass.evaluate(e=>e.style.getPropertyValue('--gw-opacity')),'0.86');
-  const box=await panel.boundingBox(),trig=await adjust.boundingBox();assert.ok(box.x>=0&&box.x+box.width<=1440,'panel stays on screen');assert.ok(box.y>=trig.y+trig.height,'panel opens below its button');
-  await page.screenshot({path:path.join(dir,'home-adjust-glass.png')});
-  await page.keyboard.press('Escape');assert.equal(await panel.count(),0);assert.ok(await adjust.evaluate(e=>e===document.activeElement),'focus returns to Adjust glass');
-  await page.reload();await page.getByRole('heading',{name:'Placement overview',exact:true}).waitFor();
-  assert.equal(await blur(),'32px','appearance is remembered');
-  await adjust.click();await page.getByRole('button',{name:'Reset appearance'}).click();assert.equal(await blur(),'22px');
-  await page.getByRole('button',{name:'Close glass settings'}).click();
+  assert.equal(await glass.evaluate(e=>e.style.getPropertyValue('--gw-blur')),'22px');
+  assert.equal(await page.getByRole('button',{name:'Adjust glass'}).count(),0,'no Adjust glass control');
 
   // Activity: monthly offers and placements, with period choices only when they differ.
   await open('?progress=yes');
@@ -238,7 +224,7 @@ const css='*{box-sizing:border-box}body,h1,h2,h3,p,dl,dd{margin:0}a{color:inheri
   await touchPage.locator('.po-department-chart').screenshot({path:path.join(dir,'department-mobile.png')});
   await touchPage.close();
   assert.deepEqual(errors,[]);
-  console.log(JSON.stringify({passed:true,widths:[1600,1440,1280,1024,768,390],themes:['light','dark'],checks:['glass Home without a photo: rate and 3 KPIs, activity periods, drives, attention, notices, status tracks','Adjust glass popover, persistence, Escape focus return','pending and unavailable drive requests','batch picker','Insights KPIs, charts and supporting measures','zero/missing/empty states','chart values and live updates','hover, keyboard, Escape and touch tooltips','series colors and reduced motion','filters/clear/refresh','7 sections with every original route reachable through tabs','FRIDAY in the top bar','testing-only tab','mobile dialog and focus return','no browser errors'],screenshots:dir,data:'synthetic local component fixtures; no database access'}));
+  console.log(JSON.stringify({passed:true,widths:[1600,1440,1280,1024,768,390],themes:['light','dark'],checks:['glass Home without a photo: rate and 3 KPIs, activity periods, drives, attention, notices, status tracks','fixed Home glass without Adjust glass control','pending and unavailable drive requests','batch picker','Insights KPIs, charts and supporting measures','zero/missing/empty states','chart values and live updates','hover, keyboard, Escape and touch tooltips','series colors and reduced motion','filters/clear/refresh','7 sections with every original route reachable through tabs','FRIDAY in the top bar','testing-only tab','mobile dialog and focus return','no browser errors'],screenshots:dir,data:'synthetic local component fixtures; no database access'}));
  } catch(e){console.error(e.stack);if(page)await page.screenshot({path:path.join(dir,'failure.png'),fullPage:true});process.exitCode=1;}
  finally{await browser?.close();await new Promise(r=>server?server.close(r):r());}
 })();

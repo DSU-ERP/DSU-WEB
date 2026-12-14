@@ -131,14 +131,6 @@
   border-radius: 0.5rem;
   color: var(--gw-ink);
 }
-.po-shell .po-glass .gw-adjust {
-  min-height: 2.75rem;
-  padding: 0.5rem 0.875rem;
-  border: 1px solid var(--gw-line);
-  border-radius: 0.5rem;
-  font-size: 0.8125rem;
-}
-.po-shell .po-glass .gw-adjust[aria-expanded="true"] { background: var(--gw-control-hover); }
 .po-shell .po-glass .po-environment { color: var(--gw-muted); border-color: var(--gw-line); }
 
 .po-shell .po-glass .gw-overview-grid,
@@ -274,17 +266,6 @@
 .po-shell .po-glass .po-cohort-empty p { color: var(--gw-muted); }
 .po-shell .po-glass .po-overview-warning { margin-bottom: 1rem; }
 
-/* Appearance popover sits under the heading's Adjust glass button. */
-.po-shell .po-glass .po-glass-actions { position: relative; }
-.po-shell .po-glass .po-glass-actions .gw-material { top: calc(100% + 0.5rem); right: 0; z-index: 20; }
-.po-shell .po-glass .gw-material > p { font-size: 0.75rem; }
-.po-shell .po-glass .gw-range > span,
-.po-shell .po-glass .gw-tint,
-.po-shell .po-glass .gw-presets button,
-.po-shell .po-glass .gw-reset { font-size: 0.8125rem !important; }
-.po-shell .po-glass .gw-range output { font-size: 0.75rem; }
-.po-shell .po-glass .gw-presets button { min-height: 2.25rem; }
-
 /* The shell sidebar narrows the column, so stack by the column's width. */
 @container (max-width: 860px) {
   .po-shell .po-glass .gw-overview-grid,
@@ -296,7 +277,6 @@
   .po-shell .po-glass .po-batch-picker { flex: 1 1 100%; }
   .po-shell .po-glass .gw-transaction { flex-wrap: wrap; }
   .po-shell .po-glass .gw-transaction-status { display: none; }
-  .po-shell .po-glass .po-glass-actions .gw-material { width: 100%; }
 }
 @media (max-width: 700px) {
   .po-shell .gw-root.po-glass { padding: 0.5rem; border-radius: 1.125rem; }
