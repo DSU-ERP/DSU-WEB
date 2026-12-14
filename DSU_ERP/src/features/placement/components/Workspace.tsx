@@ -1,6 +1,7 @@
 "use client";
 import { FactoryMark } from "@/components/factory/FactoryMark";
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -170,11 +171,17 @@ export function Workspace({
         Skip to content
       </a>
       <aside className="erp-sidebar" id="placement-sidebar">
-        <Link href="/placement" className="erp-wordmark">
-          DSU <span>/ {name.toUpperCase()}</span>
+        {/* The student portal's lockup: the official seal, then "DSU" and the portal name. */}
+        <Link href="/placement" className="erp-wordmark po-brand" aria-label={`DSU ${name}, Home`}>
+          <span className="po-brand-mark">
+            <Image src="/assets/college/dsu-seal-crest.png" alt="" width={192} height={192} priority />
+          </span>
+          <span className="po-brand-name" aria-hidden="true">
+            <strong>DSU</strong>
+            <small>{name.toUpperCase()}</small>
+          </span>
         </Link>
         <FactoryMark />
-        <p className="erp-eyebrow">{name.toUpperCase()}</p>
         {navigation()}
         <div className="erp-sidebar-bottom">
           <span className="erp-role">{name}</span>
@@ -289,7 +296,7 @@ export function Workspace({
           >
             <Menu size={17} aria-hidden="true" />Menu
           </button>
-          <span className="po-topbar-identity">TRAINING & PLACEMENT CELL</span>
+          <span className="po-topbar-identity">Training &amp; Placement Cell</span>
           <Link
             href="/placement/assistants/friday"
             className="po-topbar-friday"

@@ -9,6 +9,7 @@ import { CompanyAccessPanel } from "@/features/placement/components/CompanyReque
 import { companyAccess } from "@/features/placement/lib/company";
 import { companyOwnership, handoverOfficers } from "@/features/placement/lib/ownership";
 import { OwnershipPanel } from "@/features/placement/components/Ownership";
+import { RecordHeader, RecordStatus } from "@/features/placement/components/RecordHeader";
 export default async function CompanyEditor({
   params,
 }: {
@@ -35,6 +36,7 @@ export default async function CompanyEditor({
         handoverOfficers().catch(() => []),
       ]);
   const rows = drives?.rows || [];
+  const website = typeof company.website === "string" && /^https?:\/\//i.test(company.website) ? company.website : null;
   const totals: Row = {
     drives: rows.length,
     openings: rows.reduce((sum, r) => sum + (Number(r.openings) || 0), 0),
@@ -47,7 +49,19 @@ export default async function CompanyEditor({
       <Link className="erp-back" href="/placement/companies">
         ← Companies
       </Link>
-      <h1>{newRecord ? "Add a recruiting company." : text(company.name)}</h1>
+      {newRecord ? (
+        <h1>Add a recruiting company</h1>
+      ) : (
+        <RecordHeader
+          company={text(company.name)}
+          meta={[
+            ...(company.active === false ? [<RecordStatus key="status">Inactive</RecordStatus>] : []),
+            ...(company.industry ? [text(company.industry)] : []),
+            ...(company.headquarters ? [text(company.headquarters)] : []),
+            ...(website ? [<a key="web" href={website} target="_blank" rel="noopener noreferrer">{website.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "")}</a>] : []),
+          ]}
+        />
+      )}
       {!newRecord && (
         <>
           <Metrics data={totals} keys={["drives", "openings", "registered", "selected", "rounds"]} />
@@ -78,7 +92,7 @@ export default async function CompanyEditor({
               <p className="erp-muted">No drives yet for this company.</p>
             )}
             <Link className="erp-secondary" href={`/placement/drives/new?company=${id}`}>
-              Schedule a drive for this company +
+              Schedule a drive for this company
             </Link>
           </section>
           {ownership && <OwnershipPanel data={ownership} officers={officers} />}

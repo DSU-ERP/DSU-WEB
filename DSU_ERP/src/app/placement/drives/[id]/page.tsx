@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
-import { queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
+import { label, queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
+import { RecordHeader, RecordStatus } from "@/features/placement/components/RecordHeader";
 import { DriveEditor } from "@/features/placement/components/DriveEditor";
 import { companyOwnership } from "@/features/placement/lib/ownership";
 import { SubmitDriveForApproval } from "@/features/placement/components/Ownership";
@@ -47,7 +48,7 @@ export default async function DrivePage({
         <Link className="erp-back" href="/placement/drives">
           ← Drives
         </Link>
-        <h1>Create a placement drive.</h1>
+        <h1>Create a placement drive</h1>
         {companies.rows.length ? (
           <DriveCreator
             companies={companies.rows}
@@ -57,7 +58,7 @@ export default async function DrivePage({
         ) : (
           <p>
             Add an active recruiting company before creating a drive.{" "}
-            <Link href="/placement/companies/new">Add company ↗</Link>
+            <Link href="/placement/companies/new">Add a company</Link>
           </p>
         )}
       </>
@@ -92,14 +93,20 @@ export default async function DrivePage({
           ← Drives
         </Link>
       )}
-      <p className="erp-eyebrow">{text(report.company)}</p>
-      <h1>{text(drive.title)}</h1>
-      <p className="erp-muted">
-        Batch {text(drive.batch)} · {text(drive.package_lpa)} LPA ·{" "}
-        {text(drive.status)}
-        {drive.job_category ? ` · ${text(drive.job_category)}` : ""}
-        {drive.employment_type ? ` · ${drive.employment_type === "internship-ppo" ? "Internship + PPO" : text(drive.employment_type)}` : ""}
-      </p>
+      <RecordHeader
+        company={text(report.company)}
+        companyHref={typeof drive.company_id === "string" ? `/placement/companies/${drive.company_id}` : undefined}
+        role={text(drive.title)}
+        meta={[
+          `Batch ${text(drive.batch)}`,
+          `${text(drive.package_lpa)} LPA`,
+          ...(drive.status ? [<RecordStatus key="status">{label(String(drive.status))}</RecordStatus>] : []),
+          ...(drive.job_category ? [text(drive.job_category)] : []),
+          ...(drive.employment_type
+            ? [drive.employment_type === "internship-ppo" ? "Internship + PPO" : label(String(drive.employment_type))]
+            : []),
+        ]}
+      />
       {ownership?.owned && (
         <p className="own-meta">
           <span>

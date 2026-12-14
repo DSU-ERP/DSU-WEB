@@ -23,7 +23,7 @@
 .po-mobile-drawer nav a[aria-current=page] { background: var(--po-highlight); font-weight: 600; box-shadow: inset 2px 0 var(--po-yellow); }
 .po-drawer-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
 .po-shell .po-overview-main { max-width: 112rem; width: 100%; margin-inline: auto; padding: 1.75rem 2rem 2.5rem; }
-.po-overview { --overview-gap: 1.125rem; --po-series-eligible: #48749c; --po-series-placed: #2c775d; --po-series-third: #b16d3e; display: grid; gap: 1.5rem; font-size: .875rem; line-height: 1.55; }
+.po-overview { --overview-gap: 1.125rem; --po-series-eligible: #48749c; --po-series-placed: #3f8f6b; --po-series-third: #b16d3e; display: grid; gap: 1.5rem; font-size: .875rem; line-height: 1.55; }
 .po-dark .po-overview { --po-series-eligible: #79a8cd; --po-series-placed: #65b292; --po-series-third: #d8996a; }
 .po-overview > *, .po-overview article, .po-overview section { min-width: 0; }
 .po-overview .erp-panel { margin: 0; padding: 1.25rem; border-radius: .625rem; background: var(--po-surface); }
