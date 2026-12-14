@@ -261,7 +261,9 @@ export function ReportBody({
               },
               ...numeric([
                 "total",
+                "eligible",
                 "placed",
+                "eligible_placed",
                 "placement_percentage",
                 "offers",
                 "accepted",
