@@ -43,7 +43,7 @@ export const ratioDetail = (r: Ratio, min: number) =>
  * Responded and interested count companies approached in the period that got that far.
  */
 export function MetricStrip({ m, prev, ratio, prevLabel, minCohort = 3 }: { m: Metrics; prev?: Metrics; ratio: Ratio; prevLabel?: string; minCohort?: number }) {
-  const items: [string, keyof Metrics][] = [
+  const items: [string, Exclude<keyof Metrics, "leadsGiven">][] = [
     ["Approached", "approached"], ["Responded", "responded"], ["Interested", "interested"], ["Converted", "converted"],
     ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"], ["Students placed", "placed"],
   ];
@@ -62,6 +62,11 @@ export function MetricStrip({ m, prev, ratio, prevLabel, minCohort = 3 }: { m: M
           <dt>Conversion</dt>
           <dd>{ratioText(ratio)}</dd>
           <span className="pf-delta">{ratioDetail(ratio, minCohort)}</span>
+        </div>
+        <div>
+          <dt>Leads given</dt>
+          <dd>{m.leadsGiven ?? 0}</dd>
+          {prev && prevLabel ? <Delta now={m.leadsGiven ?? 0} before={prev.leadsGiven ?? 0} label={prevLabel} /> : <span className="pf-delta">drives others ran for your companies</span>}
         </div>
         <div>
           <dt>Open now</dt>

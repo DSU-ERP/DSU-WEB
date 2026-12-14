@@ -34,9 +34,14 @@ export async function changePlacement(
       requestId,
     );
     revalidatePath("/placement", "layout");
+    // Publishing a drive of a company another officer owns saves it as a
+    // draft and sends the owner a publish request (the backend decides).
+    const sentToOwner = action === "drive.save" && JSON.parse(serialized)?.published === true && result.published === false;
     state = {
       error: "",
-      success: "Changes saved.",
+      success: sentToOwner
+        ? "Saved, and sent to the company's owner for approval. It goes live once they approve; you'll be notified."
+        : "Changes saved.",
       id: typeof result.id === "string" ? result.id : undefined,
     };
   } catch (error) {

@@ -11,6 +11,8 @@ export type Channel = "call" | "email" | "meeting" | "visit" | "message" | "othe
 export type Metrics = {
   approached: number; responded: number; interested: number; drives: number; followUpsOverdue: number; followUpsPending: number; converted: number; rejected: number; pending: number; cohortConverted: number;
   offers: number; placed: number; followUpsDue: number; followUpsMissed: number;
+  /** Live drives other officers brought for companies this officer acquired. */
+  leadsGiven?: number;
 };
 export type Ratio = { value: number; converted: number; approached: number; ranked: boolean } | null;
 export type Target = { companies: number; offers: number; placed: number; updatedAt?: string } | null;

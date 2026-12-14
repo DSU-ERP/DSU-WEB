@@ -103,7 +103,7 @@ export default async function DrivePage({
       {ownership?.owned && (
         <p className="own-meta">
           <span>
-            Lead acquired by <strong>{ownership.leadOwner?.name}</strong>
+            Lead given by <strong>{ownership.leadOwner?.name}</strong>
           </span>
           {approvedBy && (
             <span>
