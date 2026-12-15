@@ -175,7 +175,7 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
           )}
           <p className="st-pl-rule">
             Upward-only rule: after an active offer, you can apply only to a
-            higher package category.
+            higher package category. Internship drives stay open to you.
           </p>
         </section>
       </div>

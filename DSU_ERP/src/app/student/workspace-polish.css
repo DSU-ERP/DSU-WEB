@@ -498,3 +498,6 @@
   .st-co-figures > div:last-child { grid-column: 1 / -1; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--st-line) 80%, transparent); }
 }
 @media (prefers-reduced-motion: reduce) { .st-co-card { transition: none; } }
+/* Why a drive is closed to this student, on the card. */
+.st-co-reason { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.5; color: #7a4d0c; background: #fbf3e2; border: 1px solid #ecd3a3; overflow-wrap: anywhere; }
+.st-dark .st-co-reason { color: #ecc787; background: #2c261a; border-color: #6b5426; }

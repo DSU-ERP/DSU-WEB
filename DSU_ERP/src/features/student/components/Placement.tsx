@@ -346,6 +346,13 @@ export function PlacementBoard({
                   <span className="st-co-status" data-state={state}>{status}</span>
                 </header>
                 <p className="st-co-role">{drive.title}</p>
+                {/* Not eligible: say why on the card itself, not only inside the drive. */}
+                {state === "blocked" && gaps > 0 && (
+                  <p className="st-co-reason">
+                    {drive.eligibility.gaps[0]}
+                    {gaps > 1 ? ` (and ${gaps - 1} more reason${gaps === 2 ? "" : "s"})` : ""}
+                  </p>
+                )}
                 <dl className="st-co-figures">
                   <div>
                     <dt>{internship && drive.stipend_monthly ? "Stipend" : "Package"}</dt>
@@ -586,7 +593,9 @@ export function PlacementBoard({
                 <strong>
                   {selected.eligibility.eligible
                     ? "You meet the current registration requirements."
-                    : "Please review your eligibility."}
+                    : selected.eligibility.gaps.length
+                      ? `You cannot register for this drive because:`
+                      : "Registration is not open for this drive."}
                 </strong>
                 {selected.eligibility.gaps.length > 0 && (
                   <ul className="st-bullets">
