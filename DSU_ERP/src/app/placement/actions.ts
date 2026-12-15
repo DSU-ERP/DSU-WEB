@@ -37,11 +37,15 @@ export async function changePlacement(
     // Publishing a drive of a company another officer owns saves it as a
     // draft and sends the owner a publish request (the backend decides).
     const sentToOwner = action === "drive.save" && JSON.parse(serialized)?.published === true && result.published === false;
+    // A draft reaches no student: say so, so nobody waits for notifications that never go out.
+    const draft = action === "drive.save" && JSON.parse(serialized)?.published === false;
     state = {
       error: "",
       success: sentToOwner
         ? "Saved, and sent to the company's owner for approval. It goes live once they approve; you'll be notified."
-        : "Changes saved.",
+        : draft
+          ? "Saved as a draft. Students are not notified until you tick \"Publish\" and save."
+          : "Changes saved.",
       id: typeof result.id === "string" ? result.id : undefined,
     };
   } catch (error) {

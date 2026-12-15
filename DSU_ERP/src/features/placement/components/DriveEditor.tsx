@@ -209,12 +209,21 @@ export function DriveEditor({
       />
       <FieldError name="branches" />
       <input type="hidden" name="published_present" value="1"/>
-      <label><input type="checkbox" name="published" value="true" defaultChecked={!!d.published}/> Publish to students in this batch and notify everyone who meets these criteria</label>
+      <label className="po-publish">
+        <input type="checkbox" name="published" value="true" defaultChecked={!!d.published}/>
+        <span>
+          <strong>Publish to students</strong>
+          <small>
+            Students in this batch who meet every limit above (minimum CGPA, current backlogs, branches,
+            attendance and the upward-only offer rule) are notified. Leave it unticked to save a draft that
+            no student sees.
+          </small>
+        </span>
+      </label>
       <p className="po-note">
-        Only students who meet every limit above (batch, minimum CGPA, current
-        backlogs, branches, attendance and the upward-only offer rule) get a
-        notification. Relaxing a limit later notifies the newly eligible
-        students; nobody is notified twice.
+        While a drive is published, every save re-checks eligibility: students who now qualify are
+        notified, students who no longer qualify are told, and those already notified or registered
+        hear when the date, deadline, package, rounds or other details change.
       </p>
       <label>Location<input name="location" defaultValue={String(d.location||'')} maxLength={200}/></label>
       <label>Required skills<input name="skills" defaultValue={String(d.skills||'')} maxLength={2000}/></label>

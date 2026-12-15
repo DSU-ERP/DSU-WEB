@@ -364,3 +364,13 @@
 .po-form .po-branch:has(input:checked) { border-color: var(--po-text); background: var(--po-highlight); font-weight: 600; }
 .po-branch span { overflow-wrap: anywhere; }
 .po-branches-none { margin: 0; font-size: .8125rem; color: var(--erp-muted); }
+
+/* The publish choice on the drive form: a clear box, not a stray checkbox. */
+.po-form .po-publish { flex-direction: row; align-items: flex-start; gap: .75rem; padding: .875rem 1rem; border: 1px solid var(--erp-border); border-radius: .5rem; cursor: pointer; color: var(--po-text); }
+.po-form .po-publish:has(input:checked) { border-color: var(--po-text); background: var(--po-highlight); }
+.po-publish input { width: 1.125rem; height: 1.125rem; margin-top: .125rem; flex: none; }
+.po-publish span { display: grid; gap: .25rem; }
+.po-publish strong { font-size: .875rem; font-weight: 600; }
+.po-publish small { font-size: .75rem; line-height: 1.5; color: var(--erp-muted); }
+.po-draft-note { margin: .75rem 0 1rem; padding: .75rem 1rem; border: 1px solid #e2c98a; border-radius: .5rem; background: var(--po-warning-bg); color: var(--po-warning); font-size: .8125rem; line-height: 1.5; }
+.po-draft-note strong { font-weight: 700; }

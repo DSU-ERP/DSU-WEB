@@ -123,6 +123,12 @@ export default async function DrivePage({
       {needsOwner && ownership?.owner && (
         <SubmitDriveForApproval driveId={id} owner={ownership.owner.name} pendingId={pending?.id ?? null} />
       )}
+      {drive.published !== true && drive.status !== "cancelled" && !pending && (
+        <p className="po-draft-note" role="note">
+          <strong>Draft.</strong> Students cannot see this drive and nobody has been notified. Tick
+          &ldquo;Publish to students&rdquo; below and save to notify every eligible student.
+        </p>
+      )}
       <DriveDetails drive={drive} company={report.company} />
       {(() => {
         const counts = report.counts as Row;
