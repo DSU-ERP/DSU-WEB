@@ -12,3 +12,14 @@ export function selectedCtc(r: Row) {
   if (low == null || low === "") return "—";
   return Number(low) === Number(high) ? number(low, 2) : `${number(low, 2)} – ${number(high, 2)}`;
 }
+// A company's drive months, e.g. ["2026-03", "2026-07"] -> "Mar 2026, Jul 2026".
+export function driveMonths(value: unknown) {
+  const months = Array.isArray(value) ? value.map(driveMonth).filter((m) => m !== "—") : [];
+  return months.length ? months.join(", ") : "—";
+}
+// One figure, or "low – high" when a company's drives differ.
+export function range(low: unknown, high: unknown, precision = 2, prefix = "") {
+  if (low == null || low === "") return "—";
+  const lo = `${prefix}${number(low, precision)}`;
+  return high == null || high === "" || Number(low) === Number(high) ? lo : `${lo} – ${prefix}${number(high, precision)}`;
+}

@@ -31,7 +31,7 @@ import {
   formatPercent,
   isCategory,
 } from "@/features/placement/lib/intelligence";
-import { driveMonth, selectedCtc } from "@/features/placement/lib/drive-columns";
+import { driveMonth, driveMonths, range, selectedCtc } from "@/features/placement/lib/drive-columns";
 const rows = (value: unknown): Row[] =>
   Array.isArray(value) ? (value as Row[]) : [];
 const numeric = (keys: string[]): Column[] =>
@@ -360,22 +360,29 @@ export function ReportBody({
                     search: undefined,
                   }),
               },
+              { key: "industry", title: "Industry / Sector", render: (r) => (r.industry ? String(r.industry) : "—") },
+              { key: "drive_months", title: "Drive month", render: (r) => driveMonths(r.drive_months) },
+              { key: "stipend", title: "Stipend (per month)", render: (r) => range(r.stipend_min, r.stipend_max, 0, "₹") },
+              { key: "package", title: "Package (CTC, LPA)", render: (r) => range(r.package_min, r.package_max) },
               ...numeric([
                 "drives",
                 "registered",
                 "selected",
-                "selection_percentage",
                 "offers",
                 "hired",
                 "accepted",
-                "acceptance_percentage",
-                "average",
-                "highest",
                 "regular",
                 "dream",
                 "super_dream",
                 "mega",
               ]),
+              // Owner and poster always come last.
+              { key: "owner", title: "Owner", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
+              {
+                key: "posted_by",
+                title: "Posted by",
+                render: (r) => (r.posted_by ? String(r.posted_by) : Number(r.drives) > 0 ? "Imported" : "—"),
+              },
             ]}
           />
         </section>
