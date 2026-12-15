@@ -9,6 +9,7 @@ export function DriveEditor({
   defaultCompany,
   prefill,
   onCompanyChange,
+  onSaved,
 }: {
   drive?: Row;
   companies: Row[];
@@ -18,6 +19,8 @@ export function DriveEditor({
   prefill?: Row;
   /** New drives only: fill the form from the chosen company's drive details. */
   onCompanyChange?: (companyId: string) => void;
+  /** Existing drives: called after a successful save (the inline editor closes). */
+  onSaved?: () => void;
 }) {
   const d = drive || prefill || {},
     existing = !!drive;
@@ -29,6 +32,7 @@ export function DriveEditor({
       destination={
         existing ? `/placement/drives/${d.id}` : "/placement/drives/:id"
       }
+      onSaved={onSaved}
     >
       {/* The academic year follows from the batch; a saved drive keeps its own. */}
       {existing && d.academic_year ? <input type="hidden" name="academic_year" value={String(d.academic_year)} /> : null}
