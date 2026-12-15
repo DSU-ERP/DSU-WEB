@@ -3,7 +3,6 @@ import { notFound } from "next/navigation";
 import { insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
 import { label, queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
 import { RecordHeader, RecordStatus } from "@/features/placement/components/RecordHeader";
-import { DriveEditor } from "@/features/placement/components/DriveEditor";
 import { companyOwnership } from "@/features/placement/lib/ownership";
 import { SubmitDriveForApproval } from "@/features/placement/components/Ownership";
 import { DriveCreator } from "@/features/placement/components/DriveImport";
@@ -123,7 +122,17 @@ export default async function DrivePage({
       {needsOwner && ownership?.owner && (
         <SubmitDriveForApproval driveId={id} owner={ownership.owner.name} pendingId={pending?.id ?? null} />
       )}
-      <DriveDetails drive={drive} company={report.company} />
+      <DriveDetails
+        drive={drive}
+        company={report.company}
+        editor={{
+          companies: companies.rows,
+          options: report.options,
+          note: audience?.audienceMode
+            ? "This drive has a chosen audience. The CGPA, backlog and branch fields are shown to students for reference; who can apply is decided by the audience."
+            : undefined,
+        }}
+      />
       {(() => {
         const counts = report.counts as Row;
         const openings = Number(counts.openings) || 0;
@@ -160,20 +169,6 @@ export default async function DrivePage({
         ]}
       />
       {audience && <DriveAudiencePanel driveId={id} state={audience} />}
-      <details className="erp-panel">
-        <summary>Edit drive, dates, rounds and eligibility</summary>
-        {audience?.audienceMode && (
-          <p className="erp-muted">
-            This drive has a chosen audience. The CGPA, backlog and branch fields below are shown to students for reference; who can apply is
-            decided by the audience above.
-          </p>
-        )}
-        <DriveEditor
-          drive={drive}
-          companies={companies.rows}
-          options={report.options}
-        />
-      </details>
       <Filters
         path={`drives/${id}`}
         query={query}

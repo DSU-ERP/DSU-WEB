@@ -41,6 +41,7 @@ export function ChangeForm({
   destination,
   destructive = false,
   validate,
+  onSaved,
 }: {
   action: string;
   base?: Row;
@@ -50,8 +51,12 @@ export function ChangeForm({
   destructive?: boolean;
   /** Check the fields in the browser first and name each problem (see VALIDATORS). */
   validate?: keyof typeof VALIDATORS;
+  /** Called once after a successful save, for example to close an inline editor. */
+  onSaved?: () => void;
 }) {
   const router = useRouter(),
+    // Held in a ref so a new callback each render never re-runs the save effect.
+    saved = useRef(onSaved),
     request = useRef<{ key: string; payload: string } | null>(null),
     formRef = useRef<HTMLFormElement>(null),
     summaryRef = useRef<HTMLDivElement>(null);
@@ -102,11 +107,15 @@ export function ChangeForm({
     { error: "" },
   );
   useEffect(() => {
+    saved.current = onSaved;
+  });
+  useEffect(() => {
     if (state.success) {
       // A saved form starts fresh, as before; a failed one keeps every entry.
       formRef.current?.reset();
       if (destination) router.push(destination.replace(":id", state.id || ""));
       else router.refresh();
+      saved.current?.();
     }
   }, [state, destination, router]);
   // Mark each problem field so it is outlined and read out with its message.
