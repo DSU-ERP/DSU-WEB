@@ -31,6 +31,7 @@ import {
   formatPercent,
   isCategory,
 } from "@/features/placement/lib/intelligence";
+import { driveMonth, selectedCtc } from "@/features/placement/lib/drive-columns";
 const rows = (value: unknown): Row[] =>
   Array.isArray(value) ? (value as Row[]) : [];
 const numeric = (keys: string[]): Column[] =>
@@ -142,9 +143,8 @@ export function ReportBody({
               title: "Role",
               link: (r) => `/placement/drives/${r.id}`,
             },
-            { key: "company" },
-            { key: "owner", title: "Owner", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
-            { key: "posted_by", title: "Posted by", render: (r) => (r.posted_by ? String(r.posted_by) : "Imported") },
+            { key: "company", title: "Company name" },
+            { key: "industry", title: "Industry / Sector" },
             { key: "job_category", title: "Job category" },
             {
               key: "employment_type",
@@ -152,12 +152,20 @@ export function ReportBody({
               render: (r) => label(String(r.employment_type || "")) || "—",
             },
             { key: "batch" },
-            { key: "package_lpa", title: "Package (LPA)", numeric: true },
-            { key: "category" },
-            { key: "drive_date" },
-            { key: "registration_deadline" },
+            { key: "drive_date", title: "Drive month", render: (r) => driveMonth(r.drive_date) },
             { key: "status" },
-            ...numeric(["openings", "registered", "selected"]),
+            {
+              key: "stipend_monthly",
+              title: "Stipend (per month)",
+              render: (r) => (r.stipend_monthly == null || r.stipend_monthly === "" ? "—" : `₹${number(r.stipend_monthly, 0)}`),
+            },
+            { key: "package_lpa", title: "Package (CTC, LPA)", numeric: true },
+            { key: "registered", title: "Students applied", numeric: true },
+            { key: "selected", title: "Students selected", numeric: true },
+            { key: "selected_ctc", title: "Selected CTC (LPA)", render: selectedCtc },
+            { key: "category", title: "Offer category" },
+            { key: "owner", title: "Owner", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
+            { key: "posted_by", title: "Posted by", render: (r) => (r.posted_by ? String(r.posted_by) : "Imported") },
             {
               key: "delete",
               title: "Actions",
