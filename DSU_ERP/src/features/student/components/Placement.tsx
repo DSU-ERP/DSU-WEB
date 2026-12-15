@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { ArrowUpRight, BriefcaseBusiness, CalendarClock, CalendarDays, CircleCheck, ClipboardList, FileText, MapPin, Search, X } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, CalendarClock, CalendarDays, CircleCheck, ClipboardList, FileText, Search, X } from "lucide-react";
 import { studentFetch } from "../lib/client";
 import { PageTitle, Metric, Empty, ErrorNote } from "./UI";
 import { applicationStage, deadlineLabel, statusText } from "../lib/progress";
@@ -66,6 +65,16 @@ const EMPLOYMENT: Record<string, string> = {
 };
 const WORK_MODE: Record<string, string> = { onsite: "On-site", hybrid: "Hybrid", remote: "Remote" };
 const rupees = (value: string | number) => `₹${Number(value).toLocaleString("en-IN")}`;
+/** Up to two initials for a company's mark: "EY" stays "EY", "Tata Consultancy Services" gives "TC". */
+const companyInitials = (name: string) => {
+  const [first = "", second = ""] = name.replace(/\(.*?\)/g, "").match(/[\p{L}\p{N}]+/gu) || [];
+  if (!first) return "?";
+  if (second) return (first.charAt(0) + second.charAt(0)).toUpperCase();
+  return (first === first.toUpperCase() ? first.slice(0, 2) : first.charAt(0)).toUpperCase();
+};
+/** "2026-12-18" as "18 Dec", read as a calendar date (no time zone shift). */
+const shortDate = (value: string) =>
+  new Date(String(value).slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
 // The fields a student shares by applying, shown before they confirm.
 export const SHARED_FIELDS =
   "your name, USN, branch, batch, CGPA, current backlogs, application status, college email and phone number";
@@ -127,7 +136,6 @@ export function PlacementBoard({
     [loading, setLoading] = useState(false),
     [acting, setActing] = useState(false),
     [confirmed, setConfirmed] = useState(false),
-    [consent, setConsent] = useState(false),
     [resumes, setResumes] = useState<{ rows: ResumeFile[]; storage: boolean } | null>(null),
     [resumeId, setResumeId] = useState(""),
     [uploading, setUploading] = useState(false),
@@ -142,6 +150,9 @@ export function PlacementBoard({
           : true;
   const visible = data.rows.filter((drive) => matches(drive, filter));
   const dialog = useRef<HTMLDialogElement>(null);
+  // A synchronous lock: state updates land on the next render, so a quick
+  // second click could otherwise send a second apply or withdraw.
+  const inFlight = useRef(false);
   // Bumped by every open: a slower response for an earlier drive (or its
   // resume list) must not replace the drive opened last.
   const openSeq = useRef(0);
@@ -149,7 +160,6 @@ export function PlacementBoard({
     const token = ++openSeq.current;
     setError("");
     setConfirmed(false);
-    setConsent(false);
     if (selected?.id !== id) {
       setResumes(null);
       setResumeId("");
@@ -158,7 +168,7 @@ export function PlacementBoard({
       const drive = await studentFetch<Opportunity>(`opportunities/${id}`);
       if (token !== openSeq.current) return;
       setSelected(drive);
-      dialog.current?.showModal();
+      if (!dialog.current?.open) dialog.current?.showModal();
       if (!drive.application) await loadResumes(undefined, token);
     } catch (e) {
       if (token === openSeq.current) setError((e as Error).message);
@@ -216,7 +226,8 @@ export function PlacementBoard({
   const resumeRequired = selected?.origin === "company";
   const apply = async (withdraw = false) => {
     if (!selected || !confirmed) return;
-    if (acting || (!withdraw && (!consent || (resumeRequired && !resumeId)))) return;
+    if (inFlight.current || acting || (!withdraw && resumeRequired && !resumeId)) return;
+    inFlight.current = true;
     setActing(true);
     setError("");
     try {
@@ -229,11 +240,12 @@ export function PlacementBoard({
             : { confirmed: true, consent: true, resumeFileId: resumeId || null },
         },
       );
-      await open(selected.id);
-      await load(data.page);
+      // Refresh the drive and the list together after the change is saved.
+      await Promise.all([open(selected.id), load(data.page)]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
+      inFlight.current = false;
       setActing(false);
     }
   };
@@ -302,48 +314,66 @@ export function PlacementBoard({
             const deadline = deadlineLabel(drive.registration_deadline);
             const role = drive.employment_type ? EMPLOYMENT[drive.employment_type] || drive.employment_type : null;
             const mode = drive.work_mode ? WORK_MODE[drive.work_mode] || drive.work_mode : null;
+            const internship = drive.employment_type === "internship";
+            const stage = drive.application ? applicationStage(drive.application, drive.rounds)?.label : null;
+            const gaps = drive.eligibility.gaps.length;
+            const [state, status] = drive.application
+              ? ["applied", stage || "Applied"]
+              : drive.eligibility.eligible && deadline.open
+                ? ["open", "Eligible"]
+                : drive.eligibility.eligible
+                  ? ["closed", "Registration closed"]
+                  : ["blocked", gaps ? `${gaps} requirement${gaps === 1 ? "" : "s"} not met` : "Not open"];
+            const about = [drive.company_industry, drive.job_category].filter(Boolean).join(" · ");
             return (
-              <article className="st-pl-card" key={drive.id} data-state={drive.application ? "applied" : drive.eligibility.eligible && deadline.open ? "open" : "closed"}>
-                <header>
-                  <span className="st-pl-logo" aria-hidden="true">{drive.company.trim().charAt(0).toUpperCase()}</span>
-                  <div>
-                    <p>{drive.company}</p>
-                    <h2>{drive.title}</h2>
+              <article className="st-co-card" key={drive.id} data-state={state}>
+                <header className="st-co-head">
+                  <span className="st-co-mark" aria-hidden="true">{companyInitials(drive.company)}</span>
+                  <div className="st-co-name">
+                    <h2>
+                      {/* The whole card opens the drive; this button carries its name. */}
+                      <button
+                        type="button"
+                        className="st-co-open"
+                        aria-label={`View opportunity: ${drive.title} at ${drive.company}`}
+                        onClick={() => void open(drive.id)}
+                      >
+                        {drive.company}
+                      </button>
+                    </h2>
+                    {about && <p>{about}</p>}
                   </div>
+                  <span className="st-co-status" data-state={state}>{status}</span>
                 </header>
-                <div className="st-pl-pay">
-                  <strong>{drive.package_lpa}</strong>
-                  <span>LPA</span>
-                  {role && <small>{role}</small>}
-                </div>
-                <ul className="st-pl-facts">
-                  {drive.location && <li><MapPin size={13} aria-hidden="true" />{drive.location}{mode ? ` · ${mode}` : ""}</li>}
-                  {drive.registration_deadline && <li><CalendarDays size={13} aria-hidden="true" />Register by {String(drive.registration_deadline).slice(0, 10)}</li>}
-                </ul>
-                <div className="st-opportunity-chips">
-                  <span className={`st-chip st-chip-${deadline.tone}`}>{deadline.text}</span>
-                  {drive.application ? (
-                    <span className="st-chip st-chip-good">
-                      {applicationStage(drive.application, drive.rounds)?.label}
-                    </span>
-                  ) : drive.eligibility.eligible ? (
-                    <span className="st-chip st-chip-good">Eligible</span>
-                  ) : (
-                    <span className="st-chip st-chip-warn">
-                      {drive.eligibility.gaps.length
-                        ? `${drive.eligibility.gaps.length} requirement${drive.eligibility.gaps.length === 1 ? "" : "s"} not met`
-                        : "Not open"}
-                    </span>
-                  )}
-                </div>
-                <footer>
-                  <span className="st-tag">{statusText(drive.status)}</span>
-                  <button
-                    className="st-button st-button-secondary"
-                    onClick={() => void open(drive.id)}
-                  >
-                    View opportunity <ArrowUpRight size={14} aria-hidden="true" />
-                  </button>
+                <p className="st-co-role">{drive.title}</p>
+                <dl className="st-co-figures">
+                  <div>
+                    <dt>{internship && drive.stipend_monthly ? "Stipend" : "Package"}</dt>
+                    <dd>
+                      {internship && drive.stipend_monthly
+                        ? <>{rupees(drive.stipend_monthly)}<small>/month</small></>
+                        : <>{drive.package_lpa}<small> LPA</small></>}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Type</dt>
+                    <dd>{role || "Not specified"}</dd>
+                  </div>
+                  <div>
+                    <dt>Location</dt>
+                    <dd>{drive.location ? `${drive.location}${mode ? ` · ${mode}` : ""}` : mode || "Not specified"}</dd>
+                  </div>
+                </dl>
+                <footer className="st-co-foot">
+                  <span className="st-co-deadline" data-tone={deadline.tone}>
+                    <CalendarDays size={14} aria-hidden="true" />
+                    {drive.registration_deadline
+                      ? `${deadline.text} · ${shortDate(drive.registration_deadline)}`
+                      : deadline.text}
+                  </span>
+                  <span className="st-co-cta" aria-hidden="true">
+                    View details <ArrowUpRight size={14} />
+                  </span>
                 </footer>
               </article>
             );
@@ -606,12 +636,12 @@ export function PlacementBoard({
                         {uploading ? "Uploading…" : resumes.rows.length ? "Upload a different resume" : "Upload a resume PDF"}
                       </label>
                     )}
-                    <label>
-                      <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                      I agree to share {SHARED_FIELDS}
+                    {/* Registering is the consent: the terms stay in plain view next to the button. */}
+                    <p className="st-muted st-apply-consent">
+                      By registering, you agree to share {SHARED_FIELDS}
                       {resumeId ? ", and the selected resume," : ""} with {selected.company} once the placement office
                       releases applicants for this drive.
-                    </label>
+                    </p>
                   </fieldset>
                 )}
                 <label>
@@ -630,7 +660,7 @@ export function PlacementBoard({
                     <button
                       className="st-button"
                       disabled={
-                        !selected.eligibility.eligible || !confirmed || !consent ||
+                        !selected.eligibility.eligible || !confirmed ||
                         (resumeRequired && !resumeId) || acting || uploading
                       }
                       onClick={() => void apply()}
@@ -650,17 +680,7 @@ export function PlacementBoard({
                         Withdraw application
                       </button>
                     )}
-                  <Link
-                    className="st-button st-button-secondary"
-                    href={`/student/friday?drive=${selected.id}`}
-                  >
-                    Compare my profile with this JD ↗
-                  </Link>
                 </div>
-                <small className="st-muted">
-                  AI comparison is advisory and does not change official
-                  eligibility.
-                </small>
               </div>
             </div>
           </>
