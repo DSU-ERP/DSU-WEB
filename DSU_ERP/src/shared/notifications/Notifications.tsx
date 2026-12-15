@@ -174,14 +174,36 @@ export function NotificationsPanel({
 export function NotificationBell({ className = "", popoverClassName = "" }: { className?: string; popoverClassName?: string }) {
   const { list, error, loading, refresh, markRead, markAll } = useNotifications(null, true);
   const details = useRef<HTMLDetailsElement>(null);
+  const [open, setOpen] = useState(false);
   const rows = list?.rows ?? [];
   const unread = list?.unread ?? 0;
+  // While open, a click or tap anywhere outside the bell, or Escape, closes it.
+  useEffect(() => {
+    if (!open) return;
+    const close = () => details.current?.removeAttribute("open");
+    const onPointer = (event: PointerEvent) => {
+      if (details.current && !details.current.contains(event.target as Node)) close();
+    };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      close();
+      details.current?.querySelector("summary")?.focus();
+    };
+    document.addEventListener("pointerdown", onPointer);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("pointerdown", onPointer);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   return (
     <details
       ref={details}
       className={`dsu-bell ${className}`}
       onToggle={(event) => {
-        if (event.currentTarget.open) void refresh();
+        const isOpen = event.currentTarget.open;
+        setOpen(isOpen);
+        if (isOpen) void refresh();
       }}
     >
       <summary aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>

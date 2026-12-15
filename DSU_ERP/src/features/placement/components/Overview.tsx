@@ -17,8 +17,6 @@ import { Refresh } from "./Controls";
 import { BatchPicker } from "./OverviewFilters";
 import { GlassHome } from "./GlassHome";
 import { PlacementActivity } from "./PlacementActivity";
-import { NotificationsPanel } from "@/shared/notifications/Notifications";
-import type { NotificationList } from "@/shared/notifications/types";
 import { formatCount, formatPercent, roundedPercents, type OverviewCharts, type StatusSegment } from "../lib/intelligence";
 import { label, text, type Report, type Query, type Row } from "../lib/types";
 import { driveDateWarning } from "../lib/overview";
@@ -29,12 +27,12 @@ const UPCOMING_LIMIT = 5;
 /**
  * Home, on the adjustable glass surface: the placement rate with the other
  * headline numbers, monthly activity, upcoming drives, what needs the officer,
- * notifications and the placement status split. Deeper analysis is in Insights.
+ * and the placement status split. Deeper analysis is in Insights.
  */
-export function PlacementOverview({ data, charts, chartError, query, environment, today, notices = null, pendingRequests = null, insights: canSeeInsights = true }: {
+export function PlacementOverview({ data, charts, chartError, query, environment, today, pendingRequests = null, insights: canSeeInsights = true }: {
   insights?: boolean;
   data: Report; charts: OverviewCharts | null; chartError?: string; query: Query;
-  environment?: string; today: string; notices?: NotificationList | null; pendingRequests?: number | null;
+  environment?: string; today: string; pendingRequests?: number | null;
 }) {
   const k = charts?.kpis;
   const summary = data.summary;
@@ -200,11 +198,6 @@ export function PlacementOverview({ data, charts, chartError, query, environment
         </div>
 
         <div className="gw-lower-grid">
-          <NotificationsPanel
-            initial={notices}
-            className="gw-panel gw-reveal po-glass-notices"
-            empty="You are all caught up. Drive requests, round results and other updates will appear here."
-          />
           {charts && (
             <section className="gw-panel gw-reveal po-home-status" aria-labelledby="status-heading">
               <div className="gw-panel-title">

@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, Check, EyeOff, History, LoaderCircle, Newspaper, Plus, RefreshCw, Search, X } from "lucide-react";
 import { refreshNews, reviewNewsOpening, setNewsOpeningHidden } from "@/app/placement/news/actions";
 import { NewsAdd } from "./NewsAdd";
+import { recentReports, REPORT_DAYS } from "@/features/placement/lib/news-history";
 import type { NewsItem, NewsOpening, NewsSource, NewsState } from "@/features/placement/lib/server";
 
 const CATEGORY: Record<string, string> = {
@@ -49,6 +50,8 @@ export function PlacementNews({ state, view = "open" }: { state: NewsState; view
   const showOpen = view === "open" && Array.isArray(state.openings);
   // An earlier report is open (chosen from the list of saved reports).
   const older = !showOpen && Boolean(report && latestId && report.id !== latestId);
+  // Only the past week of reports is listed; the rest stay saved.
+  const listed = useMemo(() => recentReports(history, [latestId, report?.id]), [history, latestId, report?.id]);
   const open = (id: string | null) => router.push(id ? `/placement/news?report=${id}` : "/placement/news", { scroll: false });
   const busy = pending || Boolean(running);
 
@@ -116,10 +119,10 @@ export function PlacementNews({ state, view = "open" }: { state: NewsState; view
           <select
             value={showOpen ? "open" : (report?.id ?? "open")}
             onChange={(e) => open(e.currentTarget.value === "open" ? null : e.currentTarget.value)}
-            aria-label="Show every open opportunity or one saved report"
+            aria-label={`Show every open opportunity or one report from the past ${REPORT_DAYS} days`}
           >
             {Array.isArray(state.openings) && <option value="open">All open opportunities · {state.openings.filter((o) => !o.hidden).length}</option>}
-            {history.map((h) => (
+            {listed.map((h) => (
               <option key={h.id} value={h.id}>
                 {h.id === latestId ? "Latest report · " : ""}
                 {h.kind === "daily" ? "Daily report" : "Search"} · {when(h.finished_at)} · {h.items} found

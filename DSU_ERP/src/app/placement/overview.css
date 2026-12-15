@@ -308,3 +308,15 @@
 @media (prefers-reduced-motion: reduce) {
   .po-section-tabs a, .po-attention li a, .po-home .po-overview-kpi a, .po-topbar-friday { transition: none; }
 }
+
+/* Sidebar foot: the signed-in officer, linking to their profile. */
+.po-shell .po-account { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .375rem .5rem; border-radius: .375rem; color: var(--po-text); text-decoration: none; min-width: 0; }
+.po-shell .po-account:hover { background: color-mix(in srgb, var(--po-highlight) 70%, transparent); }
+.po-shell .po-account[aria-current=page] { background: var(--po-highlight); box-shadow: inset 2px 0 var(--po-yellow); }
+.po-shell .po-account:focus-visible { outline: 2px solid var(--po-brand); outline-offset: -2px; }
+.po-account-avatar { flex: none; display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--po-yellow); color: #1d1c19; font-size: .75rem; font-weight: 700; letter-spacing: .02em; }
+.po-account-text { display: grid; min-width: 0; line-height: 1.25; }
+.po-account-text strong { font-size: .8125rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-account-text small { font-size: .6875rem; color: var(--erp-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.po-collapsed .erp-sidebar .po-account { justify-content: center; padding-inline: 0; }
+.po-collapsed .erp-sidebar .po-account-text { display: none; }

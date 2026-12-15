@@ -138,6 +138,8 @@
 .po-shell .po-glass .gw-lower-grid:last-child { margin-bottom: 0; }
 .po-shell .po-glass .gw-overview-grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr); }
 .po-shell .po-glass .gw-lower-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; }
+/* A lone panel (Placement status) takes the full row. */
+.po-shell .po-glass .gw-lower-grid > :only-child { grid-column: 1 / -1; }
 .po-shell .po-glass .gw-panel { padding: 1.25rem; }
 
 /* Readable sizes: the stock component is set at 9 to 12px. */

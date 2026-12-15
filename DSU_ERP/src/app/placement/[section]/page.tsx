@@ -10,7 +10,6 @@ import { CampusError } from "@/shared/http/errors";
 import type { OverviewCharts as ChartsData } from "@/features/placement/lib/intelligence";
 import { PlacementOverview } from "@/features/placement/components/Overview";
 import { driveRequests } from "@/features/placement/lib/company";
-import { initialNotifications } from "@/shared/notifications/server";
 import { competencyTestingEnabled } from "@/features/competency/server";
 import {
   SECTIONS,
@@ -43,7 +42,7 @@ export default async function PlacementSection({
   // Home opens on the current passing-out batch; "all" shows every batch.
   const homeBatch = query.batch === "all" ? "" : query.batch || DEFAULT_HOME_BATCH;
   const overviewQuery: Record<string, string> = homeBatch ? { batch: homeBatch } : {};
-  const [data, charts, notices, pendingRequests] = await Promise.all([
+  const [data, charts, pendingRequests] = await Promise.all([
     placementRead<Report>(config.resource, section === "overview" ? overviewQuery : readQuery),
     section === "overview"
       ? placementOverviewCharts(overviewQuery).then(
@@ -54,7 +53,6 @@ export default async function PlacementSection({
           },
         )
       : null,
-    section === "overview" ? initialNotifications() : null,
     section === "overview"
       ? driveRequests({ status: "submitted" }).then(
           (list) => list.counts.submitted ?? 0,
@@ -69,7 +67,7 @@ export default async function PlacementSection({
     <PlacementOverview
       insights={insights}
       data={data} charts={charts?.value ?? null} chartError={charts?.error} query={overviewQuery}
-      notices={notices} pendingRequests={pendingRequests}
+      pendingRequests={pendingRequests}
       environment={competencyTestingEnabled() ? "Testing · synthetic data" : process.env.NODE_ENV === "development" ? "Local · configured campus data" : undefined}
       today={new Intl.DateTimeFormat("en-CA", {timeZone:"Asia/Kolkata",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date())}
     />

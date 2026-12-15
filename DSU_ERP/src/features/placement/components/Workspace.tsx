@@ -20,6 +20,7 @@ import {
   Users,
   Wrench,
   UsersRound,
+  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -45,16 +46,23 @@ const clampWidth = (w: number) =>
 const uiScale = () =>
   parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 
+/** "Asha Rao" -> "AR"; a single word gives its first letter. */
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+
 export function Workspace({
   children,
   competencyTesting = false,
   studentTools = true,
   insights = true,
+  user = null,
 }: {
   children: React.ReactNode;
   competencyTesting?: boolean;
   studentTools?: boolean;
   insights?: boolean;
+  /** The signed-in officer, for the profile link at the foot of the sidebar. */
+  user?: { name: string; role: string } | null;
 }) {
   const path = usePathname();
   const sections = placementNav(competencyTesting, studentTools, insights);
@@ -160,6 +168,30 @@ export function Workspace({
       })}
     </nav>
   );
+  // The signed-in officer's name and role; opens their profile.
+  const profileLink = (drawerLink = false) => {
+    const who = user?.name || "Your profile";
+    const role = user?.role || name;
+    const here = path.startsWith("/placement/profile");
+    return (
+      <Link
+        href="/placement/profile"
+        className="po-account"
+        aria-current={here ? "page" : undefined}
+        aria-label={`Profile: ${who}, ${role}`}
+        title={collapsed && !isMobile && !drawerLink ? `${who} · Profile` : undefined}
+        onClick={drawerLink ? closeDrawer : undefined}
+      >
+        <span className="po-account-avatar" aria-hidden="true">
+          {user?.name ? initials(user.name) : <UserRound size={16} />}
+        </span>
+        <span className="po-account-text" aria-hidden="true">
+          <strong>{who}</strong>
+          <small>{role}</small>
+        </span>
+      </Link>
+    );
+  };
   const tabs = !onFriday && active.section && active.section.tabs.length > 1 ? active.section : null;
 
   return (
@@ -184,7 +216,7 @@ export function Workspace({
         <FactoryMark />
         {navigation()}
         <div className="erp-sidebar-bottom">
-          <span className="erp-role">{name}</span>
+          {profileLink()}
           <form action={signOut}>
             <button
               className="erp-secondary po-signout"
@@ -263,7 +295,7 @@ export function Workspace({
         </div>
         {navigation(true)}
         <div className="po-drawer-account">
-          <span className="erp-role">{name}</span>
+          {profileLink(true)}
           <form action={signOut}>
             <button className="erp-secondary po-signout">
               <LogOut size={16} aria-hidden="true" />Sign out
