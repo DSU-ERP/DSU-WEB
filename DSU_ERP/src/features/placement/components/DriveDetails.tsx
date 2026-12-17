@@ -41,6 +41,21 @@ export function DriveDetails({
     else if (opened.current) editButton.current?.focus();
     opened.current = editing;
   }, [editing]);
+  // A link to #edit-drive (the walkthrough's Edit and Publish steps) opens the editor here.
+  // The hash is cleared once used, so a later refresh (after saving) does not reopen it.
+  const editable = Boolean(editor);
+  useEffect(() => {
+    if (!editable) return;
+    const check = () => {
+      if (window.location.hash !== "#edit-drive") return;
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      setEditing(true);
+      section.current?.scrollIntoView({ block: "start" });
+    };
+    check();
+    window.addEventListener("hashchange", check);
+    return () => window.removeEventListener("hashchange", check);
+  }, [editable]);
   const rounds = list(drive.rounds);
   const branches = list(drive.branches);
   const skills = items(drive.skills);
@@ -79,7 +94,7 @@ export function DriveDetails({
   ];
 
   return (
-    <section ref={section} className="erp-panel po-drive-details" aria-labelledby="drive-details-heading">
+    <section ref={section} id="role-details" className="erp-panel po-drive-details" aria-labelledby="drive-details-heading">
       <header className="po-drive-details-head">
         <h2 id="drive-details-heading">{editing ? "Edit role details" : "Role details"}</h2>
         {editor && !editing && (

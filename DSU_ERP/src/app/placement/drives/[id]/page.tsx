@@ -10,7 +10,8 @@ import { DriveCandidates } from "@/features/placement/components/DriveCandidates
 import { DeleteRecord } from "@/features/placement/components/Controls";
 import { Metrics, Filters, Pagination } from "@/features/placement/components/UI";
 import { DriveDetails } from "@/features/placement/components/DriveDetails";
-import { DriveAudiencePanel } from "@/features/placement/components/CompanyRequests";
+import { DriveWalkthrough, type WalkthroughStep } from "@/features/placement/components/DriveWalkthrough";
+import { AddDriveStudent } from "@/features/placement/components/AddDriveStudent";
 import { driveAudience, driveRounds } from "@/features/placement/lib/company";
 import { RoundSchedulePanel } from "@/features/placement/components/RoundSchedule";
 export default async function DrivePage({
@@ -81,6 +82,58 @@ export default async function DrivePage({
       id: drive.company_id,
       name: `${report.company} (inactive)`,
     });
+  // The walkthrough's steps, each from the drive's live figures.
+  const counts = report.counts as Row;
+  const count = (key: string) => Number(counts[key]) || 0;
+  const roundNames = Array.isArray(drive.rounds) ? (drive.rounds as unknown[]).map(String) : [];
+  const day = (value: unknown) => (typeof value === "string" && value ? value.slice(0, 10) : null);
+  const steps: WalkthroughStep[] = [
+    {
+      key: "role",
+      title: "Role details",
+      about: "The role, package, batch, dates, rounds and eligibility students see.",
+      status: [day(drive.drive_date) ? `Drive on ${day(drive.drive_date)}` : "No drive date yet",
+        day(drive.registration_deadline) ? `register by ${day(drive.registration_deadline)}` : "no registration deadline"].join(" · "),
+      done: Boolean(drive.title && drive.batch && (drive.drive_date || drive.registration_deadline)),
+      action: { label: "Edit drive", href: "#edit-drive" },
+    },
+    {
+      key: "publish",
+      title: "Publish",
+      about: "Publishing shows the drive to students and notifies every eligible student.",
+      status: drive.published === true
+        ? `Published · ${count("eligible")} eligible student${count("eligible") === 1 ? "" : "s"}`
+        : pending ? "Waiting for the company owner to approve publishing." : "Draft: students cannot see this drive yet.",
+      done: drive.published === true,
+      action: drive.published === true ? { label: "View role details", href: "#role-details" } : { label: "Publish to students", href: "#edit-drive" },
+    },
+    {
+      key: "candidates",
+      title: "Candidates",
+      about: "Register students, one at a time or in bulk from the candidates table.",
+      status: `${count("registered")} registered · ${count("interested")} interested · ${count("eligible")} eligible`,
+      done: count("registered") > 0,
+      action: { label: "Add or register students", href: "#candidates" },
+    },
+    {
+      key: "rounds",
+      title: "Rounds",
+      about: "Schedule each selection round, upload the company's shortlist and record results.",
+      status: roundNames.length
+        ? `${count("rounds_conducted")} of ${roundNames.length} rounds conducted (${roundNames.join(", ")})`
+        : "No selection rounds yet.",
+      done: roundNames.length > 0 && count("rounds_conducted") >= roundNames.length,
+      action: roundNames.length && rounds && rounds.length ? { label: "Schedule rounds and shortlists", href: "#rounds" } : { label: "Add selection rounds", href: "#edit-drive" },
+    },
+    {
+      key: "offers",
+      title: "Offers",
+      about: "Create offers for students who cleared every round.",
+      status: `${count("selected")} selected · ${count("active_offers")} active offer${count("active_offers") === 1 ? "" : "s"}`,
+      done: count("active_offers") > 0,
+      action: { label: "Create offers", href: "#candidates" },
+    },
+  ];
   // Opened from a company's page: go back there rather than to all drives.
   const fromCompany = raw.from === "company" && typeof drive.company_id === "string";
   return (
@@ -130,6 +183,7 @@ export default async function DrivePage({
           tick &ldquo;Publish to students&rdquo; and save to notify every eligible student.
         </p>
       )}
+      <DriveWalkthrough steps={steps} />
       <DriveDetails
         drive={drive}
         company={report.company}
@@ -176,13 +230,14 @@ export default async function DrivePage({
           "openings",
         ]}
       />
-      {audience && <DriveAudiencePanel driveId={id} state={audience} />}
       {rounds && rounds.length > 0 && (
+        <div id="rounds" className="po-anchor">
         <RoundSchedulePanel
           driveId={id}
           rounds={rounds}
           closed={drive.status === "cancelled" || drive.status === "completed"}
         />
+        </div>
       )}
       <Filters
         path={`drives/${id}`}
@@ -209,7 +264,8 @@ export default async function DrivePage({
           },
         ]}
       />
-      <section className="erp-panel">
+      <section id="candidates" className="erp-panel po-anchor" aria-label="Candidates">
+        <AddDriveStudent driveId={id} />
         <DriveCandidates
           key={JSON.stringify(report.rows)}
           drive={drive}

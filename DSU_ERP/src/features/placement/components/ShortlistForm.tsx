@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { FileText, RefreshCw, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { shortlistRound } from "@/app/placement/company-actions";
 import { usnsFrom, type RoundPlanRow, type ShortlistMatch } from "@/features/placement/lib/rounds";
@@ -16,6 +17,9 @@ export function ShortlistForm({ driveId, row, onClose }: { driveId: string; row:
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
+  // The uploaded file, shown with Replace and Remove; the list itself stays editable.
+  const [file, setFile] = useState<{ name: string; usns: number } | null>(null);
+  const picker = useRef<HTMLInputElement>(null);
   const usns = usnsFrom(text);
 
   const run = async (apply: boolean) => {
@@ -35,11 +39,22 @@ export function ShortlistForm({ driveId, row, onClose }: { driveId: string; row:
       setBusy(false);
     }
   };
-  const readFile = async (file: File | undefined) => {
-    if (!file) return;
-    if (file.size > 2_000_000) return setError("The file is larger than 2 MB. Paste the USN column instead.");
-    setText(await file.text());
+  const readFile = async (chosen: File | undefined) => {
+    if (!chosen) return;
+    if (chosen.size > 2_000_000) return setError("The file is larger than 2 MB. Paste the USN column instead.");
+    const content = await chosen.text();
+    setError("");
+    setText(content);
+    setFile({ name: chosen.name, usns: usnsFrom(content).length });
     setMatch(null);
+  };
+  // Removing the file clears the list it filled, and the picker, so the same file can be chosen again.
+  const clear = () => {
+    setText("");
+    setFile(null);
+    setMatch(null);
+    setError("");
+    if (picker.current) picker.current.value = "";
   };
 
   if (done)
@@ -56,10 +71,31 @@ export function ShortlistForm({ driveId, row, onClose }: { driveId: string; row:
         <textarea rows={5} value={text} placeholder="Paste the company's list: one USN per line, or the whole sheet"
           onChange={(e) => { setText(e.target.value); setMatch(null); }} />
       </label>
-      <label className="po-shortlist-file">
-        Or choose a CSV or text file
-        <input type="file" accept=".csv,.txt,text/csv,text/plain" onChange={(e) => void readFile(e.target.files?.[0])} />
-      </label>
+      <div className="po-shortlist-file">
+        <input ref={picker} id={`shortlist-file-${row.round}`} type="file" accept=".csv,.txt,text/csv,text/plain" className="po-visually-hidden"
+          onChange={(e) => void readFile(e.target.files?.[0])} />
+        {file ? (
+          <div className="po-file-chip">
+            <FileText size={15} aria-hidden="true" />
+            <span><strong>{file.name}</strong> · {plural(file.usns, "USN")}</span>
+            <button type="button" className="erp-secondary" disabled={busy} onClick={() => picker.current?.click()}>
+              <RefreshCw size={13} aria-hidden="true" /> Replace file
+            </button>
+            <button type="button" className="erp-secondary po-file-remove" disabled={busy} onClick={clear}>
+              <X size={13} aria-hidden="true" /> Remove file
+            </button>
+          </div>
+        ) : (
+          <label htmlFor={`shortlist-file-${row.round}`} className="erp-secondary po-file-pick">
+            <FileText size={14} aria-hidden="true" /> Or upload a CSV or text file
+          </label>
+        )}
+        {!file && text.trim() && (
+          <button type="button" className="erp-secondary" disabled={busy} onClick={clear}>
+            <X size={13} aria-hidden="true" /> Clear list
+          </button>
+        )}
+      </div>
       <label>
         Students awaiting {row.name} who are not on the list
         <select value={rest} onChange={(e) => { setRest(e.target.value as keyof typeof REST); setMatch(null); }}>
