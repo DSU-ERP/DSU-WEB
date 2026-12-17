@@ -73,18 +73,47 @@ export function Table({
     </div>
   );
 }
-export function Metrics({ data, keys }: { data?: Row; keys: string[] }) {
+/**
+ * Figures as tiles. A tile with an entry in `links` opens the list behind
+ * that figure; the others are plain figures.
+ */
+export function Metrics({
+  data,
+  keys,
+  links = {},
+  titles = {},
+}: {
+  data?: Row;
+  keys: string[];
+  links?: Partial<Record<string, string>>;
+  titles?: Partial<Record<string, string>>;
+}) {
   return (
     <div className="po-metrics">
-      {keys.map((key) => (
-        <article key={key}>
-          <span>{label(key)}</span>
-          <strong>
-            {number(data?.[key], 2)}
-            {key.endsWith("percentage") && data?.[key] !== null ? "%" : ""}
-          </strong>
-        </article>
-      ))}
+      {keys.map((key) => {
+        const body = (
+          <>
+            <span>{titles[key] ?? label(key)}</span>
+            <strong>
+              {number(data?.[key], 2)}
+              {key.endsWith("percentage") && data?.[key] !== null ? "%" : ""}
+            </strong>
+          </>
+        );
+        const to = links[key];
+        return (
+          <article key={key} className={to ? "po-metric-link" : undefined}>
+            {to ? (
+              <Link href={to} aria-label={`${titles[key] ?? label(key)}: ${number(data?.[key], 2)}. Show the list`}>
+                {body}
+                <small aria-hidden="true">View list →</small>
+              </Link>
+            ) : (
+              body
+            )}
+          </article>
+        );
+      })}
     </div>
   );
 }

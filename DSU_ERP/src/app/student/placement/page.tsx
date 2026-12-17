@@ -10,7 +10,7 @@ import {
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ drive?: string }>;
+  searchParams: Promise<{ drive?: string; view?: string }>;
 }) {
   const query = await searchParams;
   const [opportunities, record] = await Promise.all([
@@ -20,7 +20,7 @@ export default async function Page({
   ]);
   return (
     <>
-      <PlacementBoard initial={opportunities.data} driveId={query.drive} />
+      <PlacementBoard initial={opportunities.data} driveId={query.drive} view={query.view} />
       {record && <PlacementRecord record={record.data} />}
     </>
   );

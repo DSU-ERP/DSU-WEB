@@ -633,3 +633,11 @@
 .st-mail-setting p { margin: 0; font-size: 13px; line-height: 1.5; max-width: 62ch; }
 .st-mail-toggle { flex: none; display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: 13px; cursor: pointer; }
 .st-mail-toggle input { width: 18px; height: 18px; accent-color: var(--st-good); }
+
+/* Figures that open their list: the whole card is the link. */
+.st-kpi-link { position: relative; transition: background .15s ease-out, border-color .15s ease-out; }
+.st-kpi-hit { position: absolute; inset: 0; z-index: 1; border: 0; border-radius: inherit; background: transparent; cursor: pointer; }
+.st-kpi-link:hover { border-color: color-mix(in srgb, var(--st-text) 28%, var(--st-line)); background: color-mix(in srgb, var(--st-panel) 92%, var(--st-text) 8%); }
+.st-kpi-hit:focus-visible { outline: 2px solid var(--st-text); outline-offset: 2px; }
+.st-dash-kpis .st-kpi-link:has(.st-kpi-hit[aria-pressed="true"]) { border-color: var(--st-text); }
+@media (prefers-reduced-motion: reduce) { .st-kpi-link { transition: none; } }

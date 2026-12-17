@@ -64,8 +64,8 @@ export default async function CompanyEditor({
       )}
       {!newRecord && (
         <>
-          <Metrics data={totals} keys={["drives", "openings", "registered", "selected", "rounds"]} />
-          <section className="erp-panel">
+          <Metrics data={totals} keys={["drives", "openings", "registered", "selected", "rounds"]} links={{ drives: "#company-drives" }} />
+          <section id="company-drives" className="erp-panel po-anchor">
             <h2>Drives by this company</h2>
             {rows.length ? (
               <Table

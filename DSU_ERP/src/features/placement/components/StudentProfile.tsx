@@ -76,6 +76,10 @@ export function StudentProfile({
           accepted_offers: offers.filter((o) => o.status === "accepted").length,
           highest_package: highest,
         }}
+        links={Object.fromEntries([
+          ...["drives_applied", "companies_interviewed", "rounds_attended", "rounds_cleared", "absences", "selected"].map((k) => [k, "#participation"]),
+          ...["total_offers", "active_offers", "accepted_offers"].map((k) => [k, "#offers"]),
+        ])}
         keys={[
           "drives_applied",
           "companies_interviewed",
@@ -116,7 +120,7 @@ export function StudentProfile({
           )}
         </section>
       </div>
-      <section className="erp-panel">
+      <section id="participation" className="erp-panel po-anchor">
         <h2>Drive participation &amp; round history</h2>
         <Table
           caption="Student registrations"
@@ -154,7 +158,7 @@ export function StudentProfile({
           )}
         />
       </section>
-      <section className="erp-panel">
+      <section id="offers" className="erp-panel po-anchor">
         <h2>All offers</h2>
         <Table
           caption="Student offer history"

@@ -4,13 +4,18 @@ import { ArrowUpRight, BriefcaseBusiness, CalendarClock, CalendarDays, CircleChe
 import { studentFetch } from "../lib/client";
 import { PageTitle, Metric, Empty, ErrorNote } from "./UI";
 import { applicationStage, deadlineLabel, statusText } from "../lib/progress";
-type Filter = "all" | "eligible" | "applied" | "closing";
+type Filter = "all" | "eligible" | "open" | "applied" | "closing" | "selected";
 const FILTERS: [Filter, string][] = [
   ["all", "All"],
   ["eligible", "Eligible for me"],
+  ["open", "Open for registration"],
   ["closing", "Closing within 7 days"],
   ["applied", "My applications"],
+  ["selected", "Selected or placed"],
 ];
+/** A filter named in the address (?view=), as dashboard figures link to it. */
+const filterFrom = (view?: string): Filter =>
+  FILTERS.some(([value]) => value === view) ? (view as Filter) : "all";
 const closingSoon = (drive: Opportunity) => {
   const deadline = deadlineLabel(drive.registration_deadline);
   return deadline.open && deadline.tone !== "neutral";
@@ -135,9 +140,12 @@ function offerFacts(drive: Opportunity): [string, string | null | undefined][] {
 export function PlacementBoard({
   initial,
   driveId,
+  view,
 }: {
   initial: OpportunityList;
   driveId?: string;
+  /** The list to start on, for example "applied" from the dashboard. */
+  view?: string;
 }) {
   const [data, setData] = useState(initial),
     [search, setSearch] = useState(""),
@@ -151,7 +159,7 @@ export function PlacementBoard({
     [resumes, setResumes] = useState<{ rows: ResumeFile[]; storage: boolean } | null>(null),
     [resumeId, setResumeId] = useState(""),
     [uploading, setUploading] = useState(false),
-    [filter, setFilter] = useState<Filter>("all");
+    [filter, setFilter] = useState<Filter>(() => filterFrom(view));
   const matches = (drive: Opportunity, value: Filter) =>
     value === "eligible"
       ? openForMe(drive)
@@ -159,7 +167,16 @@ export function PlacementBoard({
         ? !!drive.application
         : value === "closing"
           ? closingSoon(drive)
-          : true;
+          : value === "open"
+            ? deadlineLabel(drive.registration_deadline).open
+            : value === "selected"
+              ? ["selected", "placed"].includes(String(drive.application?.status))
+              : true;
+  // A figure shows its list: choose the filter and bring the list into view.
+  const show = (value: Filter) => {
+    setFilter(value);
+    requestAnimationFrame(() => document.getElementById("drives")?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const visible = data.rows.filter((drive) => matches(drive, filter));
   const dialog = useRef<HTMLDialogElement>(null);
   // A synchronous lock: state updates land on the next render, so a quick
@@ -278,20 +295,23 @@ export function PlacementBoard({
       />
       <dl className="st-dash-kpis" aria-label="Placement drives at a glance">
         {[
-          { label: "Published drives", value: data.total, note: "Shared by the placement office", Icon: BriefcaseBusiness },
-          { label: "Open & eligible for you", value: data.rows.filter(openForMe).length, note: data.total > data.rows.length ? "On this page" : "Ready to register", Icon: CircleCheck },
-          { label: "Closing within 7 days", value: data.rows.filter(closingSoon).length, note: "Register before they close", Icon: CalendarClock },
-          { label: "Your applications", value: data.rows.filter((item) => item.application).length, note: data.total > data.rows.length ? "On this page" : "Drives you registered for", Icon: ClipboardList },
-        ].map(({ label, value, note, Icon }) => (
-          <div key={label} className="st-dash-card">
+          { label: "Published drives", value: data.total, note: "Shared by the placement office", Icon: BriefcaseBusiness, list: "all" as Filter },
+          { label: "Open & eligible for you", value: data.rows.filter(openForMe).length, note: data.total > data.rows.length ? "On this page" : "Ready to register", Icon: CircleCheck, list: "eligible" as Filter },
+          { label: "Closing within 7 days", value: data.rows.filter(closingSoon).length, note: "Register before they close", Icon: CalendarClock, list: "closing" as Filter },
+          { label: "Your applications", value: data.rows.filter((item) => item.application).length, note: data.total > data.rows.length ? "On this page" : "Drives you registered for", Icon: ClipboardList, list: "applied" as Filter },
+        ].map(({ label, value, note, Icon, list }) => (
+          <div key={label} className="st-dash-card st-kpi-link">
             <dt>{label}</dt>
             <dd>{value}</dd>
             <dd className="st-dash-kpi-note">{note}</dd>
             <span className="st-dash-kpi-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8} /></span>
+            <button type="button" className="st-kpi-hit" onClick={() => show(list)} aria-pressed={filter === list}>
+              <span className="st-visually-hidden">Show {label.toLowerCase()}</span>
+            </button>
           </div>
         ))}
       </dl>
-      <div className="st-dash-card st-pl-toolbar">
+      <div id="drives" className="st-dash-card st-pl-toolbar">
         <form
           className="st-pl-search"
           onSubmit={(e) => {

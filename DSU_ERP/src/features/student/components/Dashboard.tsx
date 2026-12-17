@@ -66,6 +66,10 @@ export type DashboardData = {
   next: { title: string; reason: string; href: string; label: string };
   academicEligibility: boolean | null;
 };
+/** The placement list behind an application stage. */
+const stageList = (label: string) =>
+  /^(selected|placed)$/i.test(label) ? "/student/placement?view=selected#drives" : "/student/placement?view=applied#drives";
+
 export function ReadinessRing({ data }: { data: DashboardData }) {
   return (
     <div
@@ -189,11 +193,11 @@ export function Dashboard({ data, skills, skillsError, notices = null, careerInt
 
       <dl className="st-home-stats" aria-label="Your progress at a glance">
         {[
-          { label: "Interviews completed", value: data.sessions, note: data.plans + " saved plans" },
-          { label: "Assessments completed", value: data.assessments, note: "Completed attempts" },
-          { label: "Day preparation streak", value: data.streak.current, note: `Best streak: ${data.streak.best} ${data.streak.best === 1 ? "day" : "days"}` },
-          { label: "Official CGPA", value: standing.value, note: standing.note },
-        ].map((item) => <div key={item.label} title={item.note}><dt>{item.label}</dt><dd>{item.value}</dd></div>)}
+          { label: "Interviews completed", value: data.sessions, note: data.plans + " saved plans", href: "/student/interview" },
+          { label: "Assessments completed", value: data.assessments, note: "Completed attempts", href: "/student/assessments" },
+          { label: "Day preparation streak", value: data.streak.current, note: `Best streak: ${data.streak.best} ${data.streak.best === 1 ? "day" : "days"}`, href: null },
+          { label: "Official CGPA", value: standing.value, note: standing.note, href: null },
+        ].map((item) => <div key={item.label} title={item.note} className={item.href ? "st-kpi-link" : undefined}><dt>{item.label}</dt><dd>{item.value}</dd>{item.href && <Link className="st-kpi-hit" href={item.href}><span className="st-visually-hidden">Open {item.label.toLowerCase()}</span></Link>}</div>)}
       </dl>
 
       <div className="st-home-columns">
@@ -208,7 +212,7 @@ export function Dashboard({ data, skills, skillsError, notices = null, careerInt
 
           <section className="st-home-section st-home-applications" aria-labelledby="home-applications-title">
             <header><h2 id="home-applications-title">Placement journey</h2><Link href="/student/placement">Explore drives<ArrowUpRight size={14} /></Link></header>
-            <dl className="st-home-pipeline">{pipeline.map(([label, count]) => <div key={String(label)}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
+            <dl className="st-home-pipeline">{pipeline.map(([label, count]) => <div key={String(label)} className="st-kpi-link"><dt>{label}</dt><dd>{count}</dd><Link className="st-kpi-hit" href={stageList(String(label))}><span className="st-visually-hidden">Show {String(label).toLowerCase()} applications</span></Link></div>)}</dl>
             {data.applications.length ? <div className="st-home-rows">{data.applications.slice(0, 5).map((item) => <Link key={item.id} href={`/student/placement?drive=${item.drive_id}`}><div><strong>{item.company}</strong><span>{item.title}</span></div><small className="st-tag">{statusText(item.status)}</small></Link>)}</div> : <p className="st-home-quiet">Your applications will appear here when you register for a placement drive.</p>}
           </section>
         </div>
@@ -281,10 +285,10 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
     official.source_batch && `Batch ${official.source_batch}`,
   ].filter((item): item is string => !!item);
   const kpis = [
-    { label: "Official CGPA", value: standing.value, note: standing.band, Icon: GraduationCap, tone: "academic" },
-    { label: "Applications", value: applications, note: "Drives you registered for", Icon: ClipboardList, tone: "applications" },
-    { label: "Offers", value: offers, note: "Selected or placed", Icon: Trophy, tone: "offers" },
-    { label: "Open deadlines", value: openDeadlines.length, note: closingSoon ? `${closingSoon} closing within a week` : "Drives open for registration", Icon: CalendarClock, tone: "deadlines" },
+    { label: "Official CGPA", value: standing.value, note: standing.band, Icon: GraduationCap, tone: "academic", href: null },
+    { label: "Applications", value: applications, note: "Drives you registered for", Icon: ClipboardList, tone: "applications", href: "/student/placement?view=applied#drives" },
+    { label: "Offers", value: offers, note: "Selected or placed", Icon: Trophy, tone: "offers", href: "/student/placement?view=selected#drives" },
+    { label: "Open deadlines", value: openDeadlines.length, note: closingSoon ? `${closingSoon} closing within a week` : "Drives open for registration", Icon: CalendarClock, tone: "deadlines", href: "/student/placement?view=open#drives" },
   ];
   const stageTotal = pipeline.reduce((sum, [, count]) => sum + count, 0);
   return (
@@ -298,12 +302,13 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
       </header>
 
       <dl className="st-dash-kpis" aria-label="Your placement at a glance">
-        {kpis.map(({ label, value, note, Icon, tone }) => (
-          <div key={label} className="st-dash-card" data-tone={tone}>
+        {kpis.map(({ label, value, note, Icon, tone, href }) => (
+          <div key={label} className={href ? "st-dash-card st-kpi-link" : "st-dash-card"} data-tone={tone}>
             <dt>{label}</dt>
             <dd>{value}</dd>
             <dd className="st-dash-kpi-note">{note}</dd>
             <span className="st-dash-kpi-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8} /></span>
+            {href && <Link className="st-kpi-hit" href={href}><span className="st-visually-hidden">Show {label.toLowerCase()}</span></Link>}
           </div>
         ))}
       </dl>
@@ -332,7 +337,7 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
             <div className="st-dash-stagebar" aria-hidden="true">
               {stageTotal ? pipeline.map(([label, count]) => count > 0 && <span key={label} data-stage={label} style={{ flexGrow: count }} />) : <span data-stage="empty" />}
             </div>
-            <dl className="st-dash-stages">{pipeline.map(([label, count]) => <div key={label} data-stage={label} data-active={count > 0 || undefined}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
+            <dl className="st-dash-stages">{pipeline.map(([label, count]) => <div key={label} className="st-kpi-link" data-stage={label} data-active={count > 0 || undefined}><dt>{label}</dt><dd>{count}</dd><Link className="st-kpi-hit" href={stageList(label)}><span className="st-visually-hidden">Show {label.toLowerCase()} applications</span></Link></div>)}</dl>
             {data.applications.length ? (
               <table className="st-dash-table">
                 <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
