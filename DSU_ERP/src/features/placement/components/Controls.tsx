@@ -1,5 +1,5 @@
 "use client";
-import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useState, useTransition } from "react";
+import { createContext, startTransition, useActionState, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { changePlacement, type MutationState } from "@/app/placement/actions";
 import { submitDriveChange } from "@/app/placement/approvals/actions";
@@ -42,6 +42,7 @@ export function ChangeForm({
   destructive = false,
   validate,
   onSaved,
+  confirm,
 }: {
   action: string;
   base?: Row;
@@ -53,13 +54,17 @@ export function ChangeForm({
   validate?: keyof typeof VALIDATORS;
   /** Called once after a successful save, for example to close an inline editor. */
   onSaved?: () => void;
+  /** Ask before sending, for example when the change notifies students. */
+  confirm?: { title: string; body: React.ReactNode; yes: string };
 }) {
   const router = useRouter(),
     // Held in a ref so a new callback each render never re-runs the save effect.
     saved = useRef(onSaved),
     request = useRef<{ key: string; payload: string } | null>(null),
     formRef = useRef<HTMLFormElement>(null),
-    summaryRef = useRef<HTMLDivElement>(null);
+    summaryRef = useRef<HTMLDivElement>(null),
+    confirmRef = useRef<HTMLDialogElement>(null),
+    waiting = useRef<FormData | null>(null);
   const [problems, setProblems] = useState<FieldProblem[]>([]);
   const [state, dispatch, pending] = useActionState(
     async (prev: MutationState, form: FormData) => {
@@ -145,8 +150,20 @@ export function ChangeForm({
       }
     }
     const data = new FormData(form);
+    if (confirm) {
+      waiting.current = data;
+      confirmRef.current?.showModal();
+      return;
+    }
     startTransition(() => dispatch(data));
   };
+  const confirmed = () => {
+    const data = waiting.current;
+    waiting.current = null;
+    confirmRef.current?.close();
+    if (data) startTransition(() => dispatch(data));
+  };
+  const titleId = useId();
   // Fixing a field clears its message.
   const clearProblem = (event: React.FormEvent<HTMLFormElement>) => {
     if (!problems.length) return;
@@ -160,6 +177,7 @@ export function ChangeForm({
     el?.focus({ preventScroll: true });
   };
   return (
+    <>
     <form ref={formRef} onSubmit={submitForm} onInput={clearProblem} onChange={clearProblem} className="po-form" noValidate={!!validate}>
       <ProblemsContext.Provider value={problems}>
       <fieldset disabled={pending}>
@@ -194,6 +212,21 @@ export function ChangeForm({
       </fieldset>
       </ProblemsContext.Provider>
     </form>
+    {confirm && (
+      <dialog ref={confirmRef} className="po-confirm" aria-labelledby={titleId} onClose={() => { waiting.current = null; }}>
+        <h2 id={titleId}>{confirm.title}</h2>
+        <p>{confirm.body}</p>
+        <div className="po-confirm-actions">
+          <button type="button" className="erp-secondary" onClick={() => confirmRef.current?.close()} autoFocus>
+            Cancel
+          </button>
+          <button type="button" className="erp-primary" onClick={confirmed}>
+            {confirm.yes}
+          </button>
+        </div>
+      </dialog>
+    )}
+    </>
   );
 }
 

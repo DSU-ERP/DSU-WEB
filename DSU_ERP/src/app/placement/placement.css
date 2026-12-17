@@ -3821,3 +3821,60 @@ html:has(.po-shell) {
   .po-walk-nav { justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) { .po-walk-steps button { transition: none; } }
+
+/* Drive page: "Add a student" has its own panel. */
+#add-student .po-add-student { margin: 0; padding: 0; border: 0; }
+
+/* Drive page: the students list, last on the page and closed until opened. */
+.po-students-list { padding: 0 !important; overflow: hidden; }
+.po-students-list > summary {
+  display: flex; align-items: center; gap: 0.5rem 1rem; flex-wrap: wrap;
+  padding: 1.125rem 1.25rem; cursor: pointer; list-style: none;
+  transition: background 0.15s ease-out;
+}
+.po-students-list > summary::-webkit-details-marker { display: none; }
+.po-students-list > summary::before {
+  content: ""; width: 0.5rem; height: 0.5rem; flex: none;
+  border-right: 2px solid currentColor; border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg); transition: transform 0.2s cubic-bezier(0.25, 1, 0.5, 1);
+}
+.po-students-list[open] > summary::before { transform: rotate(45deg); }
+.po-students-list > summary:hover { background: var(--po-highlight); }
+.po-students-list > summary:focus-visible { outline: 2px solid var(--po-text); outline-offset: -2px; }
+.po-students-list-title { font-size: 0.9375rem; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
+.po-students-list-meta { font-size: 0.8125rem; color: var(--erp-muted); }
+.po-students-list-body { padding: 0 1.25rem 1.25rem; border-top: 1px solid var(--po-frame-line, var(--erp-border)); }
+.po-students-list-body > .po-filters { margin: 1.25rem 0 1rem; }
+
+/* Candidates: selection bar, a table that fits the window, page links under it. */
+.po-cand-bar { display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem; font-size: 0.8125rem; color: var(--erp-muted); }
+.po-cand-bar .erp-secondary { min-height: 2.25rem; }
+.po-cand > .erp-pagination { margin-top: 0.75rem; padding-top: 0.75rem; border-top: 0; }
+@media (min-width: 900px) {
+  .po-shell .po-cand-table .erp-table-scroll { overflow-x: visible; }
+  .po-cand-table .po-table { width: 100%; white-space: normal; }
+  .po-shell .po-cand-table .erp-table th { padding: 0.75rem 0.5rem; letter-spacing: 0.04em; white-space: nowrap; }
+  .po-shell .po-cand-table .erp-table td { padding: 0.75rem 0.5rem; }
+  .po-cand-table td:nth-child(2) { white-space: nowrap; }
+  .po-cand-table th:first-child, .po-cand-table td:first-child { width: 3.5rem; }
+}
+
+/* Candidates: the two bulk actions, side by side as equal cards. */
+.po-bulk { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; align-items: start; }
+.po-bulk-card {
+  display: flex; flex-direction: column; gap: 0.875rem; min-width: 0;
+  padding: 1.125rem 1.25rem; border: 1px solid var(--po-frame-line, var(--erp-border)); border-radius: 0.625rem;
+  background: var(--po-surface);
+}
+.po-bulk-card > header { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; flex-wrap: wrap; }
+.po-shell .po-bulk-card h3 { margin: 0; font-size: 0.9375rem; }
+.po-bulk-count { padding: 0.1875rem 0.625rem; border-radius: 999px; background: var(--po-highlight); font-size: 0.75rem; font-variant-numeric: tabular-nums; }
+.po-bulk-field { display: flex; flex-direction: column; gap: 0.375rem; margin: 0; font-size: 0.75rem; font-weight: 500; color: var(--erp-muted); }
+.po-bulk-field select { width: 100%; max-width: 24rem; min-height: 2.5rem; color: var(--po-text); }
+.po-bulk-card .po-bulk-hint { margin: 0; line-height: 1.6; }
+.po-bulk-card .po-form-actions { margin-top: 0.75rem; flex-wrap: wrap; }
+.po-bulk-card .po-form > fieldset > .po-note { margin: 0.75rem 0 0; line-height: 1.6; }
+@media (max-width: 900px) { .po-bulk { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) {
+  .po-students-list > summary, .po-students-list > summary::before { transition: none; }
+}

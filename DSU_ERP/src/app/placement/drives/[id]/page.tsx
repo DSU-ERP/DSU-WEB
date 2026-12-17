@@ -14,6 +14,7 @@ import { DriveWalkthrough, type WalkthroughStep } from "@/features/placement/com
 import { AddDriveStudent } from "@/features/placement/components/AddDriveStudent";
 import { driveAudience, driveRounds } from "@/features/placement/lib/company";
 import { RoundSchedulePanel } from "@/features/placement/components/RoundSchedule";
+import { StudentsList } from "@/features/placement/components/StudentsList";
 export default async function DrivePage({
   params,
   searchParams,
@@ -110,10 +111,10 @@ export default async function DrivePage({
     {
       key: "candidates",
       title: "Candidates",
-      about: "Register students, one at a time or in bulk from the candidates table.",
+      about: "Register students, one at a time or in bulk from the students list.",
       status: `${count("registered")} registered · ${count("interested")} interested · ${count("eligible")} eligible`,
       done: count("registered") > 0,
-      action: { label: "Add or register students", href: "#candidates" },
+      action: { label: "Add or register students", href: "#add-student" },
     },
     {
       key: "rounds",
@@ -131,7 +132,7 @@ export default async function DrivePage({
       about: "Create offers for students who cleared every round.",
       status: `${count("selected")} selected · ${count("active_offers")} active offer${count("active_offers") === 1 ? "" : "s"}`,
       done: count("active_offers") > 0,
-      action: { label: "Create offers", href: "#candidates" },
+      action: { label: "Create offers", href: "#students-list" },
     },
   ];
   // Opened from a company's page: go back there rather than to all drives.
@@ -239,44 +240,51 @@ export default async function DrivePage({
         />
         </div>
       )}
-      <Filters
-        path={`drives/${id}`}
-        query={query}
-        fields={[
-          { key: "search" },
-          {
-            key: "pool",
-            title: "Student pool",
-            options: [
-              "eligible",
-              "invited",
-              "interested",
-              "not-interested",
-              "registered",
-              "selected",
-              "blocked",
-            ],
-          },
-          {
-            key: "round",
-            title: "Current round",
-            options: (drive.rounds as string[]).map((_, i) => String(i + 1)),
-          },
-        ]}
-      />
-      <section id="candidates" className="erp-panel po-anchor" aria-label="Candidates">
+      <section id="add-student" className="erp-panel po-anchor" aria-label="Add a student">
         <AddDriveStudent driveId={id} />
-        <DriveCandidates
-          key={JSON.stringify(report.rows)}
-          drive={drive}
-          rows={report.rows}
-        />
-        <Pagination report={report} path={`drives/${id}`} query={query} />
       </section>
       {/* Only the officer who posted the drive, or the Chief, may delete it (the database enforces this too). */}
       {(drive.submitted_by ? drive.submitted_by === session.id : false) || (await insightsAllowed()) ? (
         <DeleteRecord kind="drive" record={drive} back="/placement/drives" />
       ) : null}
+      {/* The full list sits last, closed until opened (or while a search, filter or page is chosen). */}
+      <StudentsList
+        id="students-list"
+        open={["search", "pool", "round", "page"].some((key) => Boolean(query[key]))}
+        total={Number(report.pagination?.total) || 0}
+      >
+        <Filters
+          path={`drives/${id}`}
+          query={query}
+          fields={[
+            { key: "search" },
+            {
+              key: "pool",
+              title: "Student pool",
+              options: [
+                "eligible",
+                "invited",
+                "interested",
+                "not-interested",
+                "registered",
+                "selected",
+                "blocked",
+              ],
+            },
+            {
+              key: "round",
+              title: "Current round",
+              options: (drive.rounds as string[]).map((_, i) => String(i + 1)),
+            },
+          ]}
+        />
+        <DriveCandidates
+          key={JSON.stringify(report.rows)}
+          drive={drive}
+          rows={report.rows}
+          pagination={<Pagination report={report} path={`drives/${id}`} query={query} />}
+        />
+      </StudentsList>
     </>
   );
 }

@@ -36,7 +36,7 @@ export function AddDriveStudent({ driveId }: { driveId: string }) {
   return (
     <div className="po-add-student">
       <h3 id="po-add-student-title">Add a student</h3>
-      <p className="erp-muted">Register one student for this drive by name or USN.</p>
+      <p className="erp-muted">Register one student for this drive by name or USN. Eligibility, deadline and offer rules still apply.</p>
       <form className="cp-search" onSubmit={search} role="search" aria-labelledby="po-add-student-title">
         <Search size={15} aria-hidden="true" />
         <input value={term} onChange={(e) => setTerm(e.target.value)} placeholder="Name or USN" maxLength={100} aria-label="Find a student by name or USN" />
@@ -73,14 +73,22 @@ export function AddDriveStudent({ driveId }: { driveId: string }) {
           <ChangeForm
             key={chosen.id}
             action="registration.add"
-            base={{ drive_id: driveId, student_ids: [chosen.id] }}
+            // The officer adding a student by name is the go-ahead; no Interested response is needed.
+            base={{ drive_id: driveId, student_ids: [chosen.id], override_interest: true }}
             submit={`Register ${chosen.name}`}
             onSaved={() => { setChosen(null); setFound(null); setTerm(""); }}
+            confirm={{
+              title: `Register ${chosen.name}?`,
+              body: (
+                <>
+                  <strong>{chosen.name}</strong> ({chosen.usn}) will be registered for this drive and notified in their
+                  dashboard and by email.
+                </>
+              ),
+              yes: "Register and notify",
+            }}
           >
-            <label className="po-checkbox">
-              <input name="override_interest" type="checkbox" />
-              Register without a recorded Interested response
-            </label>
+            <p className="po-note">The student is notified in their dashboard and by email.</p>
           </ChangeForm>
         </div>
       )}

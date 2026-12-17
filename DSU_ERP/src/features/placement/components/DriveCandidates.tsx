@@ -2,7 +2,7 @@
 import { useState } from "react";
 import type { Row } from "@/features/placement/lib/types";
 import { number, text } from "@/features/placement/lib/types";
-import { Table, Facts } from "./UI";
+import { Table } from "./UI";
 import { ChangeForm, DateInput } from "./Controls";
 import {
   actionAllowed,
@@ -32,7 +32,16 @@ const BLOCKED: Record<CandidateAction, string> = {
 // A date n days from today, India time (YYYY-MM-DD).
 const replyDay = (n: number) => new Date(Date.now() + 5.5 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
 
-export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
+export function DriveCandidates({
+  drive,
+  rows,
+  pagination,
+}: {
+  drive: Row;
+  rows: Row[];
+  /** Page links, shown directly under the table. */
+  pagination?: React.ReactNode;
+}) {
   const [selected, setSelected] = useState<string[]>([]),
     [action, setAction] = useState<CandidateAction>("interest.record");
   const chosen = rows.filter((r) => selected.includes(String(r.student_id)));
@@ -47,9 +56,10 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
   const ready = allows(action) && (action !== "round.record" || (round !== null && round <= rounds.length));
   const open = registrationOpen(drive, today);
   return (
-    <>
-      <div className="po-actions">
+    <div className="po-cand">
+      <div className="po-cand-bar">
         <button
+          type="button"
           className="erp-secondary"
           onClick={() =>
             setSelected(all ? [] : rows.map((r) => String(r.student_id)))
@@ -57,8 +67,9 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
         >
           {all ? "Clear selection" : "Select this page"}
         </button>
-        <span>{number(chosen.length)} selected</span>
+        <span aria-live="polite">{number(chosen.length)} selected</span>
       </div>
+      <div className="po-cand-table">
       <Table
         caption="Drive candidate pool"
         rows={rows}
@@ -91,7 +102,6 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
           { key: "cgpa", title: "CGPA", numeric: true },
           { key: "backlogs", numeric: true },
           { key: "interest" },
-          { key: "status", title: "Recruitment status" },
           {
             key: "current_round",
             render: (r) =>
@@ -109,28 +119,18 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
                   ? "Already registered"
                   : "Meets requirements",
           },
-          { key: "current_category" },
-          {
-            key: "highest_package",
-            title: "Highest active (LPA)",
-            numeric: true,
-          },
         ]}
-        details={(r) => (
-          <>
-            {Array.isArray(r.results) && r.results.length ? (
-              r.results.map((v, i) => <Facts key={i} data={v as Row} />)
-            ) : (
-              <p>No round results recorded.</p>
-            )}
-          </>
-        )}
       />
-      <div className="po-split">
-        <section>
-          <h3>Act on selected candidates</h3>
-          <label className="po-note">
-            Action{" "}
+      </div>
+      {pagination}
+      <div className="po-bulk">
+        <section className="po-bulk-card" aria-labelledby="po-bulk-selected">
+          <header>
+            <h3 id="po-bulk-selected">Act on selected candidates</h3>
+            <span className="po-bulk-count">{number(chosen.length)} selected</span>
+          </header>
+          <label className="po-bulk-field">
+            Action
             <select
               aria-label="Action"
               value={action}
@@ -162,6 +162,18 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
                 action === "round.record"
                   ? "Apply result to selection"
                   : "Apply to selection"
+              }
+              confirm={
+                action === "registration.add"
+                  ? {
+                      title: chosen.length === 1 ? `Register ${chosen[0].name}?` : `Register ${number(chosen.length)} students?`,
+                      body:
+                        chosen.length === 1
+                          ? `${chosen[0].name} will be registered for this drive and notified in their dashboard and by email.`
+                          : `The ${number(chosen.length)} selected students will be registered for this drive. Each is notified in their dashboard and by email.`,
+                      yes: "Register and notify",
+                    }
+                  : undefined
               }
             >
               {action === "interest.record" && (
@@ -234,7 +246,7 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
               </p>
             </ChangeForm>
           ) : (
-            <p className="po-note">
+            <p className="po-note po-bulk-hint">
               {!chosen.length
                 ? "Select candidates first. Round, withdrawal and offer actions require every selected candidate to be registered."
                 : !allows(action)
@@ -243,23 +255,31 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
             </p>
           )}
         </section>
-        <section>
-          <h3>Register all interested</h3>
-          <p className="po-note">
-            Registers every eligible Interested student who is not already
-            registered, across all pages. Other candidates remain unchanged.
+        <section className="po-bulk-card" aria-labelledby="po-bulk-interested">
+          <header>
+            <h3 id="po-bulk-interested">Register all interested</h3>
+          </header>
+          <p className="po-note po-bulk-hint">
+            Registers every eligible student who marked Interested and is not
+            registered yet, across all pages. Each is notified in their
+            dashboard and by email. Other candidates stay unchanged.
           </p>
           {open ? (
             <ChangeForm
               action="registration.interested"
               base={{ drive_id: drive.id }}
-              submit="Register all eligible interested students"
+              submit="Register interested students"
+              confirm={{
+                title: "Register all interested students?",
+                body: "Every eligible student who marked Interested and is not registered yet will be registered for this drive and notified in their dashboard and by email.",
+                yes: "Register and notify",
+              }}
             />
           ) : (
-            <p className="po-note">Registration is closed for this drive.</p>
+            <p className="po-note po-bulk-hint">Registration is closed for this drive.</p>
           )}
         </section>
       </div>
-    </>
+    </div>
   );
 }
