@@ -147,6 +147,7 @@ export function PlacementBoard({
     [loading, setLoading] = useState(false),
     [acting, setActing] = useState(false),
     [confirmed, setConfirmed] = useState(false),
+    [confirmWithdraw, setConfirmWithdraw] = useState(false),
     [resumes, setResumes] = useState<{ rows: ResumeFile[]; storage: boolean } | null>(null),
     [resumeId, setResumeId] = useState(""),
     [uploading, setUploading] = useState(false),
@@ -171,6 +172,7 @@ export function PlacementBoard({
     const token = ++openSeq.current;
     setError("");
     setConfirmed(false);
+    setConfirmWithdraw(false);
     if (selected?.id !== id) {
       setResumes(null);
       setResumeId("");
@@ -235,8 +237,15 @@ export function PlacementBoard({
     }
   };
   const resumeRequired = selected?.origin === "company";
+  const canRegister = !!selected && !selected.application && selected.eligibility.eligible;
+  const withdrawable = !!selected?.application && ["registered", "in-progress", "selected"].includes(selected.application.status);
+  const withdrawYes = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirmWithdraw) withdrawYes.current?.focus();
+  }, [confirmWithdraw]);
   const apply = async (withdraw = false) => {
-    if (!selected || !confirmed) return;
+    // Registering needs the review box; withdrawing needs the red confirmation.
+    if (!selected || (withdraw ? !confirmWithdraw : !confirmed)) return;
     if (inFlight.current || acting || (!withdraw && resumeRequired && !resumeId)) return;
     inFlight.current = true;
     setActing(true);
@@ -687,43 +696,63 @@ export function PlacementBoard({
                     </p>
                   </fieldset>
                 )}
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                  />
-                  {selected.application
-                    ? "I confirm that I want to withdraw this active application."
-                    : "I have reviewed the role and requirements, and confirm my interest."}
-                </label>
+                {canRegister && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={confirmed}
+                      onChange={(e) => setConfirmed(e.target.checked)}
+                    />
+                    I have reviewed the role and requirements, and confirm my interest.
+                  </label>
+                )}
+                {selected.application?.status === "withdrawn" && (
+                  <p className="st-muted st-withdrawn-note">You withdrew this application. It is no longer with {selected.company}.</p>
+                )}
                 <ErrorNote message={error} />
-                <div className="st-actions">
-                  {!selected.application && (
-                    <button
-                      className="st-button"
-                      disabled={
-                        !selected.eligibility.eligible || !confirmed ||
-                        (resumeRequired && !resumeId) || acting || uploading
-                      }
-                      onClick={() => void apply()}
-                    >
-                      Register for this drive ↗
-                    </button>
-                  )}
-                  {selected.application &&
-                    ["registered", "in-progress", "selected"].includes(
-                      selected.application.status,
-                    ) && (
+                {withdrawable && confirmWithdraw ? (
+                  // Withdrawing is deliberate: a red confirmation that says what happens.
+                  <div className="st-confirm-danger" role="alertdialog" aria-labelledby="withdraw-title" aria-describedby="withdraw-text">
+                    <strong id="withdraw-title">Withdraw your application?</strong>
+                    <p id="withdraw-text">
+                      Your application for {selected.title} at {selected.company} will be withdrawn and the placement office will no longer
+                      consider you for this drive. If registration has closed, you cannot register again.
+                    </p>
+                    <div className="st-actions">
                       <button
-                        className="st-button st-button-secondary"
-                        disabled={!confirmed || acting}
+                        ref={withdrawYes}
+                        className="st-button st-button-danger"
+                        disabled={acting}
                         onClick={() => void apply(true)}
                       >
+                        {acting ? "Withdrawing…" : "Yes, withdraw"}
+                      </button>
+                      <button className="st-button st-button-secondary" disabled={acting} onClick={() => setConfirmWithdraw(false)}>
+                        Keep my application
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="st-actions">
+                    {!selected.application && (
+                      <button
+                        className="st-button"
+                        disabled={
+                          !canRegister || !confirmed ||
+                          (resumeRequired && !resumeId) || acting || uploading
+                        }
+                        onClick={() => void apply()}
+                      >
+                        Register for this drive ↗
+                      </button>
+                    )}
+                    {withdrawable && (
+                      <button className="st-button st-button-danger" disabled={acting} onClick={() => setConfirmWithdraw(true)}>
                         Withdraw application
                       </button>
                     )}
-                </div>
+                  </div>
+                )}
               </div>
             </div>
           </>

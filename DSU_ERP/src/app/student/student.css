@@ -3948,3 +3948,16 @@
   .st-dialog .st-actions { flex-direction: column; align-items: stretch; }
   .st-dialog .st-actions > .st-button { width: 100%; }
 }
+
+/* Withdrawing an application: a red-edged confirmation with the consequence spelt out. */
+.st-confirm-danger { display: grid; gap: 10px; margin-top: 14px; padding: 16px; border: 1px solid color-mix(in srgb, #b3323b 45%, transparent); border-radius: 10px; background: color-mix(in srgb, #b3323b 6%, var(--st-panel)); }
+.st-confirm-danger > strong { font-size: 14px; font-weight: 600; color: #9f2a33; }
+.st-dark .st-confirm-danger > strong { color: #f08a8e; }
+.st-confirm-danger > p { margin: 0; font-size: 12px; line-height: 1.6; color: var(--st-text); }
+.st-button-danger:hover:not(:disabled) { background: #9f2a33; border-color: #9f2a33; }
+.st-button-danger:focus-visible { outline: 2px solid #b3323b; outline-offset: 2px; }
+.st-withdrawn-note { margin-top: 12px; font-size: 12px; }
+@media (max-width: 640px) {
+  .st-confirm-danger .st-actions { flex-direction: column; align-items: stretch; }
+  .st-confirm-danger .st-actions > .st-button { width: 100%; justify-content: center; min-height: 44px; }
+}
