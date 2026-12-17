@@ -71,3 +71,23 @@ export function scheduleBody(form: RoundForm, revision?: number) {
     ...(revision ? { revision } : {}),
   };
 }
+
+// USNs found in a pasted list or a CSV/text file: tokens with both letters and
+// digits (so headers, names and phone numbers are skipped), upper-cased, once each.
+export function usnsFrom(text: string): string[] {
+  const seen = new Set<string>();
+  for (const token of text.split(/[^A-Za-z0-9]+/)) {
+    if (token.length >= 6 && token.length <= 20 && /[A-Za-z]/.test(token) && /\d/.test(token)) seen.add(token.toUpperCase());
+  }
+  return [...seen].slice(0, 5000);
+}
+
+export type ShortlistMatch = {
+  round: number;
+  name: string;
+  pass: { id: string; usn: string }[];
+  rest: { id: string; usn: string }[];
+  notAwaiting: { usn: string; status: string; round: number }[];
+  unknown: string[];
+  applied: boolean;
+};

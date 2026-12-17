@@ -28,3 +28,10 @@ test("An online round drops the venue; an existing schedule fills the form", () 
   const filled = formFor({ id: "s", round_number: 1, starts_local: "2026-12-23T14:00", ends_local: "2026-12-23T15:30", mode: "online", venue: "", meeting_link: "https://m", instructions: "", revision: 3, text: "" });
   assert.deepEqual([filled.date, filled.start, filled.end, filled.mode], ["2026-12-23", "14:00", "15:30", "online"]);
 });
+
+import { usnsFrom } from "../src/features/placement/lib/rounds";
+test("USNs are read from a pasted sheet, skipping headers, names and phone numbers", () => {
+  const sheet = "USN,Name,Phone\neng23cs0001,Asha Rao,9876543210\nENG23CS0002 , Bharath,\nENG23CS0001\n";
+  assert.deepEqual(usnsFrom(sheet), ["ENG23CS0001", "ENG23CS0002"]);
+  assert.deepEqual(usnsFrom("  \n"), []);
+});

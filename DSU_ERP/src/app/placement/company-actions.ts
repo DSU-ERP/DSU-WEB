@@ -9,7 +9,7 @@ import { randomUUID } from "node:crypto";
 import { officerSession, placementMutate, placementRead } from "@/features/placement/lib/server";
 import type { Report } from "@/features/placement/lib/types";
 import type { AudiencePreview, AudienceSpec, AudienceStudent } from "@/features/placement/lib/company-types";
-import type { scheduleBody } from "@/features/placement/lib/rounds";
+import type { scheduleBody, ShortlistMatch } from "@/features/placement/lib/rounds";
 
 // Officer actions for company drive requests, audiences and portal access.
 // The backend re-checks the officer for every call.
@@ -83,6 +83,15 @@ export async function scheduleRound(
   if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
   const result = await post<{ notified: number; cancelled?: boolean }>(`/placement/drives/${driveId}/rounds/${round}`, body);
   if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
+  return result;
+}
+
+// Match (apply=false) or record (apply=true) a company's shortlist for one round.
+export async function shortlistRound(driveId: string, round: number, usns: string[], rest: "fail" | "absent" | "keep", apply: boolean) {
+  if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
+  if (!usns.length) return { ok: false, error: "No USNs were found in the list." } as const;
+  const result = await post<ShortlistMatch>(`/placement/drives/${driveId}/rounds/${round}/shortlist`, { usns: usns.slice(0, 5000), rest, apply });
+  if (result.ok && apply) revalidatePath(`/placement/drives/${driveId}`);
   return result;
 }
 

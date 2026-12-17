@@ -402,3 +402,11 @@
 .po-dark .po-round[data-scheduled="yes"] .po-round-number { background: #1d3a29; color: #8fd3a8; }
 .po-dark .po-rounds-message { background: #1d3a29; color: #bfe8cd; }
 .po-dark .erp-danger-link { color: #f06a6d; }
+.po-round-buttons { display: flex; gap: .5rem; flex-wrap: wrap; }
+.po-shortlist { display: grid; gap: .75rem; }
+.po-shortlist label { display: grid; gap: .3rem; font-size: .82rem; font-weight: 500; }
+.po-shortlist textarea, .po-shortlist select { font: inherit; font-weight: 400; padding: .45rem .6rem; border: 1px solid var(--erp-line, #cfd4da); border-radius: 8px; background: transparent; color: inherit; min-height: 2.5rem; }
+.po-shortlist-file input { font-size: .82rem; font-weight: 400; }
+.po-shortlist-match { display: grid; gap: .35rem; padding: .65rem .8rem; border-radius: 8px; background: var(--erp-panel-alt, #f2f4f7); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.po-shortlist-match p { margin: 0; }
+.po-dark .po-shortlist-match { background: #22272e; }

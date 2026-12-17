@@ -3,6 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, MapPin, Video } from "lucide-react";
 import { scheduleRound } from "@/app/placement/company-actions";
+import { ShortlistForm } from "./ShortlistForm";
 import { formFor, roundFormProblems, scheduleBody, type RoundForm, type RoundPlanRow } from "@/features/placement/lib/rounds";
 
 const FAILED = "The change could not be saved. Check your connection and try again.";
@@ -13,6 +14,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: string; rounds: RoundPlanRow[]; closed: boolean }) {
   const router = useRouter();
   const [editing, setEditing] = useState<number | null>(null);
+  const [listing, setListing] = useState<number | null>(null);
   const [form, setForm] = useState<RoundForm>(formFor(null));
   const [problems, setProblems] = useState<ReturnType<typeof roundFormProblems>>({});
   const [busy, setBusy] = useState(false);
@@ -20,6 +22,7 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
   const [error, setError] = useState("");
 
   const open = (row: RoundPlanRow) => {
+    setListing(null);
     setEditing(row.round);
     setForm(formFor(row.schedule));
     setProblems({});
@@ -79,10 +82,17 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
                   {row.absent ? ` · ${row.absent} absent` : ""}
                 </span>
               </div>
-              {editing !== row.round && !closed && (
-                <button type="button" className="erp-secondary" onClick={() => open(row)}>
-                  {row.schedule ? "Edit schedule" : "Schedule"}
-                </button>
+              {editing !== row.round && listing !== row.round && !closed && (
+                <div className="po-round-buttons">
+                  <button type="button" className="erp-secondary" onClick={() => open(row)}>
+                    {row.schedule ? "Edit schedule" : "Schedule"}
+                  </button>
+                  {row.awaiting > 0 && (
+                    <button type="button" className="erp-secondary" onClick={() => { setEditing(null); setListing(row.round); setMessage(""); }}>
+                      Apply shortlist
+                    </button>
+                  )}
+                </div>
               )}
             </div>
             {editing !== row.round && (
@@ -97,6 +107,7 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
                 )}
               </p>
             )}
+            {listing === row.round && <ShortlistForm driveId={driveId} row={row} onClose={() => setListing(null)} />}
             {editing === row.round && (
               <form
                 className="po-round-form"
