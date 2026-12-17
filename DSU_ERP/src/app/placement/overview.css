@@ -410,3 +410,58 @@
 .po-shortlist-match { display: grid; gap: .35rem; padding: .65rem .8rem; border-radius: 8px; background: var(--erp-panel-alt, #f2f4f7); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
 .po-shortlist-match p { margin: 0; }
 .po-dark .po-shortlist-match { background: #22272e; }
+
+/* Rounds and schedule as a queue: the rounds sit left to right in order,
+   joined by arrows; the round being worked on is highlighted and its form
+   opens full width underneath. Many rounds or a narrow screen scroll sideways. */
+.po-rounds .po-rounds-list {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(15rem, 1fr);
+  gap: 2rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  padding: 0.25rem 0.25rem 0.75rem;
+  margin: 0 -0.25rem;
+}
+.po-rounds .po-round {
+  position: relative;
+  scroll-snap-align: start;
+  align-content: start;
+  grid-template-rows: auto auto 1fr;
+  background: var(--po-surface, #fff);
+  border-color: var(--po-frame-line, var(--erp-border, #e3e6ea));
+  border-radius: 12px;
+}
+.po-rounds .po-round:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  top: 1.85rem;
+  right: -1.55rem;
+  width: 1.1rem;
+  height: 2px;
+  background: var(--po-frame-line, #c9c5bb);
+}
+.po-rounds .po-round:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: calc(1.85rem - 4px);
+  right: -1.6rem;
+  border: 5px solid transparent;
+  border-left-color: var(--po-frame-line, #c9c5bb);
+  border-right: 0;
+}
+.po-rounds .po-round-head { flex-wrap: nowrap; align-items: flex-start; }
+.po-rounds .po-round-title { flex: 1 1 auto; }
+.po-rounds .po-round-buttons { align-self: end; }
+.po-rounds .po-round-buttons .erp-secondary { flex: 1 1 auto; justify-content: center; min-height: 2.25rem; }
+.po-rounds .po-round-buttons .erp-secondary[aria-pressed="true"] { background: var(--po-highlight, #eceae4); border-color: var(--po-text, #1d1c19); }
+.po-rounds .po-round[data-active] { border-color: var(--po-text, #1d1c19); box-shadow: 0 0 0 1px var(--po-text, #1d1c19); }
+.po-round-workspace { margin-top: 0.75rem; padding: 1rem 1.1rem; border: 1px solid var(--po-frame-line, var(--erp-border, #e3e6ea)); border-radius: 12px; background: var(--po-highlight, #eceae4); }
+.po-shell .po-round-workspace > h3 { margin: 0 0 0.75rem; font-size: 0.95rem; font-weight: 500; }
+@media (max-width: 640px) {
+  .po-rounds .po-rounds-list { grid-auto-columns: 82%; gap: 1.5rem; }
+  .po-rounds .po-round:not(:last-child)::after { right: -1.2rem; width: 0.8rem; }
+  .po-rounds .po-round:not(:last-child)::before { right: -1.25rem; }
+}
