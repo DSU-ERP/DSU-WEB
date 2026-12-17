@@ -33,6 +33,8 @@ export type PlacementRecordData = {
     revision?: number;
     respond_by?: string | null;
     can_respond?: boolean;
+    /** Imported from the placement office's records: read-only for the student. */
+    recorded_by_office?: boolean;
     releases?: string[];
     released_for?: string | null;
   }[];
@@ -177,6 +179,9 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                   <span className={`st-chip st-chip-${tone(offer.status)}`}>{OFFER_STATUS[offer.status] ?? statusText(offer.status)}</span>
                   {offer.status === "released" && offer.released_for && (
                     <p className="st-offer-note">Released when you accepted the {offer.released_for} offer.</p>
+                  )}
+                  {offer.recorded_by_office && offer.status === "offered" && (
+                    <p className="st-offer-note">Recorded by the placement office. Contact them to change it.</p>
                   )}
                   {offer.can_respond && offer.revision !== undefined && (
                     <OfferResponse

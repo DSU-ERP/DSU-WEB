@@ -18,6 +18,8 @@ const ACTIONS: { value: CandidateAction; label: string }[] = [
   { value: "round.record", label: "Record round results" },
   { value: "registration.withdraw", label: "Withdraw candidates" },
   { value: "offer.create", label: "Create offers for selected candidates" },
+  { value: "correct.result", label: "Correct: undo the last round result" },
+  { value: "correct.reinstate", label: "Correct: reinstate withdrawn candidates" },
 ];
 
 /** Why an action is not offered for the current selection. */
@@ -27,7 +29,45 @@ const BLOCKED: Record<CandidateAction, string> = {
   "round.record": "Round results can only be recorded for registered or in-progress candidates on a drive that is not cancelled.",
   "registration.withdraw": "Only registered, in-progress or selected candidates without an offer can be withdrawn.",
   "offer.create": "Offers can only be created for selected candidates (all rounds passed) on a drive that is not cancelled.",
+  "correct.result": "A result can be undone only for candidates who are rejected, in progress or selected (without an offer) on a drive that is not cancelled.",
+  "correct.reinstate": "Only withdrawn candidates can be reinstated, on a drive that is not cancelled.",
 };
+
+/**
+ * The restriction column. A registered candidate who no longer meets the rules
+ * (an equal or higher offer elsewhere, or tightened criteria) is flagged so the
+ * officer can decide: the application is not closed automatically.
+ */
+function candidateNote(r: Row): string {
+  const active = ["registered", "in-progress", "selected"].includes(String(r.status));
+  if (!r.registration_id) return r.reason ? text(r.reason) : "Meets requirements";
+  if (!active || !r.reason) return "Already registered";
+  return r.reason === "Upward-only placement rule"
+    ? "Registered, but holds an equal or higher offer: cannot receive an offer here"
+    : `Registered, but no longer meets: ${text(r.reason)}`;
+}
+
+/** What a correction does, said before it is applied (the student is notified). */
+function correctionNotice(action: CandidateAction, rows: Row[]) {
+  const who = rows.length === 1 ? String(rows[0].name) : `${number(rows.length)} candidates`;
+  if (action === "correct.result")
+    return {
+      title: `Undo the last round result for ${who}?`,
+      body: (
+        <>
+          The latest recorded result is removed and {rows.length === 1 ? "they await" : "each awaits"} that round again.
+          The change and your reason are kept in the drive history, and {rows.length === 1 ? "the student is" : "each student is"} notified
+          in their dashboard and by email.
+        </>
+      ),
+      yes: "Undo and notify",
+    };
+  return {
+    title: `Reinstate ${who}?`,
+    body: `${rows.length === 1 ? "The application returns" : "Each application returns"} to where it stood before the withdrawal. The change and your reason are kept in the drive history, and ${rows.length === 1 ? "the student is" : "each student is"} notified in their dashboard and by email.`,
+    yes: "Reinstate and notify",
+  };
+}
 
 // A date n days from today, India time (YYYY-MM-DD).
 const replyDay = (n: number) => new Date(Date.now() + 5.5 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
@@ -112,12 +152,7 @@ export function DriveCandidates({
           {
             key: "reason",
             title: "Selection restrictions",
-            render: (r) =>
-              r.reason
-                ? text(r.reason)
-                : r.registration_id
-                  ? "Already registered"
-                  : "Meets requirements",
+            render: (r) => candidateNote(r),
           },
         ]}
       />
@@ -161,7 +196,9 @@ export function DriveCandidates({
               submit={
                 action === "round.record"
                   ? "Apply result to selection"
-                  : "Apply to selection"
+                  : action.startsWith("correct.")
+                    ? "Apply correction"
+                    : "Apply to selection"
               }
               confirm={
                 action === "registration.add"
@@ -173,7 +210,9 @@ export function DriveCandidates({
                           : `The ${number(chosen.length)} selected students will be registered for this drive. Each is notified in their dashboard and by email.`,
                       yes: "Register and notify",
                     }
-                  : undefined
+                  : action.startsWith("correct.")
+                    ? correctionNotice(action, chosen)
+                    : undefined
               }
             >
               {action === "interest.record" && (
@@ -238,6 +277,18 @@ export function DriveCandidates({
                   Student replies by
                   <DateInput name="respond_by" min={replyDay(0)} max={replyDay(60)} defaultValue={replyDay(7)} required />
                   <small className="po-note">The student accepts or declines in the app before this date; an unanswered offer expires.</small>
+                </label>
+              )}
+              {action.startsWith("correct.") && (
+                <label>
+                  Reason for the correction
+                  <textarea
+                    name="reason"
+                    required
+                    minLength={5}
+                    maxLength={500}
+                    placeholder="For example: the company's sheet listed the wrong USN"
+                  />
                 </label>
               )}
               <p className="po-note">

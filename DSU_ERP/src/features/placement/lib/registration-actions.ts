@@ -6,21 +6,28 @@
  *   in-progress -> in-progress | selected | rejected | withdrawn  (round results, withdraw)
  *   selected    -> placed (offer created) | withdrawn
  *   placed      -> selected only automatically, when its offer is declined or revoked
- *   rejected, withdrawn: final
+ *   rejected, withdrawn: final in the normal flow
+ *
+ * Corrections (with a written reason; the student is notified):
+ *   correct.result     undo the latest round result: rejected | selected | in-progress -> awaiting that round again
+ *   correct.reinstate  withdrawn -> where the candidate was (not when a released offer closed it)
  *
  * Withdraw is allowed from registered, in-progress or selected (a selected
  * registration has no active offer: creating one moves it to placed), and is
  * the one change still allowed on a cancelled drive. Interest and
  * registration need the drive open for registration.
  *
- * Offers: offered -> accepted | declined | revoked; accepted -> revoked.
+ * Offers: offered -> accepted | declined | revoked; accepted -> revoked;
+ * released -> offered (correct.offer); an unanswered offer's package can be corrected.
  */
 export type CandidateAction =
   | "interest.record"
   | "registration.add"
   | "round.record"
   | "registration.withdraw"
-  | "offer.create";
+  | "offer.create"
+  | "correct.result"
+  | "correct.reinstate";
 
 export type CandidateRow = {
   registration_id?: unknown;
@@ -58,6 +65,10 @@ export function actionAllowed(action: CandidateAction, row: CandidateRow, drive:
       return registered && (status === "registered" || status === "in-progress" || status === "selected");
     case "offer.create":
       return !cancelled && registered && status === "selected";
+    case "correct.result":
+      return !cancelled && registered && (status === "rejected" || status === "selected" || status === "in-progress");
+    case "correct.reinstate":
+      return !cancelled && registered && status === "withdrawn";
   }
 }
 

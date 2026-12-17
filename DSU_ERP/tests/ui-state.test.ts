@@ -148,6 +148,14 @@ test("drive candidates: actions follow the backend registration rules", () => {
   }
   for (const s of ["placed", "rejected", "withdrawn"])
     assert.equal(actionAllowed("registration.withdraw", reg(s), open, today), false, s);
+  // Corrections: undo a result where one is recorded and no offer is held; reinstate withdrawn.
+  for (const s of ["rejected", "selected", "in-progress"])
+    assert.equal(actionAllowed("correct.result", reg(s), open, today), true, s);
+  for (const s of ["registered", "placed", "withdrawn"])
+    assert.equal(actionAllowed("correct.result", reg(s), open, today), false, s);
+  assert.equal(actionAllowed("correct.reinstate", reg("withdrawn"), open, today), true);
+  assert.equal(actionAllowed("correct.reinstate", reg("rejected"), open, today), false);
+  assert.equal(actionAllowed("correct.reinstate", reg("withdrawn"), cancelled, today), false);
   assert.equal(actionAllowed("round.record", reg("registered"), cancelled, today), false);
   // Registration needs an open drive, eligibility and no registration yet.
   const fresh = { registration_id: null, eligible: true };

@@ -148,11 +148,22 @@ export function DriveEditor({
         <label>
           Status
           <select name="status" defaultValue={String(d.status || "upcoming")}>
-            {STATUSES.map((status) => (
+            {/* A new drive starts as upcoming or ongoing; status then moves forward. */}
+            {(existing ? STATUSES : STATUSES.filter((status) => status === "upcoming" || status === "ongoing")).map((status) => (
               <option key={status}>{status}</option>
             ))}
           </select>
         </label>
+        {existing && (
+          <label>
+            Reason for reopening
+            <input name="reopen_reason" maxLength={500} placeholder="Only when moving the status back" />
+            <small className="po-note">
+              Status moves forward: upcoming, ongoing, completed, or cancelled. Moving it back reopens the drive and needs a
+              reason. On a company someone owns, only the owner or the Chief can cancel, reopen or unpublish.
+            </small>
+          </label>
+        )}
         <label>
           Minimum CGPA
           <input

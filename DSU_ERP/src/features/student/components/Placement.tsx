@@ -59,7 +59,8 @@ export type Opportunity = {
   company_headquarters?: string | null;
   jd_file?: { id: string; filename: string; size: number } | null;
   eligibility: { eligible: boolean; gaps: string[]; basis: string };
-  application: { status: string; current_round: number } | null;
+  /** shared: false when the placement office registered the student and they have not confirmed sharing yet. */
+  application: { status: string; current_round: number; shared?: boolean } | null;
   // Only on the drive detail. Venue, link and instructions only for the round you are awaiting.
   schedules?: RoundSlot[];
 };
@@ -199,7 +200,9 @@ export function PlacementBoard({
       if (token !== openSeq.current) return;
       setSelected(drive);
       if (!dialog.current?.open) dialog.current?.showModal();
-      if (!drive.application) await loadResumes(undefined, token);
+      // Resumes are needed to apply, to apply again after withdrawing, or to confirm sharing.
+      if (!drive.application || drive.application.status === "withdrawn" || drive.application.shared === false)
+        await loadResumes(undefined, token);
     } catch (e) {
       if (token === openSeq.current) setError((e as Error).message);
     }
@@ -254,8 +257,16 @@ export function PlacementBoard({
     }
   };
   const resumeRequired = selected?.origin === "company";
-  const canRegister = !!selected && !selected.application && selected.eligibility.eligible;
+  // A student who withdrew may apply again while registration is open.
+  const canRegister =
+    !!selected && (!selected.application || selected.application.status === "withdrawn") && selected.eligibility.eligible;
   const withdrawable = !!selected?.application && ["registered", "in-progress", "selected"].includes(selected.application.status);
+  // Registered by the placement office: the student confirms sharing their profile with the company.
+  const needsConsent =
+    !!selected?.application &&
+    selected.application.shared === false &&
+    ["registered", "in-progress", "selected", "placed"].includes(selected.application.status);
+  const sharing = canRegister || needsConsent;
   const withdrawYes = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     if (confirmWithdraw) withdrawYes.current?.focus();
@@ -269,12 +280,14 @@ export function PlacementBoard({
     setError("");
     try {
       await studentFetch(
-        `opportunities/${selected.id}/${withdraw ? "withdraw" : "apply"}`,
+        `opportunities/${selected.id}/${withdraw ? "withdraw" : needsConsent ? "share" : "apply"}`,
         {
           method: "POST",
           body: withdraw
             ? { confirmed: true }
-            : { confirmed: true, consent: true, resumeFileId: resumeId || null },
+            : needsConsent
+              ? { consent: true, resumeFileId: resumeId || null }
+              : { confirmed: true, consent: true, resumeFileId: resumeId || null },
         },
       );
       // Refresh the drive and the list together after the change is saved.
@@ -670,7 +683,20 @@ export function PlacementBoard({
                 <p className="st-muted">{selected.eligibility.basis}</p>
               </section>
               <div className="st-form">
-                {!selected.application && selected.eligibility.eligible && (
+                {withdrawable && !selected.eligibility.eligible && selected.eligibility.gaps.length > 0 && (
+                  // Still registered, but no longer meets the rules: the placement office decides.
+                  <p className="st-muted st-withdrawn-note">
+                    You no longer meet this drive&apos;s requirements ({selected.eligibility.gaps.join("; ")}). Your application stays
+                    open, but this drive may not lead to an offer. The placement office will decide.
+                  </p>
+                )}
+                {needsConsent && (
+                  <p className="st-muted st-withdrawn-note">
+                    The placement office registered you for this drive. Confirm sharing your profile with {selected.company}:
+                    until you do, the company does not see your application.
+                  </p>
+                )}
+                {sharing && (
                   <fieldset className="st-apply-share">
                     <legend>Resume to share{resumeRequired ? "" : " (optional)"}</legend>
                     {resumes === null ? (
@@ -710,13 +736,13 @@ export function PlacementBoard({
                     )}
                     {/* Registering is the consent: the terms stay in plain view next to the button. */}
                     <p className="st-muted st-apply-consent">
-                      By registering, you agree to share {SHARED_FIELDS}
+                      By {needsConsent ? "confirming" : "registering"}, you agree to share {SHARED_FIELDS}
                       {resumeId ? ", and the selected resume," : ""} with {selected.company} once the placement office
                       releases applicants for this drive.
                     </p>
                   </fieldset>
                 )}
-                {canRegister && (
+                {sharing && (
                   <label>
                     <input
                       type="checkbox"
@@ -727,7 +753,10 @@ export function PlacementBoard({
                   </label>
                 )}
                 {selected.application?.status === "withdrawn" && (
-                  <p className="st-muted st-withdrawn-note">You withdrew this application. It is no longer with {selected.company}.</p>
+                  <p className="st-muted st-withdrawn-note">
+                    You withdrew this application. It is no longer with {selected.company}.
+                    {canRegister ? " You can apply again until registration closes." : ""}
+                  </p>
                 )}
                 <ErrorNote message={error} />
                 {withdrawable && confirmWithdraw ? (
@@ -754,16 +783,17 @@ export function PlacementBoard({
                   </div>
                 ) : (
                   <div className="st-actions">
-                    {!selected.application && (
+                    {sharing && (
                       <button
                         className="st-button"
-                        disabled={
-                          !canRegister || !confirmed ||
-                          (resumeRequired && !resumeId) || acting || uploading
-                        }
+                        disabled={!confirmed || (resumeRequired && !resumeId) || acting || uploading}
                         onClick={() => void apply()}
                       >
-                        Register for this drive ↗
+                        {needsConsent
+                          ? "Confirm and share my profile"
+                          : selected.application
+                            ? "Apply again ↗"
+                            : "Register for this drive ↗"}
                       </button>
                     )}
                     {withdrawable && (

@@ -5,14 +5,17 @@ import { useRouter } from "next/navigation";
 import { shortlistRound } from "@/app/placement/company-actions";
 import { usnsFrom, type RoundPlanRow, type ShortlistMatch } from "@/features/placement/lib/rounds";
 
-const REST = { fail: "Mark as not shortlisted", absent: "Mark as absent", keep: "Leave pending" } as const;
+// Leaving the others pending is the default: marking them failed is a decision the officer makes on purpose.
+const REST = { keep: "Leave pending (record later)", fail: "Mark as not shortlisted", absent: "Mark as absent" } as const;
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 
 // Paste or upload the company's shortlist for a round, check the match, then apply it.
 export function ShortlistForm({ driveId, row, onClose }: { driveId: string; row: RoundPlanRow; onClose: () => void }) {
   const router = useRouter();
   const [text, setText] = useState("");
-  const [rest, setRest] = useState<keyof typeof REST>("fail");
+  const [rest, setRest] = useState<keyof typeof REST>("keep");
+  // USNs that match nobody may be typos for a student who would then be failed.
+  const [checkedUnknown, setCheckedUnknown] = useState(false);
   const [match, setMatch] = useState<ShortlistMatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -69,7 +72,7 @@ export function ShortlistForm({ driveId, row, onClose }: { driveId: string; row:
       <label className="po-round-wide">
         Shortlisted USNs for {row.name}
         <textarea rows={5} value={text} placeholder="Paste the company's list: one USN per line, or the whole sheet"
-          onChange={(e) => { setText(e.target.value); setMatch(null); }} />
+          onChange={(e) => { setText(e.target.value); setMatch(null); setCheckedUnknown(false); }} />
       </label>
       <div className="po-shortlist-file">
         <input ref={picker} id={`shortlist-file-${row.round}`} type="file" accept=".csv,.txt,text/csv,text/plain" className="po-visually-hidden"
@@ -98,7 +101,7 @@ export function ShortlistForm({ driveId, row, onClose }: { driveId: string; row:
       </div>
       <label>
         Students awaiting {row.name} who are not on the list
-        <select value={rest} onChange={(e) => { setRest(e.target.value as keyof typeof REST); setMatch(null); }}>
+        <select value={rest} onChange={(e) => { setRest(e.target.value as keyof typeof REST); setMatch(null); setCheckedUnknown(false); }}>
           {Object.entries(REST).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
         </select>
       </label>
@@ -113,6 +116,13 @@ export function ShortlistForm({ driveId, row, onClose }: { driveId: string; row:
             <p>Skipped, not awaiting this round: {match.notAwaiting.map((r) => `${r.usn} (${r.status})`).join(", ")}.</p>
           )}
           {match.unknown.length > 0 && <p>Not registered for this drive: {match.unknown.join(", ")}.</p>}
+          {match.unknown.length > 0 && rest !== "keep" && (
+            <label className="po-checkbox">
+              <input type="checkbox" checked={checkedUnknown} onChange={(e) => setCheckedUnknown(e.target.checked)} />
+              I checked the unmatched USNs above. None is a typo for a student who would otherwise be marked{" "}
+              {rest === "fail" ? "not shortlisted" : "absent"}.
+            </label>
+          )}
         </div>
       )}
       <div className="po-round-actions">
@@ -121,7 +131,7 @@ export function ShortlistForm({ driveId, row, onClose }: { driveId: string; row:
             {busy ? "Checking…" : "Check the list"}
           </button>
         ) : (
-          <button type="button" className="erp-primary" disabled={busy || !match.pass.length}
+          <button type="button" className="erp-primary" disabled={busy || !match.pass.length || (match.unknown.length > 0 && rest !== "keep" && !checkedUnknown)}
             onClick={() => window.confirm(`Record ${row.name} results now? Every student affected is notified.`) && void run(true)}>
             {busy ? "Recording…" : "Record these results"}
           </button>
