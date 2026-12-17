@@ -374,3 +374,31 @@
 .po-publish small { font-size: .75rem; line-height: 1.5; color: var(--erp-muted); }
 .po-draft-note { margin: .75rem 0 1rem; padding: .75rem 1rem; border: 1px solid #e2c98a; border-radius: .5rem; background: var(--po-warning-bg); color: var(--po-warning); font-size: .8125rem; line-height: 1.5; }
 .po-draft-note strong { font-weight: 700; }
+
+/* Rounds and schedule on the drive page. */
+.po-rounds-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.po-round { border: 1px solid var(--erp-line, #e3e6ea); border-radius: 10px; padding: .85rem 1rem; display: grid; gap: .6rem; }
+.po-round-head { display: flex; align-items: center; gap: .75rem; flex-wrap: wrap; }
+.po-round-number { flex: none; width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center; font-weight: 600; font-size: .85rem; background: var(--erp-panel-alt, #f2f4f7); }
+.po-round[data-scheduled="yes"] .po-round-number { background: #e4f3ea; color: #1f6b3e; }
+.po-round-title { display: grid; gap: .1rem; flex: 1 1 14rem; min-width: 0; }
+.po-round-counts { font-size: .8rem; color: var(--erp-muted, #5c6570); }
+.po-round-slot { margin: 0; display: flex; align-items: center; gap: .45rem; font-size: .88rem; overflow-wrap: anywhere; }
+.po-round[data-scheduled="no"] .po-round-slot { color: var(--erp-muted, #5c6570); }
+.po-round-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .75rem 1rem; align-items: start; }
+.po-round-form label { display: grid; gap: .3rem; font-size: .82rem; font-weight: 500; }
+.po-round-form input, .po-round-form textarea { font: inherit; font-weight: 400; min-height: 2.5rem; padding: .45rem .6rem; border: 1px solid var(--erp-line, #cfd4da); border-radius: 8px; background: transparent; color: inherit; }
+.po-round-form input[aria-invalid="true"] { border-color: #ae292a; }
+.po-round-wide { grid-column: 1 / -1; }
+.po-round-mode { border: 0; margin: 0; padding: 0; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap; font-size: .82rem; }
+.po-round-mode legend { font-weight: 500; padding: 0; margin-bottom: .3rem; }
+.po-round-mode label { display: flex; align-items: center; gap: .35rem; font-weight: 400; min-height: 2.5rem; }
+.po-round-mode input { min-height: auto; }
+.po-round-note { margin: 0; font-size: .8rem; color: var(--erp-muted, #5c6570); }
+.po-round-actions { display: flex; gap: .6rem; flex-wrap: wrap; align-items: center; }
+.po-rounds-message { margin: 0 0 .75rem; padding: .55rem .75rem; border-radius: 8px; background: #e9f5ee; color: #1f5c38; font-size: .85rem; }
+.erp-danger-link { background: none; border: 0; padding: .5rem .25rem; color: #ae292a; font: inherit; font-size: .85rem; text-decoration: underline; cursor: pointer; }
+.po-dark .po-round-number { background: #2a2f36; }
+.po-dark .po-round[data-scheduled="yes"] .po-round-number { background: #1d3a29; color: #8fd3a8; }
+.po-dark .po-rounds-message { background: #1d3a29; color: #bfe8cd; }
+.po-dark .erp-danger-link { color: #f06a6d; }

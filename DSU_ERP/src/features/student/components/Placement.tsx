@@ -55,6 +55,17 @@ export type Opportunity = {
   jd_file?: { id: string; filename: string; size: number } | null;
   eligibility: { eligible: boolean; gaps: string[]; basis: string };
   application: { status: string; current_round: number } | null;
+  // Only on the drive detail. Venue, link and instructions only for the round you are awaiting.
+  schedules?: RoundSlot[];
+};
+type RoundSlot = {
+  round: number;
+  text: string;
+  mode: "on-campus" | "online";
+  venue: string | null;
+  meeting_link: string | null;
+  instructions: string | null;
+  yours: boolean;
 };
 type ResumeFile = { id: string; filename: string; size: number; created_at: string };
 const EMPLOYMENT: Record<string, string> = {
@@ -483,6 +494,23 @@ export function PlacementBoard({
                         </li>
                       ))}
                     </ol>
+                    {(() => {
+                      const next = selected.schedules?.find((slot) => slot.yours);
+                      if (!next) return null;
+                      return (
+                        <div className="st-next-round" role="note">
+                          <CalendarClock size={16} aria-hidden="true" />
+                          <div>
+                            <strong>Your next round: {selected.rounds[next.round - 1]}</strong>
+                            <span>{next.text}</span>
+                            {next.meeting_link && (
+                              <a href={next.meeting_link} target="_blank" rel="noopener noreferrer">Join link</a>
+                            )}
+                            {next.instructions && <p className="st-preserve">{next.instructions}</p>}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </section>
                 ) : null;
               })()}
@@ -560,9 +588,15 @@ export function PlacementBoard({
               )}
               <h3>Selection process</h3>
               <ol className="st-bullets">
-                {selected.rounds.map((round, index) => (
-                  <li key={index}>{round}</li>
-                ))}
+                {selected.rounds.map((round, index) => {
+                  const slot = selected.schedules?.find((s) => s.round === index + 1);
+                  return (
+                    <li key={index}>
+                      {round}
+                      {slot && <span className="st-muted"> · {slot.text}</span>}
+                    </li>
+                  );
+                })}
               </ol>
               {selected.required_documents && (
                 <>

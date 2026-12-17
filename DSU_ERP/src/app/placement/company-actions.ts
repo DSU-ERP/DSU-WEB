@@ -9,6 +9,7 @@ import { randomUUID } from "node:crypto";
 import { officerSession, placementMutate, placementRead } from "@/features/placement/lib/server";
 import type { Report } from "@/features/placement/lib/types";
 import type { AudiencePreview, AudienceSpec, AudienceStudent } from "@/features/placement/lib/company-types";
+import type { scheduleBody } from "@/features/placement/lib/rounds";
 
 // Officer actions for company drive requests, audiences and portal access.
 // The backend re-checks the officer for every call.
@@ -69,6 +70,18 @@ export async function reviewRequest(
 export async function saveAudience(driveId: string, spec: AudienceSpec) {
   if (!uuid.test(driveId)) return { ok: false, error: "Invalid drive." } as const;
   const result = await post<{ audience: number; notified: number }>(`/placement/drives/${driveId}/audience`, cleanSpec(spec));
+  if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
+  return result;
+}
+
+// Schedule, reschedule or cancel one round of a drive. Students awaiting it are told.
+export async function scheduleRound(
+  driveId: string,
+  round: number,
+  body: ReturnType<typeof scheduleBody> | { cancel: true; revision: number },
+) {
+  if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
+  const result = await post<{ notified: number; cancelled?: boolean }>(`/placement/drives/${driveId}/rounds/${round}`, body);
   if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
   return result;
 }

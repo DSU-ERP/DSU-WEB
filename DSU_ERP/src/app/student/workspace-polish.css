@@ -604,3 +604,9 @@
   .st-dash .st-dash-head::before { background: linear-gradient(90deg, rgb(9 13 28 / 88%) 0%, rgb(9 13 28 / 60%) 60%, rgb(9 13 28 / 30%) 100%); }
 }
 @media (prefers-reduced-motion: reduce) { .st-calm-shell .st-dash .st-dash-kpis > .st-dash-card { transition: none; } }
+/* The round this student is awaiting: when, where and how to join. */
+.st-next-round { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; padding: 10px 12px; border-radius: 10px; border: 1px solid color-mix(in srgb, var(--st-good) 35%, transparent); background: color-mix(in srgb, var(--st-good) 8%, transparent); color: var(--st-text); }
+.st-next-round > svg { flex: none; margin-top: 2px; color: var(--st-good); }
+.st-next-round > div { display: grid; gap: 3px; font-size: 13px; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
+.st-next-round a { width: fit-content; font-weight: 500; color: var(--st-good); }
+.st-next-round p { margin: 2px 0 0; color: var(--st-muted); }

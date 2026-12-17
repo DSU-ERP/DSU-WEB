@@ -11,7 +11,8 @@ import { DeleteRecord } from "@/features/placement/components/Controls";
 import { Metrics, Filters, Pagination } from "@/features/placement/components/UI";
 import { DriveDetails } from "@/features/placement/components/DriveDetails";
 import { DriveAudiencePanel } from "@/features/placement/components/CompanyRequests";
-import { driveAudience } from "@/features/placement/lib/company";
+import { driveAudience, driveRounds } from "@/features/placement/lib/company";
+import { RoundSchedulePanel } from "@/features/placement/components/RoundSchedule";
 export default async function DrivePage({
   params,
   searchParams,
@@ -62,10 +63,11 @@ export default async function DrivePage({
         )}
       </>
     );
-  const [report, audience] = await Promise.all([
+  const [report, audience, rounds] = await Promise.all([
     placementRead<Report>("drive", { ...query, id }),
     // Older backends have no audience endpoint; the drive page still works.
     driveAudience(id).catch(() => null),
+    driveRounds(id).catch(() => null),
   ]);
   const drive = report.drive as Row;
   // Permanent ownership: an older backend has no endpoint, and the page still works.
@@ -175,6 +177,13 @@ export default async function DrivePage({
         ]}
       />
       {audience && <DriveAudiencePanel driveId={id} state={audience} />}
+      {rounds && rounds.length > 0 && (
+        <RoundSchedulePanel
+          driveId={id}
+          rounds={rounds}
+          closed={drive.status === "cancelled" || drive.status === "completed"}
+        />
+      )}
       <Filters
         path={`drives/${id}`}
         query={query}
