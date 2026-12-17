@@ -501,3 +501,106 @@
 /* Why a drive is closed to this student, on the card. */
 .st-co-reason { margin: 0; padding: 8px 10px; border-radius: 8px; font-size: 12.5px; line-height: 1.5; color: #7a4d0c; background: #fbf3e2; border: 1px solid #ecd3a3; overflow-wrap: anywhere; }
 .st-dark .st-co-reason { color: #ecc787; background: #2c261a; border-color: #6b5426; }
+
+/* Student dashboard: a twilight campus banner, warm elevated KPI cards and
+   section cards, and inner tiles that read as cards of their own. Logo,
+   sidebar, top bar, copy and data are unchanged; only these surfaces are. */
+.st-dash {
+  --dash-edge: #ddd6c8;
+  --dash-shadow-sm: 0 1px 2px 0 rgb(30 28 22 / 6%);
+  --dash-shadow-md: 0 4px 6px -1px rgb(30 28 22 / 9%), 0 2px 4px -2px rgb(30 28 22 / 7%);
+  --dash-shadow-lg: 0 10px 15px -3px rgb(30 28 22 / 11%), 0 4px 6px -4px rgb(30 28 22 / 8%);
+}
+.st-dark .st-dash {
+  --dash-edge: var(--st-line);
+  --dash-shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 30%);
+  --dash-shadow-md: 0 4px 6px -1px rgb(0 0 0 / 35%), 0 2px 4px -2px rgb(0 0 0 / 30%);
+  --dash-shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 40%), 0 4px 6px -4px rgb(0 0 0 / 30%);
+}
+
+/* Campus banner: the greeting sits on the calm left of the photo, over a
+   left-to-right shade that keeps white text and the pills legible. */
+.st-dash .st-dash-head {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: 210px;
+  margin: 0 0 16px;
+  padding: 28px 32px;
+  align-items: flex-end;
+  border-radius: 8px;
+  background: #121a33 url("/assets/college/dsu-campus-twilight-1600.webp") center 46% / cover no-repeat;
+  box-shadow: var(--dash-shadow-md);
+  color: #fff;
+}
+.st-dash .st-dash-head::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(90deg, rgb(9 13 28 / 86%) 0%, rgb(9 13 28 / 66%) 34%, rgb(9 13 28 / 22%) 68%, rgb(9 13 28 / 0%) 100%),
+    linear-gradient(0deg, rgb(9 13 28 / 35%) 0%, rgb(9 13 28 / 0%) 45%);
+}
+.st-dash .st-dash-date { color: rgb(255 255 255 / 86%); margin-bottom: 10px; }
+.st-dash .st-dash-head h1 { color: #fff; font-size: clamp(26px, 3vw, 36px); text-shadow: 0 1px 2px rgb(0 0 0 / 35%); }
+.st-dash .st-dash-identity span {
+  color: #fff;
+  background: rgb(10 14 26 / 58%);
+  border-color: rgb(255 255 255 / 22%);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+/* KPI cards: warm off-white surface, crisp edge, medium lift, a divider
+   above the caption and a tinted badge per metric. */
+.st-calm-shell .st-dash .st-dash-kpis > .st-dash-card {
+  background: linear-gradient(135deg, #fffdf9 0%, #f6f2ea 100%);
+  border: 1px solid var(--dash-edge);
+  border-radius: 8px;
+  box-shadow: var(--dash-shadow-md);
+  transition: box-shadow .2s ease;
+}
+.st-dark .st-dash .st-dash-kpis > .st-dash-card { background: linear-gradient(135deg, var(--st-panel) 0%, var(--st-panel-alt) 100%); }
+.st-calm-shell .st-dash .st-dash-kpis > .st-dash-card:hover { box-shadow: var(--dash-shadow-lg); }
+.st-dash .st-dash-kpi-note { margin-top: auto; padding-top: 10px; border-top: 1px solid color-mix(in srgb, var(--dash-edge) 80%, transparent); }
+.st-dash .st-dash-kpis dd:not(.st-dash-kpi-note) { margin-bottom: 10px; }
+.st-dash .st-dash-kpis [data-tone="academic"] { --kpi: #b7791f; }
+.st-dash .st-dash-kpis [data-tone="applications"] { --kpi: #4a5f86; }
+.st-dash .st-dash-kpis [data-tone="offers"] { --kpi: #3f8f6b; }
+.st-dash .st-dash-kpis [data-tone="deadlines"] { --kpi: #a0672a; }
+.st-dash .st-dash-kpi-icon {
+  color: var(--kpi, var(--st-muted));
+  background: color-mix(in srgb, var(--kpi, var(--st-muted)) 12%, var(--st-panel));
+  border: 1px solid color-mix(in srgb, var(--kpi, var(--st-muted)) 32%, transparent);
+}
+
+/* Section cards: Drive deadlines, Placement journey, Profile snapshot, Notifications. */
+.st-calm-shell .st-dash :is(.st-dash-panel, .st-dash-notices) {
+  border: 1px solid var(--dash-edge);
+  border-radius: 8px;
+  box-shadow: var(--dash-shadow-md);
+}
+
+/* Inner cards: journey tiles, coding profiles and notification items. */
+.st-dash .st-dash-stages > div,
+.st-dash .st-dash-platforms li,
+.st-dash .st-dash-notices .dsu-notices-list li {
+  border: 1px solid var(--dash-edge);
+  border-radius: 6px;
+  background: var(--st-panel);
+  box-shadow: var(--dash-shadow-sm);
+}
+.st-dash .st-dash-stages > div[data-active] {
+  border-color: color-mix(in srgb, var(--stage) 55%, var(--dash-edge));
+  background: color-mix(in srgb, var(--stage) 9%, var(--st-panel));
+}
+.st-dash .st-dash-platforms li { background: color-mix(in srgb, var(--st-panel-alt) 45%, var(--st-panel)); }
+.st-dash .st-dash-notices .dsu-notices-list { display: grid; gap: 8px; }
+.st-dash .st-dash-notices .dsu-notices-list li { padding: 12px 14px; border-top: 1px solid var(--dash-edge); background: color-mix(in srgb, var(--st-panel-alt) 45%, var(--st-panel)); }
+
+@media (max-width: 760px) {
+  .st-dash .st-dash-head { min-height: 190px; padding: 22px 20px; background-image: url("/assets/college/dsu-campus-twilight-900.webp"); background-position: 62% 50%; }
+  .st-dash .st-dash-head::before { background: linear-gradient(90deg, rgb(9 13 28 / 88%) 0%, rgb(9 13 28 / 60%) 60%, rgb(9 13 28 / 30%) 100%); }
+}
+@media (prefers-reduced-motion: reduce) { .st-calm-shell .st-dash .st-dash-kpis > .st-dash-card { transition: none; } }

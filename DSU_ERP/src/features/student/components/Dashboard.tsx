@@ -281,10 +281,10 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
     official.source_batch && `Batch ${official.source_batch}`,
   ].filter((item): item is string => !!item);
   const kpis = [
-    { label: "Official CGPA", value: standing.value, note: standing.band, Icon: GraduationCap },
-    { label: "Applications", value: applications, note: "Drives you registered for", Icon: ClipboardList },
-    { label: "Offers", value: offers, note: "Selected or placed", Icon: Trophy },
-    { label: "Open deadlines", value: openDeadlines.length, note: closingSoon ? `${closingSoon} closing within a week` : "Drives open for registration", Icon: CalendarClock },
+    { label: "Official CGPA", value: standing.value, note: standing.band, Icon: GraduationCap, tone: "academic" },
+    { label: "Applications", value: applications, note: "Drives you registered for", Icon: ClipboardList, tone: "applications" },
+    { label: "Offers", value: offers, note: "Selected or placed", Icon: Trophy, tone: "offers" },
+    { label: "Open deadlines", value: openDeadlines.length, note: closingSoon ? `${closingSoon} closing within a week` : "Drives open for registration", Icon: CalendarClock, tone: "deadlines" },
   ];
   const stageTotal = pipeline.reduce((sum, [, count]) => sum + count, 0);
   return (
@@ -298,8 +298,8 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
       </header>
 
       <dl className="st-dash-kpis" aria-label="Your placement at a glance">
-        {kpis.map(({ label, value, note, Icon }) => (
-          <div key={label} className="st-dash-card">
+        {kpis.map(({ label, value, note, Icon, tone }) => (
+          <div key={label} className="st-dash-card" data-tone={tone}>
             <dt>{label}</dt>
             <dd>{value}</dd>
             <dd className="st-dash-kpi-note">{note}</dd>
@@ -332,7 +332,7 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
             <div className="st-dash-stagebar" aria-hidden="true">
               {stageTotal ? pipeline.map(([label, count]) => count > 0 && <span key={label} data-stage={label} style={{ flexGrow: count }} />) : <span data-stage="empty" />}
             </div>
-            <dl className="st-dash-stages">{pipeline.map(([label, count]) => <div key={label} data-stage={label}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
+            <dl className="st-dash-stages">{pipeline.map(([label, count]) => <div key={label} data-stage={label} data-active={count > 0 || undefined}><dt>{label}</dt><dd>{count}</dd></div>)}</dl>
             {data.applications.length ? (
               <table className="st-dash-table">
                 <thead><tr><th scope="col">Company</th><th scope="col">Role</th><th scope="col">Status</th></tr></thead>
