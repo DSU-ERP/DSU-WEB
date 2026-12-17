@@ -1,18 +1,17 @@
 import type { Metadata } from 'next';
-import { GatewayLanding } from '@/components/landing/GatewayLanding';
+import { CampusNav } from '@/components/campus/CampusNav';
+import { CampusLanding } from '@/components/campus/CampusLanding';
 import { hanken, newsreader, plexMono } from './fonts';
-import './landing.css';
+import './campus.css';
 
 export const metadata: Metadata = {
-  title: 'Dayananda Sagar University · Agentic Placement Portal',
-  description:
-    'Step through into Dayananda Sagar University’s connected placement ecosystem powered by the NVIDIA AI Factory.',
+  title: 'Dayananda Sagar University · Placement Portal',
+  description: 'The placement portal of Dayananda Sagar University, Bengaluru: students and the placement office sign in here.',
 };
 
 export default function Home() {
-  return (
-    <main id="vision" tabIndex={-1} className={`${hanken.variable} ${newsreader.variable} ${plexMono.variable}`}>
-      <GatewayLanding />
-    </main>
-  );
+  return <div className={`cp ${newsreader.variable} ${hanken.variable} ${plexMono.variable}`}>
+    <CampusNav/>
+    <CampusLanding/>
+  </div>;
 }

@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ArrowUpRight } from 'lucide-react';
 import { LandingMotion } from './LandingMotion';
-import { CampusSlideshow } from './CampusSlideshow';
+import { CampusSlideshow, type Slide } from './CampusSlideshow';
 
 /** The steps a student takes (the sign-up flow and the student workspace). */
 const STEPS = [
@@ -15,6 +15,14 @@ const FACTS = [
   { name: 'NVIDIA DGX B200', note: 'The systems' },
   { name: 'NVIDIA Blackwell', note: 'The architecture' },
   { name: 'Harohalli campus', note: 'Where it is built' },
+];
+
+/** The NVIDIA centre and its server room on campus. */
+const FACTORY_SLIDES: Slide[] = [
+  { src: '/assets/landing/photos/factory-centre', w: 1800, h: 1200, pos: '40% 45%', caption: 'The NVIDIA Centre for AI & HPC', alt: 'The NVIDIA Centre for Artificial Intelligence and High Performance Computing sign on a wall beside a workspace' },
+  { src: '/assets/landing/photos/factory-aisle', w: 1800, h: 1200, pos: '50% 50%', caption: 'The server aisle', alt: 'An aisle between two rows of cooled server racks with large fan panels' },
+  { src: '/assets/landing/photos/factory-racks', w: 1800, h: 1200, pos: '50% 50%', caption: 'The racks', alt: 'Black server racks with mesh doors on a blue floor in the server room' },
+  { src: '/assets/landing/photos/factory-ceiling', w: 1800, h: 1200, pos: '50% 40%', caption: 'Power and cabling overhead', alt: 'Cable trays and power connectors above the rows of server racks' },
 ];
 
 const i = (n: number) => ({ '--i': n }) as React.CSSProperties;
@@ -43,10 +51,10 @@ export function CampusLanding() {
               <span className="cp-line"><span className="cp-rise" style={i(2)}>Infinite</span></span>
               <span className="cp-line"><em className="cp-rise" style={i(3)}>possibilities.</em></span>
             </h1>
-            <p className="cp-hero-lede cp-rise" style={i(4)}>Practise interviews, apply to campus drives and track your placement record. The placement office runs every drive from here.</p>
+            <p className="cp-hero-lede cp-rise" style={i(4)}>Powered by AI Factory DSU, your intelligent gateway to career readiness, campus opportunities and professional success.</p>
             <div className="cp-hero-actions cp-rise" style={i(5)}>
-              <Link href="/login" className="cp-hero-btn">Enter the placement portal <ArrowUpRight aria-hidden="true" size={18} strokeWidth={1.5}/></Link>
-              <Link href="/sign-up" className="cp-hero-btn cp-hero-btn-ghost">Create a student account</Link>
+              <Link href="/sign-up" className="cp-hero-btn">Sign up <ArrowUpRight aria-hidden="true" size={18} strokeWidth={1.5}/></Link>
+              <Link href="/login" className="cp-hero-btn cp-hero-btn-ghost">Login</Link>
             </div>
           </div>
         </div>
@@ -58,9 +66,8 @@ export function CampusLanding() {
         <div className="cp-container cp-hero-wide cp-steps-grid">
           <header className="cp-head cp-steps-head">
             <p className="cp-label"><span className="cp-dot" aria-hidden="true"/>For students</p>
-            <h2 id="steps-title">From first sign&#8209;in <em>to an offer.</em></h2>
+            <h2 id="steps-title">Beyond Education <em>Towards excellence</em></h2>
             <p className="cp-lede">Four steps, from the email in your inbox to the drives you apply for.</p>
-            <Link href="/sign-up" className="cp-bracket cp-on-paper"><span aria-hidden="true">[</span> Create a student account <span aria-hidden="true">]</span></Link>
             <figure className="cp-steps-photo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/assets/landing/photos/internship-900.webp" srcSet="/assets/landing/photos/internship-900.webp 900w, /assets/landing/photos/internship.webp 1750w"
@@ -101,12 +108,7 @@ export function CampusLanding() {
             <p className="cp-lede">Announced with NVIDIA in February 2026, alongside six industry-integrated Centres of Excellence.</p>
           </header>
           <div className="cp-factory-side">
-            <figure className="cp-factory-photo" data-reveal>
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/assets/landing/photos/innovation-labs-900.webp" srcSet="/assets/landing/photos/innovation-labs-900.webp 900w, /assets/landing/photos/innovation-labs.webp 1750w"
-                sizes="(max-width: 60rem) 100vw, 40vw" width="1750" height="1394" loading="lazy" decoding="async"
-                alt="Faculty and students working together at a laptop in an innovation lab"/>
-            </figure>
+            <CampusSlideshow slides={FACTORY_SLIDES} label="The AI Factory" dark/>
             <dl className="cp-facts">
               {FACTS.map((f, n) => <div key={f.name} style={i(n)}><dt>{f.name}</dt><dd>{f.note}</dd></div>)}
             </dl>
@@ -125,12 +127,8 @@ export function CampusLanding() {
           </div>
           <div className="cp-container cp-hero-wide cp-close-body">
             <div className="cp-head">
-              <h2 id="close-title">Sign in to the <em>placement portal.</em></h2>
-              <p className="cp-lede">Students and placement officers sign in with their university email. Recruiters join through the invitation link sent by the placement office.</p>
-            </div>
-            <div className="cp-hero-actions">
-              <Link href="/login" className="cp-hero-btn">Sign in <ArrowUpRight aria-hidden="true" size={18} strokeWidth={1.5}/></Link>
-              <Link href="/forgot-password" className="cp-hero-btn cp-hero-btn-ghost">Reset your password</Link>
+              <h2 id="close-title">Your future <em>starts here.</em></h2>
+              <p className="cp-lede">Access DSU&rsquo;s intelligent placement ecosystem, where talent meets opportunity. Powered by AI Factory DSU.</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img className="cp-seal" src="/assets/college/dsu-seal-crest.png" alt="Seal of Dayananda Sagar University" width="192" height="192" loading="lazy" decoding="async"/>
@@ -146,18 +144,6 @@ export function CampusLanding() {
           <img src="/assets/college/dsu-official-logo.png" alt="Dayananda Sagar University" width="2579" height="828" loading="lazy"/>
           <p className="cp-label">Bengaluru, India</p>
         </div>
-        <nav aria-labelledby="foot-portal">
-          <p id="foot-portal" className="cp-label">Placement portal</p>
-          <ul>
-            <li><Link href="/login">Sign in</Link></li>
-            <li><Link href="/sign-up">Create a student account</Link></li>
-            <li><Link href="/forgot-password">Reset your password</Link></li>
-          </ul>
-        </nav>
-        <nav aria-labelledby="foot-legal">
-          <p id="foot-legal" className="cp-label">University</p>
-          <ul><li><Link href="/privacy">Privacy</Link></li><li><Link href="/terms">Terms</Link></li></ul>
-        </nav>
         <p className="cp-colophon">© Dayananda Sagar University</p>
       </div>
     </footer>

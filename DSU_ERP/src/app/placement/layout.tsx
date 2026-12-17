@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { competencyTestingEnabled } from "@/features/competency/server";
-import { officerSession } from "@/features/placement/lib/server";
+import { studentToolsEnabled } from "@/features/placement/lib/student-tools";
+import { insightsAllowed, officerSession } from "@/features/placement/lib/server";
 import { requireWorkspace } from "@/shared/auth/workspace";
 import { CampusError } from "@/shared/http/errors";
 import { describeFailure } from "@/shared/http/diagnostics";
 import { Workspace } from "@/features/placement/components/Workspace";
+import { myProfile } from "@/features/placement/lib/ownership";
 import { signOut } from "../login/actions";
 import "../workspace.css";
 import "./placement.css";
@@ -20,9 +22,17 @@ export default async function PlacementLayout({
 }: {
   children: React.ReactNode;
 }) {
+  let insights = true;
+  let user: { name: string; role: string } | null = null;
   try {
     await requireWorkspace("placement_officer");
+    insights = await insightsAllowed();
     await officerSession();
+    // The sidebar names the signed-in officer; the workspace still opens if this read fails.
+    user = await myProfile().then(
+      (p) => ({ name: p.name || p.email || "Your profile", role: p.role === "chief" ? "Chief Placement Officer" : "Placement Officer" }),
+      () => null,
+    );
   } catch (error) {
     if (!(error instanceof CampusError)) throw error;
     const failure = describeFailure(error);
@@ -54,5 +64,5 @@ export default async function PlacementLayout({
       </main>
     );
   }
-  return <Workspace competencyTesting={competencyTestingEnabled()}>{children}</Workspace>;
+  return <Workspace competencyTesting={competencyTestingEnabled()} studentTools={studentToolsEnabled()} insights={insights} user={user}>{children}</Workspace>;
 }

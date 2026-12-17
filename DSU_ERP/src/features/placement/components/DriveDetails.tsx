@@ -1,5 +1,10 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { label, text, type Row } from "../lib/types";
+import { Pencil } from "lucide-react";
+import { label, text, type Report, type Row } from "../lib/types";
+import { DriveEditor } from "./DriveEditor";
 
 const blank = (value: unknown) => value === null || value === undefined || value === "";
 const list = (value: unknown) =>
@@ -13,10 +18,44 @@ const safeUrl = (value: unknown) =>
   typeof value === "string" && /^https?:\/\//i.test(value) ? value : null;
 
 /**
- * Everything recorded about a drive's role, read-only, so an officer opening
- * it from a company sees the complete picture without opening the editor.
+ * Everything recorded about a drive's role. With `editor`, the officer edits
+ * it in place: Edit turns this section into the drive form, and saving or
+ * cancelling returns to the details. There is no separate edit panel.
  */
-export function DriveDetails({ drive, company }: { drive: Row; company: unknown }) {
+export function DriveDetails({
+  drive,
+  company,
+  editor,
+}: {
+  drive: Row;
+  company: unknown;
+  editor?: { companies: Row[]; options: Report["options"]; note?: string };
+}) {
+  const [editing, setEditing] = useState(false);
+  const section = useRef<HTMLElement>(null);
+  const editButton = useRef<HTMLButtonElement>(null);
+  const opened = useRef(false);
+  // Opening moves focus to the first field; closing returns it to Edit.
+  useEffect(() => {
+    if (editing) section.current?.querySelector<HTMLElement>("form input:not([type=hidden]), form select, form textarea")?.focus();
+    else if (opened.current) editButton.current?.focus();
+    opened.current = editing;
+  }, [editing]);
+  // A link to #edit-drive (the walkthrough's Edit and Publish steps) opens the editor here.
+  // The hash is cleared once used, so a later refresh (after saving) does not reopen it.
+  const editable = Boolean(editor);
+  useEffect(() => {
+    if (!editable) return;
+    const check = () => {
+      if (window.location.hash !== "#edit-drive") return;
+      history.replaceState(null, "", window.location.pathname + window.location.search);
+      setEditing(true);
+      section.current?.scrollIntoView({ block: "start" });
+    };
+    check();
+    window.addEventListener("hashchange", check);
+    return () => window.removeEventListener("hashchange", check);
+  }, [editable]);
   const rounds = list(drive.rounds);
   const branches = list(drive.branches);
   const skills = items(drive.skills);
@@ -55,8 +94,28 @@ export function DriveDetails({ drive, company }: { drive: Row; company: unknown 
   ];
 
   return (
-    <section className="erp-panel po-drive-details" aria-labelledby="drive-details-heading">
-      <h2 id="drive-details-heading">Role details</h2>
+    <section ref={section} id="role-details" className="erp-panel po-drive-details" aria-labelledby="drive-details-heading">
+      <header className="po-drive-details-head">
+        <h2 id="drive-details-heading">{editing ? "Edit role details" : "Role details"}</h2>
+        {editor && !editing && (
+          <button ref={editButton} type="button" className="erp-secondary po-drive-edit" onClick={() => setEditing(true)}>
+            <Pencil size={14} aria-hidden="true" />
+            Edit
+          </button>
+        )}
+        {editor && editing && (
+          <button type="button" className="erp-secondary po-drive-edit" onClick={() => setEditing(false)}>
+            Cancel
+          </button>
+        )}
+      </header>
+      {editor && editing ? (
+        <>
+          {editor.note && <p className="erp-muted">{editor.note}</p>}
+          <DriveEditor drive={drive} companies={editor.companies} options={editor.options} onSaved={() => setEditing(false)} />
+        </>
+      ) : (
+      <>
       <div className="po-drive-details-grid">
         <Facts title="The role" rows={role} />
         <Facts title="Schedule" rows={schedule} />
@@ -89,6 +148,8 @@ export function DriveDetails({ drive, company }: { drive: Row; company: unknown 
           {pdf && <p className="po-drive-pdf"><a href={pdf} target="_blank" rel="noopener noreferrer">Original drive PDF ↗</a></p>}
         </div>
       </div>
+      </>
+      )}
     </section>
   );
 }

@@ -1,4 +1,5 @@
-import { ChangeForm, RoundsInput } from "./Controls";
+import { ChangeForm, DateInput, FieldError, RoundsInput } from "./Controls";
+import { BranchPicker } from "./BranchPicker";
 import type { Report, Row } from "@/features/placement/lib/types";
 import { EMPLOYMENT_TYPES, JOB_CATEGORIES, STATUSES, label, text } from "@/features/placement/lib/types";
 export function DriveEditor({
@@ -8,6 +9,7 @@ export function DriveEditor({
   defaultCompany,
   prefill,
   onCompanyChange,
+  onSaved,
 }: {
   drive?: Row;
   companies: Row[];
@@ -17,17 +19,23 @@ export function DriveEditor({
   prefill?: Row;
   /** New drives only: fill the form from the chosen company's drive details. */
   onCompanyChange?: (companyId: string) => void;
+  /** Existing drives: called after a successful save (the inline editor closes). */
+  onSaved?: () => void;
 }) {
   const d = drive || prefill || {},
     existing = !!drive;
   return (
     <ChangeForm
       action="drive.save"
+      validate="drive"
       base={existing ? { id: d.id, revision: d.revision } : {}}
       destination={
         existing ? `/placement/drives/${d.id}` : "/placement/drives/:id"
       }
+      onSaved={onSaved}
     >
+      {/* The academic year follows from the batch; a saved drive keeps its own. */}
+      {existing && d.academic_year ? <input type="hidden" name="academic_year" value={String(d.academic_year)} /> : null}
       <div className="po-split">
         <label>
           Company
@@ -45,6 +53,7 @@ export function DriveEditor({
               </option>
             ))}
           </select>
+          <FieldError name="company_id" />
         </label>
         <label>
           Job role
@@ -54,6 +63,7 @@ export function DriveEditor({
             maxLength={200}
             defaultValue={String(d.title || "")}
           />
+          <FieldError name="title" />
         </label>
       </div>
       <div className="po-split">
@@ -94,6 +104,7 @@ export function DriveEditor({
             placeholder="Not specified"
             defaultValue={d.openings === null || d.openings === undefined ? "" : String(d.openings)}
           />
+          <FieldError name="openings" />
         </label>
       </div>
       <label>
@@ -103,6 +114,7 @@ export function DriveEditor({
           maxLength={12000}
           defaultValue={String(d.description || "")}
         />
+        <FieldError name="description" />
       </label>
       <div className="po-split">
         <label>
@@ -116,16 +128,7 @@ export function DriveEditor({
             required
             defaultValue={String(d.package_lpa ?? "")}
           />
-        </label>
-        <label>
-          Academic year
-          <input
-            name="academic_year"
-            pattern="20[0-9]{2}-([0-9]{2}|20[0-9]{2})"
-            placeholder="2026-27"
-            required
-            defaultValue={String(d.academic_year || "")}
-          />
+          <FieldError name="package_lpa" />
         </label>
         <label>
           Passing-out batch
@@ -140,6 +143,7 @@ export function DriveEditor({
               <option key={batch}>{batch}</option>
             ))}
           </select>
+          <FieldError name="batch" />
         </label>
         <label>
           Status
@@ -160,6 +164,7 @@ export function DriveEditor({
             required
             defaultValue={String(d.min_cgpa ?? options.policy.minimumCgpa)}
           />
+          <FieldError name="min_cgpa" />
         </label>
         <label>
           Maximum current backlogs
@@ -172,6 +177,7 @@ export function DriveEditor({
             required
             defaultValue={String(d.max_backlogs ?? 0)}
           />
+          <FieldError name="max_backlogs" />
         </label>
         <label>
           Minimum attendance % · optional
@@ -188,53 +194,51 @@ export function DriveEditor({
                 : String(d.min_attendance)
             }
           />
+          <FieldError name="min_attendance" />
         </label>
         <label>
           Drive date
-          <input
-            name="drive_date"
-            type="date"
-            defaultValue={String(d.drive_date || "")}
-          />
+          <DateInput name="drive_date" defaultValue={String(d.drive_date || "")} />
+          <FieldError name="drive_date" />
         </label>
         <label>
           Registration deadline
-          <input
-            name="registration_deadline"
-            type="date"
-            defaultValue={String(d.registration_deadline || "")}
-          />
+          <DateInput name="registration_deadline" defaultValue={String(d.registration_deadline || "")} />
+          <FieldError name="registration_deadline" />
         </label>
       </div>
-      <label>
-        Permitted branches · leave unselected for all
-        <select
-          name="branches"
-          multiple
-          defaultValue={Array.isArray(d.branches) ? d.branches.map(String) : []}
-        >
-          {options.departments
-            .filter((v) => v !== "__missing__")
-            .map((v) => (
-              <option key={v}>{v}</option>
-            ))}
-        </select>
-      </label>
+      <BranchPicker
+        branches={options.departments.filter((v) => v !== "__missing__")}
+        initial={Array.isArray(d.branches) ? d.branches.map(String) : []}
+      />
+      <FieldError name="branches" />
       <input type="hidden" name="published_present" value="1"/>
-      <label><input type="checkbox" name="published" value="true" defaultChecked={!!d.published}/> Publish to students in this batch and notify everyone who meets these criteria</label>
+      <label className="po-publish">
+        <input type="checkbox" name="published" value="true" defaultChecked={!!d.published}/>
+        <span>
+          <strong>Publish to students</strong>
+          <small>
+            Students in this batch who meet every limit above (minimum CGPA, current backlogs, branches,
+            attendance and the upward-only offer rule) are notified. Leave it unticked to save a draft that
+            no student sees.
+          </small>
+        </span>
+      </label>
       <p className="po-note">
-        Only students who meet every limit above (batch, minimum CGPA, current
-        backlogs, branches, attendance and the upward-only offer rule) get a
-        notification. Relaxing a limit later notifies the newly eligible
-        students; nobody is notified twice.
+        While a drive is published, every save re-checks eligibility: students who now qualify are
+        notified, students who no longer qualify are told, and those already notified or registered
+        hear when the date, deadline, package, rounds or other details change.
       </p>
       <label>Location<input name="location" defaultValue={String(d.location||'')} maxLength={200}/></label>
       <label>Required skills<input name="skills" defaultValue={String(d.skills||'')} maxLength={2000}/></label>
       <label>Required documents<input name="required_documents" defaultValue={String(d.required_documents||'')} maxLength={2000}/></label>
-      <label>Original drive PDF URL<input type="url" name="original_pdf_url" defaultValue={String(d.original_pdf_url||'')} placeholder="https://…"/></label>
-      <RoundsInput
-        initial={Array.isArray(d.rounds) ? d.rounds.map(String) : undefined}
-      />
+      <label>Original drive PDF URL<input type="url" name="original_pdf_url" defaultValue={String(d.original_pdf_url||'')} placeholder="https://…"/><FieldError name="original_pdf_url" /></label>
+      <div data-field="rounds">
+        <RoundsInput
+          initial={Array.isArray(d.rounds) ? d.rounds.map(String) : undefined}
+        />
+        <FieldError name="rounds" />
+      </div>
       <p className="po-note">
         Company, batch and round order are locked once registration starts.
         Interest override never bypasses academic, branch, deadline or

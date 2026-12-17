@@ -280,6 +280,14 @@ export function resumeStep(onboarding: Pick<OnboardingStatus, "sections">): numb
   return 3;
 }
 
+/**
+ * Whether the step header may jump to `index`: back to any earlier step, or
+ * forward only when every step before the target is complete.
+ */
+export function stepReachable(done: readonly boolean[], index: number, current: number): boolean {
+  return index <= current || done.slice(0, index).every(Boolean);
+}
+
 // ---- Numbers and dates --------------------------------------------------------
 /** Official CGPA exactly as stored, shown with two decimals when numeric. */
 export function cgpaText(value: string | number | null | undefined): string {

@@ -1,5 +1,7 @@
-import { Panel, Metric } from "./UI";
+import { Check, CircleCheck, ClipboardList, Trophy, Users, X } from "lucide-react";
 import { applicationStage, statusText } from "../lib/progress";
+import { OFFER_STATUS } from "../lib/offers";
+import { OfferResponse } from "./OfferResponse";
 
 export type PlacementRecordData = {
   registrations: {
@@ -14,6 +16,7 @@ export type PlacementRecordData = {
     package_lpa: string | number;
     job_category: string | null;
     employment_type: string | null;
+    stipend_monthly?: string | number | null;
     results: { round: number; name: string; result: "pass" | "fail" | "absent"; recorded_at: string }[];
   }[];
   offers: {
@@ -24,6 +27,14 @@ export type PlacementRecordData = {
     category: string;
     status: string;
     created_at: string;
+    employment_type?: string | null;
+    stipend_monthly?: string | number | null;
+    // Answering offers (newer backends).
+    revision?: number;
+    respond_by?: string | null;
+    can_respond?: boolean;
+    releases?: string[];
+    released_for?: string | null;
   }[];
   summary: {
     applied: number;
@@ -38,6 +49,8 @@ export type PlacementRecordData = {
     accepted: number;
     highestPackage: number | null;
     highestCategory: string | null;
+    internshipOffers?: number;
+    highestStipend?: number | null;
   };
 };
 
@@ -46,9 +59,27 @@ const tone = (value: string) =>
     ? "good"
     : ["fail", "rejected", "revoked", "declined"].includes(value)
       ? "bad"
-      : ["absent", "withdrawn"].includes(value)
+      : ["absent", "withdrawn", "released", "expired"].includes(value)
         ? "warn"
         : "neutral";
+
+const rupees = (value: string | number) =>
+  new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(Number(value));
+
+// An internship is paid a monthly stipend; its stored package is only a
+// stand-in, so it is never shown in LPA.
+const pay = (item: { employment_type?: string | null; stipend_monthly?: string | number | null; package_lpa: string | number }) =>
+  item.employment_type === "internship"
+    ? item.stipend_monthly != null ? `${rupees(item.stipend_monthly)}/month stipend` : "Internship"
+    : `${item.package_lpa} LPA`;
+
+function offerNote(summary: PlacementRecordData["summary"]) {
+  const stipend = summary.highestStipend != null ? `internship up to ${rupees(summary.highestStipend)}/month` : null;
+  if (summary.highestPackage !== null)
+    return `Highest ${summary.highestPackage} LPA · ${statusText(summary.highestCategory || "")}${stipend ? ` · ${stipend}` : ""}`;
+  if (stipend) return stipend.charAt(0).toUpperCase() + stipend.slice(1);
+  return `${summary.offers} recorded in total`;
+}
 
 // The student's own recruitment history: every drive they joined, each round
 // result recorded by the placement office, and every offer they received.
@@ -62,95 +93,114 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
           Recorded by the placement office after each round and offer decision.
         </p>
       </div>
-      <div className="st-metrics">
-        <Metric label="Drives applied" value={summary.applied} note={`${summary.inProgress} in progress`} />
-        <Metric
-          label="Interview opportunities"
-          value={summary.interviews}
-          note={`${summary.roundsAttended} rounds attended${summary.absences ? ` · ${summary.absences} missed` : ""}`}
-        />
-        <Metric label="Rounds cleared" value={summary.roundsCleared} note={`${summary.selected} final selections`} />
-        <Metric
-          label="Offers"
-          value={summary.activeOffers}
-          note={
-            summary.highestPackage === null
-              ? `${summary.offers} recorded in total`
-              : `Highest ${summary.highestPackage} LPA · ${statusText(summary.highestCategory || "")}`
-          }
-        />
-      </div>
-      <div className="st-two-col">
-        <Panel title="Applications and rounds">
+      <dl className="st-dash-kpis" aria-label="Your track record at a glance">
+        {[
+          { label: "Drives applied", value: summary.applied, note: `${summary.inProgress} in progress`, Icon: ClipboardList },
+          { label: "Interview opportunities", value: summary.interviews, note: `${summary.roundsAttended} rounds attended${summary.absences ? ` · ${summary.absences} missed` : ""}`, Icon: Users },
+          { label: "Rounds cleared", value: summary.roundsCleared, note: `${summary.selected} final selections`, Icon: CircleCheck },
+          {
+            label: "Offers",
+            value: summary.activeOffers,
+            note: offerNote(summary),
+            Icon: Trophy,
+          },
+        ].map(({ label, value, note, Icon }) => (
+          <div key={label} className="st-dash-card">
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+            <dd className="st-dash-kpi-note">{note}</dd>
+            <span className="st-dash-kpi-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8} /></span>
+          </div>
+        ))}
+      </dl>
+      <div className="st-pl-record">
+        <section className="st-dash-card st-dash-panel" aria-labelledby="st-record-applications">
+          <header><h2 id="st-record-applications">Applications and rounds</h2></header>
           {record.registrations.length ? (
-            <div className="st-list">
+            <ul className="st-pl-apps">
               {record.registrations.map((item) => (
-                <div className="st-list-row st-record-row" key={item.id}>
-                  <div>
-                    <p>
-                      {item.company} · {item.title}
-                    </p>
-                    <small>
-                      {item.package_lpa} LPA
-                      {item.job_category ? ` · ${item.job_category}` : ""}
-                      {" · "}
-                      {applicationStage(item, item.rounds)?.label}
-                    </small>
-                    <div className="st-opportunity-chips">
-                      {item.rounds.map((round, index) => {
-                        const result = item.results.find((r) => r.round === index + 1);
-                        return (
-                          <span
-                            key={index}
-                            className={`st-chip st-chip-${result ? tone(result.result) : "neutral"}`}
-                            title={result ? `Recorded ${new Date(result.recorded_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })}` : "Not yet held"}
-                          >
-                            {round}: {result ? statusText(result.result) : "Pending"}
-                          </span>
-                        );
-                      })}
+                <li key={item.id}>
+                  <div className="st-pl-app-head">
+                    <div>
+                      <strong>{item.company}</strong>
+                      <span>
+                        {item.title} · {pay(item)}
+                        {item.job_category ? ` · ${item.job_category}` : ""}
+                      </span>
                     </div>
+                    <span className={`st-chip st-chip-${tone(item.status)}`}>{statusText(item.status)}</span>
                   </div>
-                  <span className={`st-chip st-chip-${tone(item.status)}`}>{statusText(item.status)}</span>
-                </div>
+                  <ol className="st-pl-rounds" aria-label={`${item.company} rounds: ${applicationStage(item, item.rounds)?.label ?? ""}`}>
+                    {item.rounds.map((round, index) => {
+                      const result = item.results.find((r) => r.round === index + 1);
+                      return (
+                        <li
+                          key={index}
+                          data-result={result ? tone(result.result) : "pending"}
+                          title={result ? `Recorded ${new Date(result.recorded_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })}` : "Not yet held"}
+                        >
+                          <span aria-hidden="true">{result?.result === "pass" ? <Check size={11} strokeWidth={3} /> : result?.result === "fail" ? <X size={11} strokeWidth={3} /> : index + 1}</span>
+                          <small>{round}</small>
+                          <em>{result ? statusText(result.result) : "Pending"}</em>
+                        </li>
+                      );
+                    })}
+                  </ol>
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <p className="st-muted">
               You have not applied to any drive yet. Eligible drives appear above,
               and you are notified when a new one matches your profile.
             </p>
           )}
-        </Panel>
-        <Panel title="Offers received">
+        </section>
+        <section className="st-dash-card st-dash-panel" aria-labelledby="st-record-offers">
+          <header><h2 id="st-record-offers">Offers received</h2></header>
           {record.offers.length ? (
-            <div className="st-list">
+            <ul className="st-pl-offers">
               {record.offers.map((offer) => (
-                <div className="st-list-row" key={offer.id}>
+                <li key={offer.id}>
+                  <span className="st-pl-logo" aria-hidden="true">{offer.company.trim().charAt(0).toUpperCase()}</span>
                   <div>
-                    <p>
-                      {offer.company} · {offer.title}
-                    </p>
+                    <strong>{offer.company}</strong>
+                    <span>{offer.title}</span>
                     <small>
-                      {offer.package_lpa} LPA · {statusText(offer.category)} ·{" "}
+                      {pay(offer)} · {offer.employment_type === "internship" ? "Internship" : statusText(offer.category)} ·{" "}
                       {new Date(offer.created_at).toLocaleDateString("en-IN", {
                         timeZone: "Asia/Kolkata",
                         dateStyle: "medium",
                       })}
                     </small>
                   </div>
-                  <span className={`st-chip st-chip-${tone(offer.status)}`}>{statusText(offer.status)}</span>
-                </div>
+                  <span className={`st-chip st-chip-${tone(offer.status)}`}>{OFFER_STATUS[offer.status] ?? statusText(offer.status)}</span>
+                  {offer.status === "released" && offer.released_for && (
+                    <p className="st-offer-note">Released when you accepted the {offer.released_for} offer.</p>
+                  )}
+                  {offer.can_respond && offer.revision !== undefined && (
+                    <OfferResponse
+                      offer={{
+                        id: offer.id,
+                        revision: offer.revision,
+                        company: offer.company,
+                        package_lpa: offer.package_lpa,
+                        respond_by: offer.respond_by ?? null,
+                        releases: offer.releases ?? [],
+                      }}
+                    />
+                  )}
+                </li>
               ))}
-            </div>
+            </ul>
           ) : (
             <p className="st-muted">No offers recorded yet.</p>
           )}
-          <p className="st-muted" style={{ marginTop: 12 }}>
+          <p className="st-pl-rule">
             Upward-only rule: after an active offer, you can apply only to a
-            higher package category.
+            higher package category. Internship drives stay open to you.
           </p>
-        </Panel>
+        </section>
       </div>
     </section>
   );

@@ -15,6 +15,7 @@ import {
   type Workflow,
 } from "../lib/types";
 import { STATE_TEXT, WorkflowCanvas } from "./WorkflowCanvas";
+import { latestGuard } from "@/shared/state/latest";
 
 const POLL_MS = 2000;
 const ASSISTANTS: Assistant[] = ["student", "officer", "company"];
@@ -71,6 +72,10 @@ export function AgentWorkflow({
   const [error, setError] = useState("");
   const workflow = workflows[assistant];
   const runId = run?.id;
+  // A slower list or run response (for example a poll) must not replace one
+  // requested later (a filter change or another run the officer opened).
+  const runsRequest = useRef(latestGuard());
+  const runRequest = useRef(latestGuard());
 
   const query = useCallback(() => {
     const q = new URLSearchParams({ assistant, limit: "60" });
@@ -82,19 +87,23 @@ export function AgentWorkflow({
   }, [assistant, status, tool, range]);
 
   const loadRuns = useCallback(async () => {
+    const token = runsRequest.current.next();
     try {
       const list = await getJson<RunList>(`agent-runs?${query()}`);
+      if (!runsRequest.current.isCurrent(token)) return null;
       setRuns(list);
       setError("");
       return list;
     } catch (e) {
-      setError((e as Error).message);
+      if (runsRequest.current.isCurrent(token)) setError((e as Error).message);
       return null;
     }
   }, [query]);
   const openRun = useCallback(async (id: string, keepCursor = false) => {
+    const token = runRequest.current.next();
     try {
       const detail = await getJson<RunDetail>(`agent-runs/${id}`);
+      if (!runRequest.current.isCurrent(token)) return;
       setRun(detail);
       setMode("run");
       if (!keepCursor) {
@@ -103,7 +112,7 @@ export function AgentWorkflow({
       }
       setError("");
     } catch (e) {
-      setError((e as Error).message);
+      if (runRequest.current.isCurrent(token)) setError((e as Error).message);
     }
   }, []);
 

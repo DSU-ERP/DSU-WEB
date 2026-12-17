@@ -482,3 +482,143 @@ test('student_profile drops the contribution calendar, bounds every metric value
   assert.equal(r.data.summary, null);
   assert.equal(r.data.summary_withheld, true);
 });
+
+test('find_students lists students by gender without a search term, with paging', async () => {
+  const calls = [];
+  const runTool = harness(async (resource, query) => {
+    calls.push({ resource, query });
+    return { rows: [{ id, name: 'Test Student', usn: 'TEST001', gender: null }], pagination: { total: 9 } };
+  });
+  const r = await runTool('find_students', { gender: 'other', batch: '2026', limit: 5, offset: 5 });
+  assert.equal(r.ok, true);
+  assert.equal(r.data.total, 9);
+  assert.equal(r.data.students[0].name, 'Test Student');
+  assert.equal(r.data.students[0].gender, null);
+  assert.deepEqual({ ...calls[0].query }, { gender: 'other', sort: 'usn', direction: 'asc', limit: '5', page: '2', batch: '2026' });
+  assert.equal((await runTool('find_students', { gender: 'nonbinary-x' })).ok, false);
+  assert.equal((await runTool('find_students', {})).ok, false);
+  assert.equal(calls.length, 1);
+});
+
+test('query_database posts one SELECT and returns rows; errors come back for the model to fix', async () => {
+  const posts = [];
+  const sid = '00000000-0000-4000-8000-000000000009';
+  const runTool = harness(async () => { throw new Error('no reads expected'); }, async (path, options) => {
+    posts.push({ path, options });
+    if (JSON.parse(options.body).sql.includes('bad_column')) throw new Error('column "bad_column" does not exist');
+    return { data: { columns: ['id', 'usn', 'name', 'cgpa'], rows: [{ id: sid, usn: 'U1', name: 'Student', cgpa: '1.50' }], rowCount: 1, truncated: false } };
+  });
+  const r = await runTool('query_database', { sql: "SELECT id, usn, name, cgpa FROM students WHERE department='CSE' AND batch='2026' AND cgpa < 2" });
+  assert.equal(r.ok, true);
+  assert.equal(r.data.rows[0].usn, 'U1');
+  assert.equal(posts[0].path, '/placement/friday/query');
+  assert.equal(posts[0].options.method, 'POST');
+  const bad = await runTool('query_database', { sql: 'SELECT bad_column FROM students' });
+  assert.equal(bad.ok, false);
+  assert.match(bad.error, /bad_column/);
+  assert.equal((await runTool('query_database', {})).ok, false);
+});
+
+test('markup on the last round (tools off) ends with a plain reply, never an interrupted answer', async () => {
+  const src = buildSync({
+    absWorkingDir: path.resolve(__dirname, '..'),
+    entryPoints: ['src/features/assistant/lib/engine.ts'],
+    bundle: true, platform: 'node', format: 'cjs', write: false,
+    external: ['server-only', '@/features/placement/lib/server', '@/shared/http/backend', '@openrouter/sdk'],
+  }).outputFiles[0].text;
+  const requests = [];
+  const markup = '<｜DSML｜function_calls><｜DSML｜invoke name="query_database"><｜DSML｜parameter name="sql" string="true">SELECT 1</｜DSML｜parameter></｜DSML｜invoke></｜DSML｜function_calls>';
+  class OpenRouter {
+    constructor() {
+      this.chat = { send: async (req) => {
+        requests.push(req.chatRequest);
+        // Every round answers with a text-form call; the engine must stop running them once tools are off.
+        return { async *[Symbol.asyncIterator]() { yield { choices: [{ delta: { content: markup }, finishReason: 'stop' }] }; } };
+      } };
+    }
+  }
+  const module = { exports: {} };
+  runInNewContext(src, {
+    module, exports: module.exports, setTimeout, clearTimeout, Error, URLSearchParams, Symbol,
+    process: { env: { OPENROUTER_API_KEY: 'test-key-not-real' } },
+    require(name) {
+      if (name === 'server-only') return {};
+      if (name === '@openrouter/sdk') return { OpenRouter };
+      if (name === '@/shared/http/backend') return { backendApi: async () => { throw new Error('Campus services are temporarily unavailable.'); } };
+      if (name === '@/features/placement/lib/server') return { placementRead: async () => { throw new Error('no db'); } };
+      throw new Error('Unexpected dependency: ' + name);
+    },
+  });
+  const events = [];
+  for await (const e of module.exports.runFriday({ history: [], message: 'count', spoken: false, signal: new AbortController().signal }))
+    events.push(JSON.parse(JSON.stringify(e)));
+  const last = events.at(-1);
+  assert.equal(last.type, 'done');
+  assert.match(last.text, /could not complete the lookups/);
+  assert.equal(last.text.includes('DSML'), false);
+  assert.equal(events.some((e) => e.type === 'error'), false);
+  assert.equal(requests.length, module.exports.MAX_TOOL_ITERATIONS + 1);
+  assert.equal(requests.at(-1).toolChoice, 'none');
+});
+
+test('prepare_bulk_email records a draft (never sends) and shows its panel', async () => {
+  const posts = [];
+  const cid = '00000000-0000-4000-8000-0000000000aa';
+  const { runTool, createToolContext } = load(async () => { throw new Error('no reads expected'); }, async (path, options) => {
+    posts.push({ path, options });
+    return { data: { id: cid, status: 'draft', recipients: 1027, matched: 1027, no_email: 0, duplicates: 0, skipped: 0, groups: [{ batch: '2026', department: 'CSE', count: 1027 }], sample: [] } };
+  });
+  const ctx = createToolContext();
+  const r = await runTool('prepare_bulk_email', {
+    subject: '  Upcoming drive:\n preparation ', body: 'Dear {first_name},\r\n\r\n\r\nPrepare well.',
+    batches: ['2026'], departments: ['cse'],
+  }, ctx);
+  assert.equal(r.ok, true);
+  assert.match(r.data.status, /NOT sent/);
+  assert.equal(r.data.recipients, 1027);
+  assert.deepEqual([...ctx.bulk], [cid]);
+  assert.equal(posts.length, 1);
+  assert.equal(posts[0].path, '/placement/mail-campaigns');
+  assert.equal(posts[0].options.method, 'POST');
+  assert.deepEqual(JSON.parse(posts[0].options.body), {
+    subject: 'Upcoming drive: preparation', body: 'Dear {first_name},\n\nPrepare well.',
+    filters: { batches: ['2026'], departments: ['CSE'] },
+  });
+  // The model cannot reach the send or stop endpoints: no tool posts there.
+  assert.ok(!posts.some((p) => /confirm|stop/.test(p.path)));
+});
+
+test('prepare_bulk_email rejects vague or malformed groups before calling the backend', async () => {
+  const runTool = harness(async () => { throw new Error('no reads expected'); });
+  const base = { subject: 'S', body: 'B' };
+  for (const args of [
+    base,
+    { ...base, gender: 'male' },
+    { ...base, batches: ['26'] },
+    { ...base, batches: [] },
+    { ...base, departments: ["CSE'; DROP"] },
+    { ...base, batches: ['2026'], registration_statuses: ['placed'] },
+    { ...base, drive_id: 'not-a-uuid' },
+    { ...base, batches: ['2026'], min_cgpa: 11 },
+    { ...base, batches: ['2026'], placed: 'yes' },
+    { subject: '', body: 'B', batches: ['2026'] },
+  ]) assert.equal((await runTool('prepare_bulk_email', args)).ok, false, JSON.stringify(args));
+});
+
+test('bulk_email_status reports progress and shows panels only for emails still sending', async () => {
+  const a = '00000000-0000-4000-8000-0000000000a1', b = '00000000-0000-4000-8000-0000000000b2';
+  const gets = [];
+  const { runTool, createToolContext } = load(async () => { throw new Error('no reads expected'); }, async (path) => {
+    gets.push(path);
+    return { data: [
+      { id: a, subject: 'Drive prep', status: 'sending', recipients: 1027, sent: 300, pending: 727, failed: 0, cancelled: 0 },
+      { id: b, subject: 'Old notice', status: 'completed', recipients: 40, sent: 40, pending: 0, failed: 0, cancelled: 0 },
+    ] };
+  });
+  const ctx = createToolContext();
+  const r = await runTool('bulk_email_status', {}, ctx);
+  assert.equal(r.ok, true);
+  assert.equal(r.data.campaigns[0].waiting, 727);
+  assert.deepEqual([...ctx.bulk], [a]);
+  assert.equal(gets[0], '/placement/mail-campaigns?limit=5');
+});

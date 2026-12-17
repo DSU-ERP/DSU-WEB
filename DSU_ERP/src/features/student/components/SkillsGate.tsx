@@ -2,6 +2,8 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { workspaceAccess } from "@/shared/auth/workspace";
 import { skillsGateRedirect } from "../lib/skills";
+import { scopeRedirect } from "../lib/scope";
+import { studentScope } from "../lib/server";
 
 /**
  * Server-side skills onboarding gate for client navigations, rendered in the
@@ -11,6 +13,8 @@ import { skillsGateRedirect } from "../lib/skills";
  * are left to the layout, which already explains them.
  */
 export async function SkillsGate({ path }: { path: string[] }) {
+  const off = scopeRedirect(studentScope(), path);
+  if (off) redirect(off);
   let target: string | null = null;
   try {
     target = skillsGateRedirect(await workspaceAccess(), path);

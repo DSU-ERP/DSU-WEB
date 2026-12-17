@@ -1,15 +1,19 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { officerSession, placementRead } from "@/features/placement/lib/server";
-import { queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
-import { DriveEditor } from "@/features/placement/components/DriveEditor";
+import { insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
+import { label, queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
+import { RecordHeader, RecordStatus } from "@/features/placement/components/RecordHeader";
+import { companyOwnership } from "@/features/placement/lib/ownership";
+import { SubmitDriveForApproval } from "@/features/placement/components/Ownership";
 import { DriveCreator } from "@/features/placement/components/DriveImport";
 import { DriveCandidates } from "@/features/placement/components/DriveCandidates";
 import { DeleteRecord } from "@/features/placement/components/Controls";
 import { Metrics, Filters, Pagination } from "@/features/placement/components/UI";
 import { DriveDetails } from "@/features/placement/components/DriveDetails";
-import { DriveAudiencePanel } from "@/features/placement/components/CompanyRequests";
-import { driveAudience } from "@/features/placement/lib/company";
+import { DriveWalkthrough, type WalkthroughStep } from "@/features/placement/components/DriveWalkthrough";
+import { AddDriveStudent } from "@/features/placement/components/AddDriveStudent";
+import { driveAudience, driveRounds } from "@/features/placement/lib/company";
+import { RoundSchedulePanel } from "@/features/placement/components/RoundSchedule";
 export default async function DrivePage({
   params,
   searchParams,
@@ -17,7 +21,7 @@ export default async function DrivePage({
   params: Promise<{ id: string }>;
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  await officerSession();
+  const session = await officerSession();
   const { id } = await params;
   if (id !== "new" && !/^[0-9a-f-]{36}$/i.test(id)) notFound();
   const raw = await searchParams;
@@ -45,7 +49,7 @@ export default async function DrivePage({
         <Link className="erp-back" href="/placement/drives">
           ← Drives
         </Link>
-        <h1>Create a placement drive.</h1>
+        <h1>Create a placement drive</h1>
         {companies.rows.length ? (
           <DriveCreator
             companies={companies.rows}
@@ -55,22 +59,81 @@ export default async function DrivePage({
         ) : (
           <p>
             Add an active recruiting company before creating a drive.{" "}
-            <Link href="/placement/companies/new">Add company ↗</Link>
+            <Link href="/placement/companies/new">Add a company</Link>
           </p>
         )}
       </>
     );
-  const [report, audience] = await Promise.all([
+  const [report, audience, rounds] = await Promise.all([
     placementRead<Report>("drive", { ...query, id }),
     // Older backends have no audience endpoint; the drive page still works.
     driveAudience(id).catch(() => null),
+    driveRounds(id).catch(() => null),
   ]);
   const drive = report.drive as Row;
+  // Permanent ownership: an older backend has no endpoint, and the page still works.
+  const ownership = typeof drive.company_id === "string" ? await companyOwnership(drive.company_id).catch(() => null) : null;
+  const driveRequests = ownership?.requests.filter((r) => r.driveId === id) ?? [];
+  const pending = driveRequests.find((r) => r.status === "pending") ?? null;
+  const approvedBy = driveRequests.find((r) => r.status === "approved" && r.kind === "drive") ?? null;
+  const needsOwner = !!ownership?.owned && !ownership.mine && drive.published !== true && drive.status !== "cancelled";
   if (!companies.rows.some((c) => c.id === drive.company_id))
     companies.rows.unshift({
       id: drive.company_id,
       name: `${report.company} (inactive)`,
     });
+  // The walkthrough's steps, each from the drive's live figures.
+  const counts = report.counts as Row;
+  const count = (key: string) => Number(counts[key]) || 0;
+  const roundNames = Array.isArray(drive.rounds) ? (drive.rounds as unknown[]).map(String) : [];
+  const day = (value: unknown) => (typeof value === "string" && value ? value.slice(0, 10) : null);
+  const steps: WalkthroughStep[] = [
+    {
+      key: "role",
+      title: "Role details",
+      about: "The role, package, batch, dates, rounds and eligibility students see.",
+      status: [day(drive.drive_date) ? `Drive on ${day(drive.drive_date)}` : "No drive date yet",
+        day(drive.registration_deadline) ? `register by ${day(drive.registration_deadline)}` : "no registration deadline"].join(" · "),
+      done: Boolean(drive.title && drive.batch && (drive.drive_date || drive.registration_deadline)),
+      action: { label: "Edit drive", href: "#edit-drive" },
+    },
+    {
+      key: "publish",
+      title: "Publish",
+      about: "Publishing shows the drive to students and notifies every eligible student.",
+      status: drive.published === true
+        ? `Published · ${count("eligible")} eligible student${count("eligible") === 1 ? "" : "s"}`
+        : pending ? "Waiting for the company owner to approve publishing." : "Draft: students cannot see this drive yet.",
+      done: drive.published === true,
+      action: drive.published === true ? { label: "View role details", href: "#role-details" } : { label: "Publish to students", href: "#edit-drive" },
+    },
+    {
+      key: "candidates",
+      title: "Candidates",
+      about: "Register students, one at a time or in bulk from the candidates table.",
+      status: `${count("registered")} registered · ${count("interested")} interested · ${count("eligible")} eligible`,
+      done: count("registered") > 0,
+      action: { label: "Add or register students", href: "#candidates" },
+    },
+    {
+      key: "rounds",
+      title: "Rounds",
+      about: "Schedule each selection round, upload the company's shortlist and record results.",
+      status: roundNames.length
+        ? `${count("rounds_conducted")} of ${roundNames.length} rounds conducted (${roundNames.join(", ")})`
+        : "No selection rounds yet.",
+      done: roundNames.length > 0 && count("rounds_conducted") >= roundNames.length,
+      action: roundNames.length && rounds && rounds.length ? { label: "Schedule rounds and shortlists", href: "#rounds" } : { label: "Add selection rounds", href: "#edit-drive" },
+    },
+    {
+      key: "offers",
+      title: "Offers",
+      about: "Create offers for students who cleared every round.",
+      status: `${count("selected")} selected · ${count("active_offers")} active offer${count("active_offers") === 1 ? "" : "s"}`,
+      done: count("active_offers") > 0,
+      action: { label: "Create offers", href: "#candidates" },
+    },
+  ];
   // Opened from a company's page: go back there rather than to all drives.
   const fromCompany = raw.from === "company" && typeof drive.company_id === "string";
   return (
@@ -84,15 +147,54 @@ export default async function DrivePage({
           ← Drives
         </Link>
       )}
-      <p className="erp-eyebrow">{text(report.company)}</p>
-      <h1>{text(drive.title)}</h1>
-      <p className="erp-muted">
-        Batch {text(drive.batch)} · {text(drive.package_lpa)} LPA ·{" "}
-        {text(drive.status)}
-        {drive.job_category ? ` · ${text(drive.job_category)}` : ""}
-        {drive.employment_type ? ` · ${drive.employment_type === "internship-ppo" ? "Internship + PPO" : text(drive.employment_type)}` : ""}
-      </p>
-      <DriveDetails drive={drive} company={report.company} />
+      <RecordHeader
+        company={text(report.company)}
+        companyHref={typeof drive.company_id === "string" ? `/placement/companies/${drive.company_id}` : undefined}
+        role={text(drive.title)}
+        meta={[
+          `Batch ${text(drive.batch)}`,
+          `${text(drive.package_lpa)} LPA`,
+          ...(drive.status ? [<RecordStatus key="status">{label(String(drive.status))}</RecordStatus>] : []),
+          ...(drive.job_category ? [text(drive.job_category)] : []),
+          ...(drive.employment_type
+            ? [drive.employment_type === "internship-ppo" ? "Internship + PPO" : label(String(drive.employment_type))]
+            : []),
+        ]}
+      />
+      {ownership?.owned && (
+        <p className="own-meta">
+          <span>
+            Lead given by <strong>{ownership.leadOwner?.name}</strong>
+          </span>
+          {approvedBy && (
+            <span>
+              Brought by <strong>{approvedBy.requester.name}</strong> · approved by <strong>{approvedBy.decidedBy?.name}</strong>
+            </span>
+          )}
+          {!ownership.mine && ownership.owner && <span>Owner: {ownership.owner.name}</span>}
+        </p>
+      )}
+      {needsOwner && ownership?.owner && (
+        <SubmitDriveForApproval driveId={id} owner={ownership.owner.name} pendingId={pending?.id ?? null} />
+      )}
+      {drive.published !== true && drive.status !== "cancelled" && !pending && (
+        <p className="po-draft-note" role="note">
+          <strong>Draft.</strong> Students cannot see this drive and nobody has been notified. Choose Edit under Role details,
+          tick &ldquo;Publish to students&rdquo; and save to notify every eligible student.
+        </p>
+      )}
+      <DriveWalkthrough steps={steps} />
+      <DriveDetails
+        drive={drive}
+        company={report.company}
+        editor={{
+          companies: companies.rows,
+          options: report.options,
+          note: audience?.audienceMode
+            ? "This drive has a chosen audience. The CGPA, backlog and branch fields are shown to students for reference; who can apply is decided by the audience."
+            : undefined,
+        }}
+      />
       {(() => {
         const counts = report.counts as Row;
         const openings = Number(counts.openings) || 0;
@@ -128,21 +230,15 @@ export default async function DrivePage({
           "openings",
         ]}
       />
-      {audience && <DriveAudiencePanel driveId={id} state={audience} />}
-      <details className="erp-panel">
-        <summary>Edit drive, dates, rounds and eligibility</summary>
-        {audience?.audienceMode && (
-          <p className="erp-muted">
-            This drive has a chosen audience. The CGPA, backlog and branch fields below are shown to students for reference; who can apply is
-            decided by the audience above.
-          </p>
-        )}
-        <DriveEditor
-          drive={drive}
-          companies={companies.rows}
-          options={report.options}
+      {rounds && rounds.length > 0 && (
+        <div id="rounds" className="po-anchor">
+        <RoundSchedulePanel
+          driveId={id}
+          rounds={rounds}
+          closed={drive.status === "cancelled" || drive.status === "completed"}
         />
-      </details>
+        </div>
+      )}
       <Filters
         path={`drives/${id}`}
         query={query}
@@ -168,7 +264,8 @@ export default async function DrivePage({
           },
         ]}
       />
-      <section className="erp-panel">
+      <section id="candidates" className="erp-panel po-anchor" aria-label="Candidates">
+        <AddDriveStudent driveId={id} />
         <DriveCandidates
           key={JSON.stringify(report.rows)}
           drive={drive}
@@ -176,7 +273,10 @@ export default async function DrivePage({
         />
         <Pagination report={report} path={`drives/${id}`} query={query} />
       </section>
-      <DeleteRecord kind="drive" record={drive} back="/placement/drives" />
+      {/* Only the officer who posted the drive, or the Chief, may delete it (the database enforces this too). */}
+      {(drive.submitted_by ? drive.submitted_by === session.id : false) || (await insightsAllowed()) ? (
+        <DeleteRecord kind="drive" record={drive} back="/placement/drives" />
+      ) : null}
     </>
   );
 }

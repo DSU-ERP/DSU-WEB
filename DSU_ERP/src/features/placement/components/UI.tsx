@@ -1,3 +1,5 @@
+import { LiveFilterForm } from "./LiveFilterForm";
+import { ExpandableRow } from "./ExpandableRow";
 import Link from "next/link";
 import type { Query, Row, Report } from "@/features/placement/lib/types";
 import { label, number, text, href } from "@/features/placement/lib/types";
@@ -40,35 +42,32 @@ export function Table({
                 {c.title || label(c.key)}
               </th>
             ))}
-            {details && <th scope="col">Details</th>}
+            {details && <th scope="col"><span className="erp-visually-hidden">Details</span></th>}
           </tr>
         </thead>
         <tbody>
-          {rows.map((r, i) => (
-            <tr key={text(r.id || r.student_id || r.department || i)}>
-              {columns.map((c) => (
-                <td key={c.key}>
-                  {c.render ? (
-                    c.render(r)
-                  ) : c.link ? (
-                    <Link href={c.link(r)}>{text(r[c.key])} ↗</Link>
-                  ) : c.numeric ? (
-                    number(r[c.key], c.precision ?? 2)
-                  ) : (
-                    text(r[c.key])
-                  )}
-                </td>
-              ))}
-              {details && (
-                <td>
-                  <details>
-                    <summary>Expand</summary>
-                    <div className="po-inline-detail">{details(r)}</div>
-                  </details>
-                </td>
-              )}
-            </tr>
-          ))}
+          {rows.map((r, i) => {
+            const key = text(r.id || r.student_id || r.department || i);
+            const cells = columns.map((c) => (
+              <td key={c.key}>
+                {c.render ? (
+                  c.render(r)
+                ) : c.link ? (
+                  <Link href={c.link(r)}>{text(r[c.key])} ↗</Link>
+                ) : c.numeric ? (
+                  number(r[c.key], c.precision ?? 2)
+                ) : (
+                  text(r[c.key])
+                )}
+              </td>
+            ));
+            // Details open in a full-width row under this one.
+            return details ? (
+              <ExpandableRow key={key} cells={cells} detail={details(r)} span={columns.length + 1} />
+            ) : (
+              <tr key={key}>{cells}</tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
@@ -145,6 +144,10 @@ export type Filter = {
   title?: string;
   options?: string[];
   defaultValue?: string;
+  /** Text of the blank choice (default "All"). */
+  blankLabel?: string;
+  /** Display text for particular option values. */
+  optionLabels?: Record<string, string>;
 };
 export function Filters({
   path,
@@ -158,12 +161,7 @@ export function Filters({
   hidden?: Query;
 }) {
   return (
-    <form
-      key={JSON.stringify(query)}
-      action={`/placement/${path}`}
-      className="po-filters"
-      role="search"
-    >
+    <LiveFilterForm action={`/placement/${path}`}>
       {Object.entries({
         ...Object.fromEntries(
           Object.entries(query).filter(
@@ -183,10 +181,10 @@ export function Filters({
               name={f.key}
               defaultValue={query[f.key] ?? f.defaultValue ?? ""}
             >
-              <option value="">All</option>
+              <option value="">{f.blankLabel ?? "All"}</option>
               {f.options.map((v) => (
                 <option key={v} value={v}>
-                  {label(v)}
+                  {f.optionLabels?.[v] ?? label(v)}
                 </option>
               ))}
             </select>
@@ -202,11 +200,10 @@ export function Filters({
           )}
         </label>
       ))}
-      <button className="erp-primary">Apply filters</button>
       <Link className="erp-secondary" href={href(path, hidden)}>
         Clear
       </Link>
-    </form>
+    </LiveFilterForm>
   );
 }
 export const studentColumns: Column[] = [

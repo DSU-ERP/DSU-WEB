@@ -1,7 +1,9 @@
 "use client";
+import { SupportForm } from "./SupportForm";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { BookOpen, FileText, GraduationCap, LifeBuoy, Link2, Lock, UserRound } from "lucide-react";
 import { studentFetch } from "../lib/client";
 import type { ProfileDetails, ProfileState } from "../lib/types";
 import { ErrorNote, PageTitle, Panel } from "./UI";
@@ -13,6 +15,11 @@ type SavedDocument = Pick<UploadedDocument, "id" | "filename"> & {
   created_at: string;
   pageCount?: number | null;
 };
+const initialsOf = (name: string) =>
+  name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join("") || "S";
+// Official names arrive in capitals; show them as a person would write them.
+const titleCase = (name: string) =>
+  name === name.toUpperCase() ? name.toLowerCase().replace(/\b\p{L}/gu, (letter) => letter.toUpperCase()) : name;
 const STEPS = [
   "Your student workspace",
   "Your DSU identity",
@@ -83,11 +90,15 @@ export function ProfileForm({
   useEffect(() => {
     if (!onboarding && tab === "Documents") void loadDocuments();
   }, [onboarding, tab]);
+  // Student details on the Profile tab come from the university record and
+  // are shown read only; they can be changed only through the campus.
+  const locked = !onboarding && tab === "Profile";
   const input = (key: keyof ProfileDetails, title: string, type = "text") => (
     <label key={key}>
       {title}
       <input
         type={type}
+        readOnly={locked}
         value={String(details[key])}
         onChange={(e) =>
           change(
@@ -129,34 +140,54 @@ export function ProfileForm({
   return (
     <>
       <PageTitle
+        eyebrow={onboarding ? undefined : "DSU / PROFILE"}
         title={
           onboarding
             ? "Make this workspace yours."
-            : "Your profile, your direction."
+            : "Your profile"
         }
         description={
           onboarding
             ? "Five small steps. A clearer path to what comes next."
-            : "Keep your preparation profile accurate. Official university records are managed by your campus."
+            : "Your student details, career links and documents. Official university records are managed by your campus."
         }
       />
       {!onboarding && (
-        <div className="st-tabs" role="tablist" aria-label="Profile settings">
-          {["Profile", "Career links", "Documents", "Preferences", "Help & support"].map(
-            (item) => (
+        <section className="st-dash-card st-pf-hero" aria-label="Student summary">
+          <span className="st-pf-avatar" aria-hidden="true">{initialsOf(details.fullName || initial.official.full_name)}</span>
+          <div className="st-pf-who">
+            <h2>{titleCase(details.fullName || initial.official.full_name)}</h2>
+            <p className="st-dash-identity">
+              {[initial.official.enrollment_no, initial.official.department_short_name || initial.official.department_name, initial.official.source_batch && `Batch ${initial.official.source_batch}`]
+                .filter((item): item is string => !!item)
+                .map((item) => <span key={item}>{item}</span>)}
+            </p>
+          </div>
+          <dl className="st-pf-quick">
+            <div><dt>Official CGPA</dt><dd>{initial.official.cgpa ?? "Not recorded"}</dd></div>
+            <div><dt>Programme</dt><dd>{initial.official.course_name || "Not recorded"}</dd></div>
+            <div><dt>Semester</dt><dd>{initial.official.current_semester || "Not recorded"}</dd></div>
+          </dl>
+        </section>
+      )}
+      {!onboarding && (
+        <div className="st-tabs st-pf-tabs" role="tablist" aria-label="Profile settings">
+          {([["Profile", UserRound], ["Career links", Link2], ["Documents", FileText], ["Help & support", LifeBuoy]] as const).map(
+            ([item, Icon]) => (
               <button
                 key={item}
                 role="tab"
                 aria-selected={tab === item}
                 onClick={() => setTab(item)}
               >
+                <Icon size={15} strokeWidth={1.8} aria-hidden="true" />
                 {item}
               </button>
             ),
           )}
         </div>
       )}
-      <div className={onboarding ? "st-onboarding" : ""}>
+      <div className={onboarding ? "st-onboarding" : locked ? "st-profile-locked" : ""}>
         {onboarding && (
           <aside className="st-steps">
             {STEPS.map((title, index) => (
@@ -185,32 +216,66 @@ export function ProfileForm({
                 </p>
               </>
             )}
-            {((onboarding && step === 1) ||
-              (!onboarding && tab === "Profile")) && (
+            {locked && (
               <>
-                <div className="st-form-grid">
-                  {input("fullName", "Display name")}
-                  {input("phone", "Phone", "tel")}
-                  {input("city", "City")}
-                  {input("campus", "Campus")}
-                  {input("university", "University")}
-                  {input("school", "School")}
-                  {input("department", "Department")}
-                </div>
-                {!onboarding && (
-                  <label>
-                    Bio
-                    <textarea
-                      value={details.bio}
-                      maxLength={2000}
-                      onChange={(e) => change("bio", e.target.value)}
-                    />
-                  </label>
+                {([
+                  ["Personal details", UserRound, [
+                    ["Display name", details.fullName],
+                    ["Phone", details.phone],
+                    ["City", details.city],
+                    ["Campus", details.campus],
+                  ]],
+                  ["University", GraduationCap, [
+                    ["University", details.university],
+                    ["School", details.school],
+                    ["Department", details.department],
+                    ["Program", details.program],
+                    ["Specialization", details.specialization],
+                  ]],
+                  ["Academic record", BookOpen, [
+                    ["Official USN", initial.official.enrollment_no],
+                    ["Official CGPA", initial.official.cgpa ?? ""],
+                    ["Semester", details.semester],
+                    ["Graduation year", details.graduationYear],
+                    ["Dream roles", details.dreamRoles],
+                  ]],
+                ] as const).map(([heading, Icon, rows]) => (
+                  <section className="st-pf-section" key={heading}>
+                    <h3><Icon size={15} strokeWidth={1.8} aria-hidden="true" />{heading}</h3>
+                    <dl className="st-pf-grid">
+                      {rows.map(([label, value]) => (
+                        <div key={label}>
+                          <dt>{label}</dt>
+                          <dd data-empty={!String(value).trim() || undefined}>{String(value).trim() || "Not added"}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  </section>
+                ))}
+                {details.bio.trim() && (
+                  <section className="st-pf-section">
+                    <h3>Bio</h3>
+                    <p className="st-preserve">{details.bio}</p>
+                  </section>
                 )}
+                <p className="st-pf-note">
+                  <Lock size={14} aria-hidden="true" />
+                  These details are read only. To correct any of them, contact your placement office.
+                </p>
               </>
             )}
-            {((onboarding && step === 2) ||
-              (!onboarding && tab === "Profile")) && (
+            {onboarding && step === 1 && (
+              <div className="st-form-grid">
+                {input("fullName", "Display name")}
+                {input("phone", "Phone", "tel")}
+                {input("city", "City")}
+                {input("campus", "Campus")}
+                {input("university", "University")}
+                {input("school", "School")}
+                {input("department", "Department")}
+              </div>
+            )}
+            {onboarding && step === 2 && (
               <>
                 <div className="st-form-grid">
                   <label>
@@ -228,12 +293,10 @@ export function ProfileForm({
                   {input("specialization", "Specialization")}
                   {input("semester", "Semester")}
                   {input("graduationYear", "Graduation year")}
-                  {input("attendanceGoal", "Attendance goal (%)", "number")}
                   {input("dreamRoles", "Dream roles")}
                 </div>
                 <p className="st-muted">
-                  Personal preferences do not replace official academic or
-                  placement eligibility records.
+                  Personal preferences do not replace official academic records.
                 </p>
               </>
             )}
@@ -465,19 +528,7 @@ export function ProfileForm({
               </>
             )}
             {!onboarding && tab === "Help & support" ? (
-              <>
-                <p className="st-muted">
-                  For a change to your USN, academic record or account access,
-                  contact your campus administrator or placement office. For a
-                  preparation question, ask F.R.I.D.A.Y.
-                </p>
-                <Link
-                  className="st-button st-button-secondary"
-                  href="/student/friday"
-                >
-                  Open F.R.I.D.A.Y. ↗
-                </Link>
-              </>
+              <SupportForm />
             ) : (
               <>
                 <ErrorNote message={error} />
@@ -500,7 +551,7 @@ export function ProfileForm({
                       Back to dashboard
                     </Link>
                   )}
-                  <button className="st-button" disabled={busy}>
+                  {!locked && <button className="st-button" disabled={busy}>
                     {busy
                       ? "Saving…"
                       : onboarding
@@ -508,7 +559,7 @@ export function ProfileForm({
                           ? "Enter your workspace ↗"
                           : "Continue →"
                         : "Save changes"}
-                  </button>
+                  </button>}
                 </div>
               </>
             )}

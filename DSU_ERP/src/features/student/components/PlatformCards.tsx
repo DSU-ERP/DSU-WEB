@@ -43,6 +43,8 @@ import {
   type SkillsProfile,
   type StateBadge,
 } from "../lib/skills";
+import { platformsFor } from "../lib/scope";
+import { useStudentScope } from "../lib/scope-context";
 import { errorCode, errorDetails, errorText, skillsApi, type useSkillsProfile } from "../lib/skills-client";
 
 type Skills = ReturnType<typeof useSkillsProfile>;
@@ -83,12 +85,13 @@ export function NameMatchBadge({ value }: { value: PlatformAccount["nameMatch"] 
   );
 }
 
-/** Six platform cards: GitHub first, then the link-based platforms. */
+/** Platform cards (GitHub first, then link-based platforms), limited by the portal scope. */
 export function PlatformCards({ skills, mode }: { skills: Skills; mode: Mode }) {
+  const scope = useStudentScope();
   const byPlatform = new Map(skills.profile.accounts.map((a) => [a.platform, a]));
   return (
     <div className="st-si-cards">
-      {PLATFORMS.map((platform) =>
+      {platformsFor(scope, PLATFORMS).map((platform) =>
         platform === "github" ? (
           <GitHubCard key={platform} skills={skills} mode={mode} account={byPlatform.get("github")} />
         ) : (
@@ -225,17 +228,6 @@ function LinkedActions({
   };
   return (
     <>
-      {mode === "manage" && (
-        <label className="st-si-switch">
-          <input
-            type="checkbox"
-            checked={account.visible}
-            disabled={busy}
-            onChange={(e) => void run(`${account.platform}-visible`, () => skillsApi.accountVisibility(account.platform, e.target.checked))}
-          />
-          <span>Show this platform to placement officers</span>
-        </label>
-      )}
       {confirm ? (
         <div className="st-si-confirm" role="group" aria-label={`Disconnect ${name}`}>
           <p>
@@ -308,9 +300,22 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
   // What the server told us about GitHub on this deployment.
   const [appUnavailable, setAppUnavailable] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
+  // The shared busy state clears when the authorize call returns, but the
+  // page is still leaving for GitHub; stay busy so a second click cannot
+  // start a second authorization.
+  const [navigating, setNavigating] = useState(false);
+  useEffect(() => {
+    // Coming back with the browser's Back button restores this page from
+    // the back/forward cache: make the button usable again.
+    const shown = (event: PageTransitionEvent) => {
+      if (event.persisted) setNavigating(false);
+    };
+    window.addEventListener("pageshow", shown);
+    return () => window.removeEventListener("pageshow", shown);
+  }, []);
   const linked = account?.state === "linked";
   const reconnect = linked && account?.syncError === "CREDENTIAL_INVALID";
-  const busy = skills.busy !== null;
+  const busy = skills.busy !== null || navigating;
   const notConfigured = (code?: string) => {
     if (code === "INTEGRATIONS_NOT_CONFIGURED") {
       setUnavailable(true);
@@ -327,14 +332,20 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
     return false;
   };
   const connect = async () => {
+    if (busy) return;
     setError("");
+    setNavigating(true);
     const result = await skills.act("github-authorize", () => skillsApi.authorizeGitHub(), { reload: false });
     if (result.ok) {
       const url = safeGitHubUrl(result.value.url);
       if (url) window.location.assign(url);
-      else setError("GitHub could not be opened. Please try again.");
+      else {
+        setNavigating(false);
+        setError("GitHub could not be opened. Please try again.");
+      }
       return;
     }
+    setNavigating(false);
     if (!notConfigured(errorCode(result.error))) setError(errorText(result.error));
   };
   const options = (
@@ -354,7 +365,7 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
         {!appUnavailable && !unavailable && (
           <button className="st-button" disabled={busy} onClick={() => void connect()}>
             <FolderGit2 size={15} aria-hidden="true" />
-            {skills.busy === "github-authorize" ? "Opening GitHub" : reconnect ? "Reconnect with GitHub" : "Connect with GitHub"}
+            {skills.busy === "github-authorize" || navigating ? "Opening GitHub" : reconnect ? "Reconnect with GitHub" : "Connect with GitHub"}
           </button>
         )}
         {!unavailable && (
@@ -738,10 +749,11 @@ function Rows<T>({
 
 /** Platform states as a compact list (review step and dashboard). */
 export function PlatformStateList({ profile }: { profile: SkillsProfile }) {
+  const scope = useStudentScope();
   const byPlatform = new Map(profile.accounts.map((a) => [a.platform, a]));
   return (
     <ul className="st-si-statelist">
-      {PLATFORMS.map((platform) => {
+      {platformsFor(scope, PLATFORMS).map((platform) => {
         const account = byPlatform.get(platform);
         const status = accountStatus(account);
         return (

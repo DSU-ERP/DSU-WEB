@@ -6,6 +6,8 @@ import { AudienceBuilder, initialSpec } from "./AudienceBuilder";
 import { inviteContact, releaseApplicants, reviewRequest, revokeInvite, revokeMember, saveAudience } from "@/app/placement/company-actions";
 import type { AudiencePreview, AudienceSpec, AudienceState, CompanyAccess, DriveRequest } from "@/features/placement/lib/company-types";
 
+const FAILED = "The change could not be saved. Check your connection and try again.";
+
 /** Approve (with the audience), return or reject a company's drive request. */
 export function RequestReview({ request }: { request: DriveRequest }) {
   const router = useRouter();
@@ -23,15 +25,25 @@ export function RequestReview({ request }: { request: DriveRequest }) {
     if (decision === "approve" && isNew && !preview?.total) return setError("Choose an audience with at least one student before approving.");
     if (decision === "reject" && !window.confirm("Reject this drive request? The company can submit a new one later.")) return;
     setBusy(decision);
-    const result = await reviewRequest(request.id, decision, {
-      comment: comment.trim() || undefined,
-      revision: request.revision,
-      academic_year: year || undefined,
-      audience: isNew ? spec : undefined,
-    });
-    setBusy("");
+    let result: Awaited<ReturnType<typeof reviewRequest>>;
+    try {
+      result = await reviewRequest(request.id, decision, {
+        comment: comment.trim() || undefined,
+        revision: request.revision,
+        academic_year: year || undefined,
+        audience: isNew ? spec : undefined,
+      });
+    } catch {
+      return setError(FAILED);
+    } finally {
+      setBusy("");
+    }
     if (!result.ok) return setError(result.error);
-    if (decision === "approve" && result.data.driveId) {
+    if (decision === "approve" && result.data.status === "waiting_for_owner" && result.data.publishRequestId) {
+      // Another officer owns this company: it publishes only when they approve.
+      setDone("Reviewed. The company's owner has been asked to approve it; nothing reaches students until they do.");
+      router.push(`/placement/approvals/${result.data.publishRequestId}`);
+    } else if (decision === "approve" && result.data.driveId) {
       setDone(
         isNew
           ? `Approved. The drive is live for ${result.data.audience} student${result.data.audience === 1 ? "" : "s"}; ${result.data.notified ?? 0} linked student account${result.data.notified === 1 ? " was" : "s were"} notified.`
@@ -43,8 +55,14 @@ export function RequestReview({ request }: { request: DriveRequest }) {
       router.refresh();
     }
   };
+  // After a decision the refreshed request is no longer "submitted"; keep the
+  // outcome on screen instead of removing the panel with it.
   if (request.status !== "submitted")
-    return null;
+    return done ? (
+      <section className="erp-panel cp-review" aria-label="Review decision">
+        <p className="cp-success" role="status">{done}</p>
+      </section>
+    ) : null;
   return (
     <section className="erp-panel cp-review" aria-labelledby="cp-review-title">
       <h2 id="cp-review-title">{isNew ? "Choose who receives this drive, then decide" : "Decide on these changes"}</h2>
@@ -70,15 +88,15 @@ export function RequestReview({ request }: { request: DriveRequest }) {
       {error && <p className="erp-form-error" role="alert">{error}</p>}
       {done && <p className="cp-success" role="status">{done}</p>}
       <div className="cp-decisions">
-        <button type="button" className="erp-primary" disabled={!!busy} onClick={() => void decide("approve")}>
+        <button type="button" className="erp-primary" disabled={!!busy || !!done} onClick={() => void decide("approve")}>
           <Check size={15} aria-hidden="true" />
           {busy === "approve" ? "Approving…" : isNew ? `Approve and publish${preview ? ` to ${preview.total}` : ""}` : "Approve changes"}
         </button>
-        <button type="button" className="erp-secondary" disabled={!!busy} onClick={() => void decide("return")}>
+        <button type="button" className="erp-secondary" disabled={!!busy || !!done} onClick={() => void decide("return")}>
           <Undo2 size={15} aria-hidden="true" />
           {busy === "return" ? "Returning…" : "Return for changes"}
         </button>
-        <button type="button" className="erp-secondary cp-danger" disabled={!!busy} onClick={() => void decide("reject")}>
+        <button type="button" className="erp-secondary cp-danger" disabled={!!busy || !!done} onClick={() => void decide("reject")}>
           <X size={15} aria-hidden="true" />
           {busy === "reject" ? "Rejecting…" : "Reject"}
         </button>
@@ -99,10 +117,17 @@ export function DriveAudiencePanel({ driveId, state }: { driveId: string; state:
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const save = async () => {
+    if (busy) return;
     setBusy(true);
     setError("");
-    const result = await saveAudience(driveId, spec);
-    setBusy(false);
+    let result: Awaited<ReturnType<typeof saveAudience>>;
+    try {
+      result = await saveAudience(driveId, spec);
+    } catch {
+      return setError(FAILED);
+    } finally {
+      setBusy(false);
+    }
     if (!result.ok) return setError(result.error);
     setMessage(`Audience saved: ${result.data.audience} students. ${result.data.notified} newly reached student account${result.data.notified === 1 ? " was" : "s were"} notified.`);
     setEditing(false);
@@ -110,10 +135,17 @@ export function DriveAudiencePanel({ driveId, state }: { driveId: string; state:
   };
   const release = async (value: boolean) => {
     if (value && !window.confirm(`Share ${state.consenting} consenting applicant${state.consenting === 1 ? "" : "s"} with the company? They will see name, USN, branch, batch, CGPA, backlogs, status, college email, phone and resume.`)) return;
+    if (busy) return;
     setBusy(true);
     setError("");
-    const result = await releaseApplicants(driveId, value);
-    setBusy(false);
+    let result: Awaited<ReturnType<typeof releaseApplicants>>;
+    try {
+      result = await releaseApplicants(driveId, value);
+    } catch {
+      return setError(FAILED);
+    } finally {
+      setBusy(false);
+    }
     if (!result.ok) return setError(result.error);
     setMessage(value ? `Shared ${result.data.shared} applicant${result.data.shared === 1 ? "" : "s"} with the company.` : "The company can no longer see applicants for this drive.");
     router.refresh();
@@ -185,11 +217,13 @@ export function DriveAudiencePanel({ driveId, state }: { driveId: string; state:
 }
 
 /** Invite a company contact and manage who can use the company portal. */
-export function CompanyAccessPanel({ companyId, companyName, defaultEmail, access }: {
+export function CompanyAccessPanel({ companyId, companyName, defaultEmail, access, canInvite = true }: {
   companyId: string;
   companyName: string;
   defaultEmail?: string;
   access: CompanyAccess;
+  /** False on an existing company's page: invitations are only for new companies (Companies → Invite a company). */
+  canInvite?: boolean;
 }) {
   const router = useRouter();
   const [email, setEmail] = useState(defaultEmail || "");
@@ -200,11 +234,18 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
   const [copied, setCopied] = useState(false);
   const send = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (busy) return;
     setBusy(true);
     setError("");
     setCopied(false);
-    const result = await inviteContact(companyId, email, name);
-    setBusy(false);
+    let result: Awaited<ReturnType<typeof inviteContact>>;
+    try {
+      result = await inviteContact(companyId, email, name);
+    } catch {
+      return setError(FAILED);
+    } finally {
+      setBusy(false);
+    }
     if (!result.ok) return setError(result.error);
     setInvite(result.data);
     router.refresh();
@@ -219,10 +260,18 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
     }
   };
   const act = async (fn: () => Promise<{ ok: boolean; error?: string }>, question: string) => {
-    if (!window.confirm(question)) return;
-    const result = await fn();
-    if (!result.ok) setError(result.error || "The change could not be saved.");
-    else router.refresh();
+    if (busy || !window.confirm(question)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await fn();
+      if (!result.ok) setError(result.error || "The change could not be saved.");
+      else router.refresh();
+    } catch {
+      setError(FAILED);
+    } finally {
+      setBusy(false);
+    }
   };
   const active = access.members.filter((m) => m.active);
   return (
@@ -232,7 +281,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
         Invited contacts can submit drive details for {companyName}, follow your review and see applicants you release. They never see other
         companies or students who have not applied.
       </p>
-      <form className="cp-invite" onSubmit={send}>
+      {canInvite && <form className="cp-invite" onSubmit={send}>
         <label>
           Contact email
           <input type="email" required maxLength={320} value={email} onChange={(e) => setEmail(e.target.value)} placeholder="hr@company.com" />
@@ -244,7 +293,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
         <button className="erp-primary" disabled={busy}>
           <Mail size={15} aria-hidden="true" /> {busy ? "Creating…" : "Create invitation"}
         </button>
-      </form>
+      </form>}
       {error && <p className="erp-form-error" role="alert">{error}</p>}
       {invite && (
         <div className="cp-invite-result" role="status">
@@ -275,6 +324,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
               <button
                 type="button"
                 className="erp-secondary cp-danger"
+                disabled={busy}
                 onClick={() => void act(() => revokeMember(companyId, member.userId), `Remove portal access for ${member.email}?`)}
               >
                 Remove access
@@ -302,6 +352,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
                   <button
                     type="button"
                     className="erp-secondary"
+                    disabled={busy}
                     onClick={() => void act(() => revokeInvite(companyId, item.id), `Cancel the invitation for ${item.email}?`)}
                   >
                     Cancel invitation

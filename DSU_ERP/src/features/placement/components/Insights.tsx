@@ -9,8 +9,10 @@ import { href, label, number, type Report, type Query, type Row } from "../lib/t
 const records = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
 
 /** Insights › Summary: the cohort analysis that used to crowd the home dashboard. */
-export function PlacementInsights({ data, charts, chartError, query, environment }: {
-  data: Report; charts: OverviewCharts | null; chartError?: string; query: Query; environment?: string;
+export function PlacementInsights({ data, charts, chartError, query, batchChoice, environment }: {
+  data: Report; charts: OverviewCharts | null; chartError?: string; query: Query;
+  /** The batch the filter shows: a year, or "all". */
+  batchChoice: string; environment?: string;
 }) {
   const k = charts?.kpis;
   const summary = data.summary;
@@ -19,7 +21,7 @@ export function PlacementInsights({ data, charts, chartError, query, environment
     ["Total students", formatCount(total), "Students in the selected cohort"],
     ["Placement eligible", formatCount(k?.eligible), "Valid CGPA of 6.75 or above"],
     ["Students placed", formatCount(k?.placed ?? summary?.placed), "Distinct students with an active offer"],
-    ["Placement rate", formatPercent(k?.placementRate ?? (Number(total) > 0 ? summary?.placement_percentage : null), 2), "Placed students / selected students"],
+    ["Placement rate", formatPercent(k?.eligiblePlacementRate ?? (Number(total) > 0 ? summary?.placement_percentage : null), 2), "Eligible students placed / eligible students"],
   ];
   return (
     <div className="po-overview">
@@ -30,7 +32,7 @@ export function PlacementInsights({ data, charts, chartError, query, environment
         </div>
         <div className="po-actions">{environment && <span className="po-environment">{environment}</span>}<Refresh /></div>
       </header>
-      <OverviewFilters query={query} options={data.options} path="/placement/insights" />
+      <OverviewFilters query={query} batchChoice={batchChoice} options={data.options} path="/placement/insights" />
       {total !== undefined && total !== null && Number(total) === 0 ? (
         <section className="erp-panel po-cohort-empty" role="status">
           <h2>No students match this selection</h2>
@@ -68,10 +70,10 @@ export function PlacementInsights({ data, charts, chartError, query, environment
             <p className="po-scope-note">Mean, maximum and median of recorded packages on active offered or accepted offers. Students can have multiple offers.</p>
           </section>
         </div>
-        <div className="po-outcome-strip"><span>Accepted offers <strong>{formatCount(k?.acceptedOffers ?? summary?.accepted)}</strong></span><span>Unplaced students <strong>{formatCount(summary?.unplaced)}</strong></span><span>Eligible placement rate <strong>{formatPercent(k?.eligiblePlacementRate,2)}</strong></span></div>
+        <div className="po-outcome-strip"><span>Accepted offers <strong>{formatCount(k?.acceptedOffers ?? summary?.accepted)}</strong></span><span>Unplaced students <strong>{formatCount(summary?.unplaced)}</strong></span><span>Placed of all students <strong>{formatPercent(k?.placementRate ?? summary?.overall_percentage,2)}</strong></span></div>
         <details className="erp-panel po-overview-disclosure"><summary>Department placement and compensation details</summary><Table caption="Department placement comparison" rows={records(data.departments)} columns={[
           {key:"department",title:"Branch",link:r=>href("batch",query,{department:String(r.department??"__missing__"),page:undefined})},
-          ...["total","placed","placement_percentage","average","highest"].map(key=>({key,numeric:true,title:key==="average"?"Average LPA":key==="highest"?"Highest LPA":label(key)})),
+          ...["total","eligible","placed","eligible_placed","placement_percentage","average","highest"].map(key=>({key,numeric:true,title:key==="average"?"Average LPA":key==="highest"?"Highest LPA":key==="placement_percentage"?"Placement % of eligible":label(key)})),
         ]}/></details>
         {charts && <LineChart points={charts.progress} definition={charts.definitions.progress} />}
         {charts && <details className="erp-panel po-overview-disclosure"><summary>Metric definitions and counting rules</summary><dl className="po-metric-definitions">{Object.entries(charts.definitions).map(([key, value])=><div key={key}><dt>{label(key.replace(/([A-Z])/g," $1"))}</dt><dd>{value}</dd></div>)}</dl></details>}

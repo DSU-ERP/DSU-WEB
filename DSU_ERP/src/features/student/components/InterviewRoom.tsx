@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { studentFetch } from "../lib/client";
 import { useInterviewSpeech } from "../lib/useInterviewSpeech";
+import { phaseAfter } from "../lib/interview-phase";
+import { submitRetryDelay } from "../lib/assessment";
 import { useInterviewVoice } from "../lib/useInterviewVoice";
 import { InterviewMeeting, type PendingTurn } from "./InterviewMeeting";
 import { InterviewPreflight } from "./InterviewPreflight";
@@ -109,6 +111,9 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
     submitRef = useRef<() => void>(() => {}),
     currentMedia = useRef<InterviewMedia | null>(null),
     securityHold = useRef(false),
+    // Automatic finish at time-up: failures so far and the pending retry.
+    finishFailures = useRef(0),
+    finishRetry = useRef<ReturnType<typeof setTimeout> | undefined>(undefined),
     failedIntegrity = useRef(new Map<string, {kind: string; detail: string; incidentId: string}>()),
     integrityInFlight = useRef(new Set<Promise<void>>());
   phaseRef.current = phase;
@@ -140,6 +145,8 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
         )
           submitRef.current();
       },
+    // The mic failed to start or was released: never stay "listening".
+    () => setPhase((current) => phaseAfter(current, { type: "mic-ended" })),
   );
   useEffect(() => {
     live.current = true;
@@ -224,8 +231,15 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
     if (data.answers) setLast(data.answers.at(-1) || null);
     return data;
   };
-  const finish = async () => {
+  useEffect(() => () => clearTimeout(finishRetry.current), []);
+  /**
+   * `auto` is the time-up finish. If it fails it is retried after 2, 5 and
+   * 10 seconds; after that the room is usable again with a message so the
+   * student can end it, instead of being stuck on "Preparing your report".
+   */
+  const finish = async (auto = false) => {
     if (finishing.current) return;
+    clearTimeout(finishRetry.current);
     finishing.current = true;
     live.current = false;
     speech.cancel();
@@ -242,10 +256,30 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
         await document.exitFullscreen().catch(() => {});
       router.push(`/student/interview/report/${session.id}`);
     } catch (e) {
-      setError((e as Error).message);
+      const message = (e as Error).message;
+      try {
+        // The finish may have landed even though its response was lost.
+        const latest = await studentFetch<InterviewSession>(`sessions/${session.id}`);
+        if (latest.status !== "active") {
+          if (media) stopMedia(media);
+          selfView?.getTracks().forEach((track) => track.stop());
+          router.push(`/student/interview/report/${session.id}`);
+          return;
+        }
+      } catch {}
       finishing.current = false;
+      if (auto) {
+        const wait = submitRetryDelay(++finishFailures.current);
+        if (wait !== null) {
+          // Still "finishing" and not live: the retry is already scheduled.
+          setError(`${message} Trying again in ${Math.round(wait / 1000)} seconds…`);
+          finishRetry.current = setTimeout(() => void finish(true), wait);
+          return;
+        }
+        setError(`${message} The interview could not be ended automatically. Select End interview to try again.`);
+      } else setError(message);
       live.current = true;
-      setPhase("ready");
+      setPhase((current) => phaseAfter(current, { type: "finish-failed", paused: securityHold.current }));
     }
   };
   useEffect(() => {
@@ -266,7 +300,7 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
     return () => clearInterval(timer);
   }, [session.expires_at, session.id, session.status, router]);
   useEffect(() => {
-    if (!remaining && !processing.current) void finish();
+    if (!remaining && !processing.current) void finish(true);
   }, [remaining]);
   // What Maya says for the current question; follow-ups are introduced.
   const questionLines = (data: InterviewSession = session) => {
@@ -473,6 +507,9 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
     fromSpeech.current = false;
     saveDraft("");
   };
+  // A security pause that began during the submission stays in force.
+  const settleAnswer = () =>
+    setPhase((current) => phaseAfter(current, { type: "answer-settled", paused: securityHold.current }));
   const submit = async () => {
     // Any non-empty answer can be saved ("56" can be complete); voice only
     // auto-saves longer text. Nothing is sent once every question is answered.
@@ -512,7 +549,7 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
               [redirect.message, ...(repeat ? questionLines(updated) : [])],
               true,
             );
-        setPhase("ready");
+        settleAnswer();
         return;
       }
       setLastQuestion(prompt);
@@ -529,18 +566,18 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
         Date.parse(updated.expires_at) <= Date.now()
       ) {
         processing.current = false;
-        await finish();
+        await finish(true);
         return;
       }
-      setPhase("ready");
+      settleAnswer();
     } catch (e) {
       setError((e as Error).message);
-      setPhase("ready");
+      settleAnswer();
     } finally {
       setPendingTurn(null);
       processing.current = false;
       if (Date.parse(session.expires_at) <= Date.now() && !finishing.current)
-        void finish();
+        void finish(true);
       else next?.();
     }
   };
@@ -584,7 +621,8 @@ export function InterviewRoom({ initial }: { initial: InterviewSession }) {
     notice={notice?.text} autoSend={autoSend} voiceEnabled={voice}
     onAutoSend={setAutoSend} onVoice={(enabled) => {
       setVoice(enabled);
-      if (!enabled) { speechToken.current++; interviewVoice.stop(); void speech.stop(); setPhase("ready"); }
+      // Only speaking/listening end here; an evaluation or pause is left alone.
+      if (!enabled) { speechToken.current++; interviewVoice.stop(); void speech.stop(); setPhase((current) => phaseAfter(current, { type: "voice-off" })); }
     }}
     onAnswer={(value) => { setAnswer(value); text.current = value; fromSpeech.current = false; saveDraft(value); }}
     onSend={() => void submit()} onCamera={() => void toggleSelfView()}

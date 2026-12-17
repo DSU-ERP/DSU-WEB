@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { DeleteRowButton } from "./DeleteRowButton";
 import { ChangeForm } from "./Controls";
+import { offerDecisions } from "@/features/placement/lib/registration-actions";
 import {
   Facts,
   Filters,
@@ -29,6 +31,7 @@ import {
   formatPercent,
   isCategory,
 } from "@/features/placement/lib/intelligence";
+import { driveMonth, driveMonths, range, selectedCtc } from "@/features/placement/lib/drive-columns";
 const rows = (value: unknown): Row[] =>
   Array.isArray(value) ? (value as Row[]) : [];
 const numeric = (keys: string[]): Column[] =>
@@ -62,7 +65,8 @@ export function ReportFilters({
     );
   if (section === "drives")
     fields.push(
-      { key: "status", options: STATUSES },
+      // The list opens on current drives; past ones are one choice away.
+      { key: "status", options: [...STATUSES, "all"], blankLabel: "Current (upcoming and ongoing)", optionLabels: { all: "All drives" } },
       { key: "package", title: "Package category", options: PACKAGES },
     );
   if (["offers", "departments"].includes(section))
@@ -80,6 +84,8 @@ export function ReportFilters({
         defaultValue: section === "offers" ? "true" : "false",
       },
     );
+  if (section === "multiple-offers")
+    fields.push({ key: "package", title: "Offer category", options: PACKAGES });
   if (section === "tests")
     fields.push(
       { key: "classification", options: ["Basic", "Medium", "Advanced"] },
@@ -109,36 +115,17 @@ export function ReportBody({
           rows={list}
           columns={[
             { key: "name", link: (r) => `/placement/companies/${r.id}` },
-            { key: "short_name" },
-            { key: "industry" },
-            {
-              key: "website",
-              render: (r) =>
-                typeof r.website === "string" &&
-                /^https?:\/\//.test(r.website) ? (
-                  <a href={r.website} target="_blank" rel="noopener noreferrer">
-                    Website ↗
-                  </a>
-                ) : (
-                  "—"
-                ),
-            },
-            {
-              key: "job_categories",
-              title: "Hires for",
-              render: (r) =>
-                Array.isArray(r.job_categories) && r.job_categories.length
-                  ? r.job_categories.join(", ")
-                  : "—",
-            },
-            { key: "hr_name", title: "HR contact" },
-            { key: "hr_email" },
-            { key: "hr_phone" },
+            // Contact and profile details stay on each company's page.
             {
               key: "active",
               render: (r) => (r.active ? "Active" : "Inactive"),
             },
             ...numeric(["drives", "openings", "selected", "offers"]),
+            {
+              key: "delete",
+              title: "Actions",
+              render: (r) => <DeleteRowButton kind="company" id={String(r.id)} name={String(r.name ?? "")} />,
+            },
           ]}
         />
         <Pagination report={data} path={section} query={query} />
@@ -156,7 +143,8 @@ export function ReportBody({
               title: "Role",
               link: (r) => `/placement/drives/${r.id}`,
             },
-            { key: "company" },
+            { key: "company", title: "Company name" },
+            { key: "industry", title: "Industry / Sector" },
             { key: "job_category", title: "Job category" },
             {
               key: "employment_type",
@@ -164,12 +152,26 @@ export function ReportBody({
               render: (r) => label(String(r.employment_type || "")) || "—",
             },
             { key: "batch" },
-            { key: "package_lpa", title: "Package (LPA)", numeric: true },
-            { key: "category" },
-            { key: "drive_date" },
-            { key: "registration_deadline" },
+            { key: "drive_date", title: "Drive month", render: (r) => driveMonth(r.drive_date) },
             { key: "status" },
-            ...numeric(["openings", "registered", "selected"]),
+            {
+              key: "stipend_monthly",
+              title: "Stipend (per month)",
+              render: (r) => (r.stipend_monthly == null || r.stipend_monthly === "" ? "—" : `₹${number(r.stipend_monthly, 0)}`),
+            },
+            { key: "package_lpa", title: "Package (CTC, LPA)", numeric: true },
+            { key: "registered", title: "Students applied", numeric: true },
+            { key: "selected", title: "Students selected", numeric: true },
+            { key: "selected_ctc", title: "Selected CTC (LPA)", render: selectedCtc },
+            { key: "category", title: "Offer category" },
+            { key: "owner", title: "Owner", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
+            { key: "posted_by", title: "Posted by", render: (r) => (r.posted_by ? String(r.posted_by) : "Imported") },
+            {
+              key: "delete",
+              title: "Actions",
+              // Only the officer who posted the drive, or the Chief, may delete it.
+              render: (r) => (r.can_delete ? <DeleteRowButton kind="drive" id={String(r.id)} name={String(r.title ?? "")} /> : null),
+            },
           ]}
         />
         <Pagination report={data} path={section} query={query} />
@@ -192,7 +194,7 @@ export function ReportBody({
             rows={list}
             columns={offerColumns}
             details={(r) =>
-              ["offered", "accepted"].includes(String(r.status)) ? (
+              offerDecisions(r.status).length ? (
                 <ChangeForm
                   action="offer.decide"
                   base={{ id: r.id, revision: r.revision }}
@@ -201,10 +203,7 @@ export function ReportBody({
                   <label>
                     Decision
                     <select name="status">
-                      {(r.status === "offered"
-                        ? ["accepted", "declined", "revoked"]
-                        : ["revoked"]
-                      ).map((v) => (
+                      {offerDecisions(r.status).map((v) => (
                         <option key={v}>{v}</option>
                       ))}
                     </select>
@@ -270,7 +269,9 @@ export function ReportBody({
               },
               ...numeric([
                 "total",
+                "eligible",
                 "placed",
+                "eligible_placed",
                 "placement_percentage",
                 "offers",
                 "accepted",
@@ -359,22 +360,29 @@ export function ReportBody({
                     search: undefined,
                   }),
               },
+              { key: "industry", title: "Industry / Sector", render: (r) => (r.industry ? String(r.industry) : "—") },
+              { key: "drive_months", title: "Drive month", render: (r) => driveMonths(r.drive_months) },
+              { key: "stipend", title: "Stipend (per month)", render: (r) => range(r.stipend_min, r.stipend_max, 0, "₹") },
+              { key: "package", title: "Package (CTC, LPA)", render: (r) => range(r.package_min, r.package_max) },
               ...numeric([
                 "drives",
                 "registered",
                 "selected",
-                "selection_percentage",
                 "offers",
                 "hired",
                 "accepted",
-                "acceptance_percentage",
-                "average",
-                "highest",
                 "regular",
                 "dream",
                 "super_dream",
                 "mega",
               ]),
+              // Owner and poster always come last.
+              { key: "owner", title: "Owner", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
+              {
+                key: "posted_by",
+                title: "Posted by",
+                render: (r) => (r.posted_by ? String(r.posted_by) : Number(r.drives) > 0 ? "Imported" : "—"),
+              },
             ]}
           />
         </section>

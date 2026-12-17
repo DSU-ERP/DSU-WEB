@@ -28,6 +28,8 @@ import { STUDENT_MODULES } from "../lib/types";
 import { NotificationBell } from "@/shared/notifications/Notifications";
 import { InterviewShell } from "./InterviewShell";
 import { StudentBrand } from "./StudentBrand";
+import { PLACEMENT_NAV, type StudentScope } from "../lib/scope";
+import { StudentScopeProvider } from "../lib/scope-context";
 const icons = {
   dashboard: LayoutDashboard,
   chart: ChartNoAxesCombined,
@@ -42,12 +44,22 @@ const icons = {
   settings: Settings,
   skills: CodeXml,
 };
-export function StudentShell({
+/** The student workspace frame; client components below read the portal scope. */
+export function StudentShell(props: Parameters<typeof StudentShellFrame>[0]) {
+  return (
+    <StudentScopeProvider value={props.scope ?? "placement"}>
+      <StudentShellFrame {...props} />
+    </StudentScopeProvider>
+  );
+}
+
+function StudentShellFrame({
   name,
   usn,
   children,
   mode = "full",
   competencyTesting = false,
+  scope = "placement",
 }: {
   name: string;
   usn: string;
@@ -56,6 +68,8 @@ export function StudentShell({
   // onboarding flow is reachable and no workspace navigation is shown.
   mode?: "full" | "onboarding";
   competencyTesting?: boolean;
+  /** Which features are switched on; placement mode shows only placement work. */
+  scope?: StudentScope;
 }) {
   const path = usePathname();
   const [theme, setTheme] = useState("light"),
@@ -63,7 +77,7 @@ export function StudentShell({
     [collapsed, setCollapsed] = useState(false),
     [term, setTerm] = useState("");
   const command = useRef<HTMLDialogElement>(null);
-  const modules = [...STUDENT_MODULES, ...(competencyTesting ? [{href:"/student/career-intelligence",label:"Career intelligence",purpose:"Evidence and career development",group:"Workspace",icon:"chart" as const}] : [])];
+  const modules = [...STUDENT_MODULES.filter((item) => scope === "full" || PLACEMENT_NAV.has(item.href)).map((item) => scope === "placement" && item.href === "/student/settings" ? { ...item, label: "Profile", purpose: "Your details, links and documents" } : item), ...(competencyTesting ? [{href:"/student/career-intelligence",label:"Career intelligence",purpose:"Evidence and career development",group:"Workspace",icon:"chart" as const}] : [])];
   const current = [...modules]
     .reverse()
     .find((item) => path.startsWith(item.href));
@@ -186,7 +200,7 @@ export function StudentShell({
         </Link>
         <FactoryMark />
         <nav aria-label="Student modules" tabIndex={0}>
-          {["Workspace", "Placement kit", "Campus", "Account"].map((group) => (
+          {["Workspace", "Placement kit", "Campus", "Account"].filter((group) => modules.some((item) => item.group === group)).map((group) => (
             <div className="st-nav-group" key={group}>
               <p>{group}</p>
               {modules.filter((item) => item.group === group).map(

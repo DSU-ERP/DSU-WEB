@@ -22,7 +22,7 @@ import { Badge } from "./PlatformCards";
 type Skills = ReturnType<typeof useSkillsProfile>;
 
 export const VISIBILITY_OPTIONS: { key: keyof Visibility; label: string; detail: string }[] = [
-  { key: "platforms", label: "Platform links and figures", detail: "Your linked profiles, the figures you entered and figures read from GitHub and Hugging Face." },
+  { key: "platforms", label: "Platform links and figures", detail: "Your linked profiles, the figures you entered and figures read from the platforms you connected." },
   { key: "projects", label: "Featured projects", detail: "Up to three public GitHub repositories, pinned on GitHub or selected by you." },
   { key: "activity", label: "Coding activity", detail: "Public GitHub contribution counts and streaks." },
   { key: "summary", label: "AI skill summary", detail: "The latest summary you generate, unless you hide it." },
@@ -64,7 +64,7 @@ export function VisibilityForm({ skills, onSaved, submitLabel = "Save visibility
         <div>
           <p>
             <strong>Always visible to authorized Placement Officers:</strong> your official institution record (name, USN, department, programme,
-            batch, semester, official CGPA, CGPA category, ranks and placement eligibility). These come from the university ERP, not from you.
+            batch, semester, official CGPA, CGPA category and ranks). These come from the university ERP, not from you.
           </p>
           <p>DSU reads public data only. Private GitHub repositories are never accessed.</p>
         </div>
@@ -141,7 +141,6 @@ export function PlacementPreview({ profile }: { profile: SkillsProfile }) {
             <div><dt>Category</dt><dd>{a.categoryLabel || "Unclassified"}</dd></div>
             <div><dt>Category rank</dt><dd>{rankText(view.ranking.categoryRank, view.ranking.categorySize, reason)}</dd></div>
             <div><dt>Batch rank</dt><dd>{rankText(view.ranking.batchRank, view.ranking.batchSize, reason)}</dd></div>
-            <div><dt>Placement eligibility</dt><dd>{a.eligible === null ? "Not determined" : a.eligible ? "Eligible" : "Not eligible"}</dd></div>
           </dl>
         </div>
         <div className="st-si-preview-block">

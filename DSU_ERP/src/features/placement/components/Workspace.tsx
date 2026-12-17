@@ -1,6 +1,7 @@
 "use client";
 import { FactoryMark } from "@/components/factory/FactoryMark";
 import { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -13,10 +14,13 @@ import {
   LogOut,
   Menu,
   Moon,
+  Newspaper,
   PanelLeft,
   Sun,
   Users,
   Wrench,
+  UsersRound,
+  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -31,6 +35,8 @@ const ICONS: Record<string, LucideIcon> = {
   students: Users,
   offers: Award,
   insights: ChartLine,
+  team: UsersRound,
+  news: Newspaper,
   tools: Wrench,
 };
 
@@ -40,9 +46,28 @@ const clampWidth = (w: number) =>
 const uiScale = () =>
   parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 
-export function Workspace({ children, competencyTesting = false }: { children: React.ReactNode; competencyTesting?: boolean }) {
+/** "Asha Rao" -> "AR"; a single word gives its first letter. */
+const initials = (name: string) =>
+  name.split(/\s+/).filter(Boolean).slice(0, 2).map((w) => w[0]!.toUpperCase()).join("") || "?";
+
+export function Workspace({
+  children,
+  competencyTesting = false,
+  studentTools = true,
+  insights = true,
+  user = null,
+}: {
+  children: React.ReactNode;
+  competencyTesting?: boolean;
+  studentTools?: boolean;
+  insights?: boolean;
+  /** The signed-in officer, for the profile link at the foot of the sidebar. */
+  user?: { name: string; role: string } | null;
+}) {
   const path = usePathname();
-  const sections = placementNav(competencyTesting);
+  const sections = placementNav(competencyTesting, studentTools, insights);
+  // Full access is the Placement-Officer workspace; standard is Placement (no Insights).
+  const name = insights ? "Placement-Officer" : "Placement";
   const active = activeNav(path, sections);
   const onFriday = path.startsWith("/placement/assistants/friday");
 
@@ -125,7 +150,7 @@ export function Workspace({ children, competencyTesting = false }: { children: R
   const navigation = (mobile = false) => (
     <nav
       id={mobile ? "placement-mobile-nav" : "placement-nav"}
-      aria-label={mobile ? "Mobile Placement Officer navigation" : "Placement Officer navigation"}
+      aria-label={mobile ? `Mobile ${name} navigation` : `${name} navigation`}
     >
       {sections.map(({ id, label, href }) => {
         const Icon = ICONS[id] ?? House;
@@ -143,6 +168,30 @@ export function Workspace({ children, competencyTesting = false }: { children: R
       })}
     </nav>
   );
+  // The signed-in officer's name and role; opens their profile.
+  const profileLink = (drawerLink = false) => {
+    const who = user?.name || "Your profile";
+    const role = user?.role || name;
+    const here = path.startsWith("/placement/profile");
+    return (
+      <Link
+        href="/placement/profile"
+        className="po-account"
+        aria-current={here ? "page" : undefined}
+        aria-label={`Profile: ${who}, ${role}`}
+        title={collapsed && !isMobile && !drawerLink ? `${who} · Profile` : undefined}
+        onClick={drawerLink ? closeDrawer : undefined}
+      >
+        <span className="po-account-avatar" aria-hidden="true">
+          {user?.name ? initials(user.name) : <UserRound size={16} />}
+        </span>
+        <span className="po-account-text" aria-hidden="true">
+          <strong>{who}</strong>
+          <small>{role}</small>
+        </span>
+      </Link>
+    );
+  };
   const tabs = !onFriday && active.section && active.section.tabs.length > 1 ? active.section : null;
 
   return (
@@ -154,14 +203,20 @@ export function Workspace({ children, competencyTesting = false }: { children: R
         Skip to content
       </a>
       <aside className="erp-sidebar" id="placement-sidebar">
-        <Link href="/placement" className="erp-wordmark">
-          DSU <span>/ PLACEMENTS</span>
+        {/* The student portal's lockup: the official seal, then "DSU" and the portal name. */}
+        <Link href="/placement" className="erp-wordmark po-brand" aria-label={`DSU ${name}, Home`}>
+          <span className="po-brand-mark">
+            <Image src="/assets/college/dsu-seal-crest.png" alt="" width={192} height={192} priority />
+          </span>
+          <span className="po-brand-name" aria-hidden="true">
+            <strong>DSU</strong>
+            <small>{name.toUpperCase()}</small>
+          </span>
         </Link>
         <FactoryMark />
-        <p className="erp-eyebrow">PLACEMENT OFFICER</p>
         {navigation()}
         <div className="erp-sidebar-bottom">
-          <span className="erp-role">Placement Officer</span>
+          {profileLink()}
           <form action={signOut}>
             <button
               className="erp-secondary po-signout"
@@ -233,14 +288,14 @@ export function Workspace({ children, competencyTesting = false }: { children: R
         onClick={(e) => { if (e.target === e.currentTarget) closeDrawer(); }}
       >
         <div className="po-drawer-heading">
-          <strong id="po-drawer-title">DSU / Placements</strong>
+          <strong id="po-drawer-title">DSU / {name}</strong>
           <button type="button" className="erp-secondary" onClick={closeDrawer}>
             <X size={15} aria-hidden="true" />Close
           </button>
         </div>
         {navigation(true)}
         <div className="po-drawer-account">
-          <span className="erp-role">Placement Officer</span>
+          {profileLink(true)}
           <form action={signOut}>
             <button className="erp-secondary po-signout">
               <LogOut size={16} aria-hidden="true" />Sign out
@@ -273,7 +328,7 @@ export function Workspace({ children, competencyTesting = false }: { children: R
           >
             <Menu size={17} aria-hidden="true" />Menu
           </button>
-          <span className="po-topbar-identity">TRAINING & PLACEMENT CELL</span>
+          <span className="po-topbar-identity">Training &amp; Placement Cell</span>
           <Link
             href="/placement/assistants/friday"
             className="po-topbar-friday"
@@ -306,11 +361,17 @@ export function Workspace({ children, competencyTesting = false }: { children: R
           {/* Keyed by path so each page plays the entrance transition. */}
           {tabs && (
             <nav className="po-section-tabs" aria-label={`${tabs.label} pages`}>
-              {tabs.tabs.map((tab) => (
-                <Link key={tab.href} href={tab.href} aria-current={active.tab?.href === tab.href ? "page" : undefined}>
-                  {tab.label}
-                </Link>
-              ))}
+              {tabs.tabs.map((tab) =>
+                tab.disabled ? (
+                  <span key={tab.href} className="po-tab-disabled" aria-disabled="true" title="Not available">
+                    {tab.label}
+                  </span>
+                ) : (
+                  <Link key={tab.href} href={tab.href} aria-current={active.tab?.href === tab.href ? "page" : undefined}>
+                    {tab.label}
+                  </Link>
+                ),
+              )}
             </nav>
           )}
           <div className="po-route" key={path}>{children}</div>

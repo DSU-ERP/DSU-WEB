@@ -102,10 +102,10 @@ html:has(.po-shell) {
 
 .po-shell {
   --po-surface: #fff;
-  --po-highlight: #edf1e7;
-  --po-text: #1b211b;
-  --erp-muted: #626a61;
-  --erp-border: #deded7;
+  --po-highlight: #eceae4;
+  --po-text: #1d1c19;
+  --erp-muted: #5c5b55;
+  --erp-border: #d4d1c8;
 }
 .po-shell .erp-sidebar {
   /* Set by the resize handle; the narrow-screen rule below overrides it. */
@@ -216,7 +216,7 @@ html:has(.po-shell) {
 .po-shell input[type="checkbox"] {
   width: 1.0625rem;
   height: 1.0625rem;
-  accent-color: #34462f;
+  accent-color: #1d1c19;
 }
 .po-shell input:focus-visible,
 .po-shell select:focus-visible,
@@ -224,11 +224,15 @@ html:has(.po-shell) {
 .po-shell button:focus-visible,
 .po-shell a:focus-visible,
 .po-shell summary:focus-visible {
-  outline: 2px solid #728760;
+  outline: 2px solid #6a6963;
   outline-offset: 0.1875rem;
 }
 .po-shell button:disabled {
   opacity: 0.55;
+  cursor: not-allowed;
+}
+/* Only a button that is actually working shows the wait cursor. */
+.po-shell button[aria-busy="true"] {
   cursor: wait;
 }
 .po-shell select[multiple] {
@@ -885,7 +889,7 @@ html:has(.po-shell) {
   gap: 0.625rem;
 }
 .po-shell .erp-sidebar nav a svg {
-  color: #6b7066;
+  color: #6a6963;
   flex-shrink: 0;
 }
 .po-shell .erp-sidebar nav a[aria-current="page"] svg {
@@ -1020,7 +1024,7 @@ html:has(.po-shell) {
 
 /* Drive hiring progress */
 .po-hiring h2 { margin: 0 0 6px; font-size: 16px; }
-.po-hiring progress { width: 100%; height: 8px; margin-top: 10px; accent-color: #2f7a55; }
+.po-hiring progress { width: 100%; height: 8px; margin-top: 10px; accent-color: #3f8f6b; }
 .po-checks { border: 0; padding: 0; margin: 4px 0 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px 14px; }
 .po-checks legend { font-size: 12px; margin-bottom: 6px; }
 /* ---- Assessment intelligence ---- */
@@ -1033,6 +1037,12 @@ html:has(.po-shell) {
 .po-import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 12px; }
 .po-import-row input[type="file"] { font-size: 12px; max-width: 100%; }
 .po-import-row .erp-secondary { gap: 6px; }
+.po-import-clear {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; margin-left: -4px; border: 1px solid var(--erp-border);
+  border-radius: 999px; background: var(--po-surface); color: var(--erp-muted); cursor: pointer;
+}
+.po-import-clear:hover { color: var(--po-text); background: var(--po-highlight); }
+.po-import-clear:focus-visible { outline: 2px solid var(--po-text); outline-offset: 1px; }
 .po-import-review { margin-top: 10px; display: grid; gap: 10px; font-size: 13px; }
 .po-import-warnings { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .po-import-warnings li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 4px; border: 1px solid #e7c27a; background: #fbf3e2; color: #6f4708; font-size: 12px; line-height: 1.5; }
@@ -1053,11 +1063,11 @@ html:has(.po-shell) {
    carry the same identity, so colour is never the only cue. */
 .po-shell {
   --po-series-eligible: #0284c7;
-  --po-series-placed: #158a60;
+  --po-series-placed: #3f8f6b;
   --po-series-third: #d4581f;
-  --po-series-neutral: #8d9288;
-  --po-grid: #e7e7e1;
-  --po-badge-bg: #f2f4ee;
+  --po-series-neutral: #8b8a86;
+  --po-grid: #e5e2d9;
+  --po-badge-bg: #f6f5f1;
 }
 .po-dark {
   --po-series-eligible: #38bdf8;
@@ -1503,7 +1513,7 @@ html:has(.po-shell) {
 }
 .po-prov-institution_verified,
 .po-prov-platform_verified {
-  border-color: #b9c8ad;
+  border-color: #d4d1c8;
 }
 .po-prov-student_submitted {
   border-style: dashed;
@@ -1830,7 +1840,7 @@ html:has(.po-shell) {
 }
 
 .po-skel {
-  background: var(--po-highlight, #edf1e7);
+  background: var(--po-highlight, #eceae4);
   border-radius: 0.25rem;
   animation: po-skel-pulse 1.5s ease-in-out infinite;
 }
@@ -1918,11 +1928,11 @@ html:has(.po-shell) {
   border-radius: 0.25rem;
   font-size: 0.75rem;
   transition: background 0.15s ease, border-color 0.15s ease;
-  color: #243725;
+  color: #1d1c19;
 }
 .erp-pagination a:hover {
-  background: var(--po-highlight, #edf1e7);
-  border-color: #9ab08a;
+  background: var(--po-highlight, #eceae4);
+  border-color: #b9b6ac;
 }
 
 /* Empty state */
@@ -1959,7 +1969,7 @@ html:has(.po-shell) {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: #f5f7f1;
+  background: #f6f5f1;
 }
 .po-dark .erp-table thead th {
   background: color-mix(in srgb, var(--po-surface) 90%, transparent);
@@ -1967,7 +1977,7 @@ html:has(.po-shell) {
 
 /* Table link style improvements */
 .po-shell .erp-table a {
-  color: #294a26;
+  color: #1d1c19;
   font-weight: 500;
   text-underline-offset: 0.15em;
 }
@@ -2003,8 +2013,8 @@ html:has(.po-shell) {
   width: 100%;
 }
 .erp-import-form input[type="file"]:hover {
-  border-color: #243725;
-  background: #f5f7f1;
+  border-color: #1d1c19;
+  background: #f6f5f1;
 }
 
 /* KPI tiles: hover interaction */
@@ -2022,9 +2032,9 @@ html:has(.po-shell) {
   letter-spacing: 0.02em;
 }
 .po-status-complete {
-  color: #2a6b47;
-  background: color-mix(in srgb, #2a6b47 10%, transparent);
-  border-color: color-mix(in srgb, #2a6b47 35%, transparent);
+  color: #39795c;
+  background: color-mix(in srgb, #39795c 10%, transparent);
+  border-color: color-mix(in srgb, #39795c 35%, transparent);
 }
 .po-dark .po-status-complete {
   color: #80c9a0;
@@ -2042,14 +2052,14 @@ html:has(.po-shell) {
 
 /* Form field improvement in po-form */
 .po-form label {
-  color: var(--erp-muted, #626a61);
+  color: var(--erp-muted, #5c5b55);
   font-weight: 500;
   letter-spacing: 0.01em;
 }
 .po-form input:focus,
 .po-form select:focus,
 .po-form textarea:focus {
-  border-color: #243725;
+  border-color: #1d1c19;
   box-shadow: 0 0 0 3px rgba(36, 55, 37, 0.1);
   outline: none;
 }
@@ -2106,7 +2116,7 @@ html:has(.po-shell) {
   transition: color 0.15s ease;
 }
 .erp-table details summary:hover {
-  color: #243725;
+  color: #1d1c19;
 }
 .po-dark .erp-table details summary:hover {
   color: #c6ddae;
@@ -2126,8 +2136,8 @@ html:has(.po-shell) {
   text-transform: uppercase;
   padding: 0.4rem 0.65rem;
   border-radius: 0.25rem;
-  background: #e7eddf;
-  color: #435a3a;
+  background: #eceae4;
+  color: #5c5b55;
   white-space: nowrap;
 }
 
@@ -2324,7 +2334,7 @@ html:has(.po-shell) {
 
 /* Chart empty: improved */
 .po-chart-empty {
-  background: color-mix(in srgb, var(--po-highlight, #edf1e7) 40%, transparent);
+  background: color-mix(in srgb, var(--po-highlight, #eceae4) 40%, transparent);
   border-radius: 0.25rem;
   border-style: dashed;
   animation: po-fade-in 0.3s both;
@@ -2402,7 +2412,7 @@ html:has(.po-shell) {
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .po-student-search-row input:focus {
-  border-color: #243725;
+  border-color: #1d1c19;
   box-shadow: 0 0 0 3px rgba(36, 55, 37, 0.1);
   outline: none;
 }
@@ -2506,7 +2516,7 @@ html:has(.po-shell) {
 .po-sl-track {
   grid-row: 2; grid-column: 2 / -1;
   height: 3px;
-  background: var(--po-highlight, #edf1e7);
+  background: var(--po-highlight, #eceae4);
   border-radius: 99px;
   overflow: hidden;
 }
@@ -2637,7 +2647,7 @@ html:has(.po-shell) {
 
 /* Import form area: improved */
 .erp-panel:has(.erp-import-form) {
-  background: color-mix(in srgb, var(--po-highlight, #edf1e7) 20%, white);
+  background: color-mix(in srgb, var(--po-highlight, #eceae4) 20%, white);
 }
 .po-dark .erp-panel:has(.erp-import-form) {
   background: var(--po-surface);
@@ -2690,7 +2700,7 @@ html:has(.po-shell) {
   border-radius: 3px;
 }
 .po-hiring progress::-webkit-progress-value {
-  background: #2f7a55;
+  background: #3f8f6b;
   border-radius: 3px;
 }
 
@@ -3224,7 +3234,7 @@ html:has(.po-shell) {
   text-align: center;
   font: 0.5rem/1 var(--mono);
   letter-spacing: 0.08em;
-  color: var(--po-muted, #696d65);
+  color: var(--po-muted, #6a6963);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3432,15 +3442,382 @@ html:has(.po-shell) {
 
 /* Drive page: read-only role details */
 .po-drive-details h2 { margin: 0 0 1.25rem; }
-.po-drive-details h3 { margin: 0 0 0.5rem; font-size: 0.8125rem; font-weight: 600; }
+.po-drive-details h3 { margin: 0 0 0.5rem; font-size: 0.8125rem; font-weight: 500; }
 .po-drive-details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 1.5rem 2rem; }
 .po-drive-details-block { min-width: 0; }
 
-.po-drive-details > :not(h2) + :not(h2) { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--erp-border); }
+.po-drive-details > :not(h2):not(.po-drive-details-head):not(.erp-muted) + :not(h2):not(form) { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--erp-border); }
 .po-drive-details .po-facts > div { font-size: 0.8125rem; }
 .po-drive-description { font-size: 0.875rem; line-height: 1.65; white-space: pre-line; max-width: 75ch; overflow-wrap: anywhere; }
 .po-drive-rounds, .po-drive-list { margin: 0; padding-left: 1.25rem; display: grid; gap: 0.375rem; font-size: 0.8125rem; }
 .po-drive-tags { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.375rem; }
-.po-drive-tags li { padding: 0.25rem 0.5rem; border: 1px solid var(--erp-border); border-radius: 0.25rem; font-size: 0.75rem; background: var(--po-highlight); }
+.po-drive-tags li { padding: 0.25rem 0.5rem; border: 1px solid var(--erp-border); border-radius: 0.375rem; font-size: 0.75rem; background: var(--po-highlight); }
 .po-drive-pdf { margin-top: 0.75rem; font-size: 0.8125rem; }
 .po-drive-pdf a, .po-drive-details dd a { text-decoration: underline; text-underline-offset: 3px; }
+
+/* Row delete in the Companies and Drives lists, with its confirmation dialog. */
+.po-row-delete {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  min-height: 2rem;
+  padding: 0.25rem 0.625rem;
+  border: 1px solid color-mix(in srgb, #ae292a 35%, transparent);
+  border-radius: 0.3125rem;
+  background: transparent;
+  color: #ae292a;
+  font-size: 0.75rem;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.po-row-delete:hover {
+  background: color-mix(in srgb, #ae292a 8%, transparent);
+  border-color: #ae292a;
+}
+.po-row-delete:focus-visible {
+  outline: 2px solid #ae292a;
+  outline-offset: 2px;
+}
+.po-confirm {
+  width: min(28rem, calc(100vw - 2rem));
+  padding: 1.5rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 0.5rem;
+  background: var(--po-surface);
+  color: var(--po-text);
+  box-shadow: 0 1.5rem 3rem rgb(0 0 0 / 0.18);
+  /* The dialog lives inside a table cell: undo the table's no-wrap and sizes. */
+  white-space: normal;
+  overflow-wrap: break-word;
+  overflow-x: hidden;
+  text-align: left;
+  font-size: 0.875rem;
+  font-weight: 400;
+  letter-spacing: normal;
+}
+.po-confirm-actions button {
+  min-height: 2.5rem;
+  padding: 0.5rem 1.125rem;
+  font-size: 0.875rem;
+}
+.po-confirm::backdrop {
+  background: rgb(0 0 0 / 0.4);
+}
+.po-confirm h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.0625rem;
+}
+.po-confirm p {
+  margin: 0 0 1rem;
+  font-size: 0.875rem;
+  line-height: 1.6;
+}
+.po-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.625rem;
+}
+.po-confirm .po-danger[disabled],
+.po-confirm .erp-secondary[disabled] {
+  opacity: 0.6;
+  cursor: wait;
+  transform: none;
+}
+.po-dark .po-row-delete { color: #f08a8a; border-color: color-mix(in srgb, #f08a8a 40%, transparent); }
+
+/* Table rows whose details open underneath (ExpandableRow). */
+.po-expand-cell { width: 1%; text-align: right; }
+.po-expand {
+  display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.5rem; border: 0; border-radius: 0.25rem;
+  background: none; color: var(--erp-muted); font: 0.625rem/1.5 var(--mono); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer;
+}
+.po-expand:hover { color: var(--po-text); background: var(--po-highlight); }
+.po-expand:focus-visible { outline: 2px solid var(--po-text); outline-offset: 1px; }
+.po-table tbody tr.po-row-open, .po-table tbody tr.po-detail-row, .po-table tbody tr.po-detail-row:hover { background: var(--po-highlight); }
+.po-detail-row > td { white-space: normal; padding-top: 0; }
+.po-detail-body { padding: 0.25rem 0 1rem; }
+.po-detail-body .erp-table-scroll { margin-top: 0.5rem; }
+.po-detail-body .erp-table { background: var(--po-surface); }
+
+.po-drive-pdf { margin-bottom: 1.5rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--erp-border); }
+.po-drive-pdf h2 { margin-top: 0; }
+
+/* Drive and company record header: the company leads, the role sits under it. */
+.po-record { margin-bottom: 1.5rem; }
+.po-record-head { display: flex; align-items: center; gap: 1rem; }
+.po-monogram {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 3.5rem;
+  height: 3.5rem;
+  border: 1px solid var(--erp-border);
+  border-radius: 0.75rem;
+  background: var(--po-surface);
+  color: var(--po-text);
+  font: 500 1.125rem/1 "Geist Mono", var(--mono), monospace;
+}
+.po-shell .po-record h1 { display: grid; gap: 0.25rem; margin: 0; font-size: 1.75rem; line-height: 1.15; letter-spacing: -0.02em; font-weight: 500; }
+.po-record-company a { color: inherit; text-decoration: none; transition: color 150ms cubic-bezier(0.25, 1, 0.5, 1); }
+.po-record-company a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.po-record-company a:focus-visible { outline: 2px solid var(--po-accent, #3f8f6b); outline-offset: 2px; border-radius: 0.25rem; }
+.po-record-role { font-size: 1.25rem; font-weight: 400; letter-spacing: -0.01em; color: var(--erp-muted); }
+.po-record-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.5rem; margin: 1rem 0 0; font-size: 0.8125rem; color: var(--erp-muted); font-variant-numeric: tabular-nums; }
+.po-record-fact + .po-record-fact::before { content: "·"; margin-right: 0.5rem; }
+.po-record-meta a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.po-status { padding: 0.125rem 0.5rem; border: 1px solid var(--erp-border); border-radius: 0.375rem; background: var(--po-highlight); color: var(--po-text); font-size: 0.75rem; line-height: 1.5; }
+@media (max-width: 640px) {
+  .po-monogram { width: 2.75rem; height: 2.75rem; border-radius: 0.625rem; font-size: 0.9375rem; }
+  .po-shell .po-record h1 { font-size: 1.5rem; }
+  .po-record-role { font-size: 1.0625rem; }
+}
+
+/* Sidebar brand: the student portal's lockup, the DSU seal then "DSU" and the
+   portal name. The collapsed sidebar keeps only the seal. */
+.po-shell .erp-sidebar > .po-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.6875rem;
+  padding: 0 0.75rem 1.5625rem;
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+.po-shell .erp-sidebar > .po-brand:focus-visible { outline: 2px solid var(--po-text); outline-offset: 3px; border-radius: 0.5rem; }
+.po-shell .po-brand .po-brand-mark { display: block; flex: none; margin: 0; }
+.po-shell .po-brand .po-brand-mark img { display: block; width: 2.25rem; height: 2.25rem; }
+.po-shell .po-brand .po-brand-name { display: flex; flex-direction: column; gap: 0.1875rem; min-width: 0; margin: 0; }
+.po-shell .po-brand .po-brand-name strong { font: 700 1.375rem/1 Georgia, "Times New Roman", serif; letter-spacing: 0.04em; color: var(--po-text); }
+.po-shell .po-brand .po-brand-name small { font: 600 0.5rem/1.2 var(--mono); letter-spacing: 0.2em; color: var(--erp-muted); }
+.po-collapsed .erp-sidebar .po-brand { justify-content: center; padding-inline: 0; }
+.po-collapsed .erp-sidebar .po-brand .po-brand-mark { display: block; }
+
+/* Page frame and palette: the student portal as it ships (sampled from its
+   dashboard). A light rail sidebar with rounded rows, the current page in a
+   warm fill with the DSU yellow bar, a borderless top bar on a warm grey page,
+   white cards on #d4d1c8 hairlines and #eceae4 inner tiles. */
+.po-shell.po-light {
+  --po-frame-bg: #f1f0eb;
+  --po-rail: #fafaf7;
+  --po-active: #e5e2d9;
+  --po-frame-line: #d4d1c8;
+  --po-surface: #ffffff;
+  --po-highlight: #eceae4;
+  --po-text: #1d1c19;
+  --erp-muted: #5c5b55;
+  --erp-border: #d4d1c8;
+  --po-good: #3f8f6b;
+  --po-good-ink: #39795c;
+  --po-good-bg: #daded6;
+  --po-good-line: #a5bcae;
+  --po-warn: #c08a1e;
+  --po-bad: #b4545a;
+  --po-neutral: #7b8794;
+  background: var(--po-frame-bg);
+  color: var(--po-text);
+}
+.po-shell.po-dark {
+  --po-frame-bg: #181d17;
+  --po-rail: #1d231c;
+  --po-active: #2c3529;
+  --po-frame-line: #2e3a2c;
+}
+.po-shell aside.erp-sidebar {
+  padding: 1.625rem 0.875rem 0.875rem;
+  gap: 0;
+  background: var(--po-rail);
+  border-right: 1px solid var(--po-frame-line);
+  box-shadow: none;
+}
+.po-shell aside.erp-sidebar > .fx-portal-mark { margin: 0 0.75rem 1.25rem; }
+.po-shell aside.erp-sidebar nav { gap: 0.125rem; padding: 0 0.125rem; }
+.po-shell aside.erp-sidebar nav a {
+  min-height: 2.375rem;
+  padding: 0.5rem 0.6875rem;
+  gap: 0.6875rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--po-text);
+  transition: background-color 120ms ease;
+}
+.po-shell aside.erp-sidebar nav a svg { color: var(--erp-muted); }
+.po-shell aside.erp-sidebar nav a:hover { background: color-mix(in srgb, var(--po-active) 65%, transparent); }
+.po-shell aside.erp-sidebar nav a[aria-current="page"] {
+  border-left: 0;
+  padding-left: 0.6875rem;
+  border-radius: 0.4375rem;
+  background: var(--po-active);
+  font-weight: 500;
+  color: var(--po-text);
+}
+.po-shell aside.erp-sidebar nav a[aria-current="page"] svg { color: var(--po-text); }
+.po-shell aside.erp-sidebar nav a[aria-current="page"]::after { display: none; }
+.po-shell aside.erp-sidebar nav a:focus-visible { outline: 2px solid var(--po-text); outline-offset: -2px; }
+.po-shell aside.erp-sidebar .erp-sidebar-bottom {
+  gap: 0.375rem;
+  margin-top: auto;
+  padding: 0.8125rem 0.3125rem 0;
+  border-top: 1px solid var(--po-frame-line);
+}
+.po-shell aside.erp-sidebar .erp-role {
+  padding: 0 0.375rem;
+  background: none;
+  font: 500 0.75rem/1.5 Geist, Arial, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--erp-muted);
+}
+.po-shell aside.erp-sidebar .po-signout {
+  min-height: 2.25rem;
+  justify-content: flex-start;
+  padding: 0.5rem 0.375rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  background: none;
+  font-size: 0.8125rem;
+  color: var(--po-text);
+}
+.po-shell aside.erp-sidebar .po-signout:hover { background: var(--po-active); }
+.po-collapsed aside.erp-sidebar { padding-inline: 0.625rem; }
+.po-collapsed aside.erp-sidebar nav a { justify-content: center; padding: 0.625rem; }
+.po-collapsed aside.erp-sidebar .po-signout { justify-content: center; }
+
+.po-shell .po-topbar {
+  height: 4.125rem;
+  padding: 0 2rem;
+  border-bottom: 0;
+  background: color-mix(in srgb, var(--po-frame-bg) 92%, transparent);
+  font: 400 0.8125rem/1.5 Geist, Arial, sans-serif;
+  letter-spacing: 0;
+}
+.po-shell .po-topbar .po-topbar-identity { font: 500 0.8125rem/1.5 Geist, Arial, sans-serif; letter-spacing: 0; text-transform: none; color: var(--po-text); }
+.po-shell .po-topbar button,
+.po-shell .po-topbar .po-topbar-friday {
+  min-height: 2.25rem;
+  border: 0;
+  border-radius: 0.4375rem;
+  background: none;
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+.po-shell .po-topbar button:hover,
+.po-shell .po-topbar .po-topbar-friday:hover { background: var(--po-active); }
+@media (min-width: 1001px) {
+  .po-shell .erp-main:not(.po-main-flush):not(.po-overview-main) { padding: 1.75rem 2.5rem 2.75rem; }
+}
+
+/* Section cards share the student portal's container: a white box on a
+   hairline border with 14px corners and a faint lift. */
+.po-shell main .erp-panel {
+  border: 1px solid var(--po-frame-line, var(--erp-border));
+  border-radius: 0.875rem;
+  background: var(--po-surface);
+  box-shadow: 0 1px 2px rgba(29, 28, 25, 0.04);
+}
+/* The current page carries the DSU yellow bar inside its fill, as on the student rail. */
+.po-shell aside.erp-sidebar nav a[aria-current="page"] { box-shadow: inset 3px 0 0 #f4cf20; border-radius: 0.5rem; }
+.po-shell aside.erp-sidebar { box-shadow: 1px 0 6px rgba(29, 28, 25, 0.05); }
+/* Inner tiles, tags and status labels sit on the warm tile colour. */
+.po-shell.po-light .po-drive-tags li,
+.po-shell.po-light .po-status { background: var(--po-highlight); border-color: var(--po-frame-line); }
+.po-shell.po-light .po-hiring progress { accent-color: var(--po-good); }
+.po-shell.po-light .po-hiring progress::-webkit-progress-bar { background: var(--po-highlight); }
+.po-shell.po-light .po-hiring progress::-webkit-progress-value { background: var(--po-good); }
+/* Shared workspace pieces that hard-code the old green tints. */
+.po-shell.po-light .erp-departments li > div,
+.po-shell.po-light .erp-distribution li > div { background: var(--po-highlight); }
+.po-shell.po-light .erp-pagination a:hover { background: var(--po-highlight); border-color: var(--po-frame-line); }
+.po-shell.po-light .erp-role { background: var(--po-highlight); color: var(--erp-muted); }
+
+/* Shared workspace rules (workspace.css, also used by other portals) that
+   hard-code the old green tints, retinted to the student palette for the
+   placement portal only. Generated from workspace.css; keep in step with it. */
+.po-shell.po-light .erp-wordmark span { color: #6a6963; }
+.po-shell.po-light .erp-eyebrow { color: #6a6963; }
+.po-shell.po-light .erp-form input, .po-shell.po-light .erp-search input { border: 1px solid #d4d1c8; color: #1d1c19; }
+.po-shell.po-light .erp-forgot:hover, .po-shell.po-light .erp-forgot:focus-visible { color: #1d1c19; }
+.po-shell.po-light .erp-primary { background: #1d1c19; border: 1px solid #1d1c19; }
+.po-shell.po-light .erp-secondary { border: 1px solid #d4d1c8; color: #1d1c19; }
+.po-shell.po-light .erp-sidebar { background: #eceae4; }
+.po-shell.po-light .erp-role { color: #5c5b55; background: #eceae4; }
+.po-shell.po-light .erp-status i { background: #6a6963; }
+.po-shell.po-light .erp-departments li > div { background: #eceae4; }
+.po-shell.po-light .erp-departments li > div > span { background: #b9b6ac; }
+.po-shell.po-light .erp-table td { border-bottom: 1px solid #eceae4; }
+.po-shell.po-light .erp-table tbody tr:hover { background: #f6f5f1; }
+.po-shell.po-light .erp-table td a { color: #1d1c19; }
+.po-shell.po-light .erp-pagination a { color: #1d1c19; }
+.po-shell.po-light .erp-pagination a:hover { background: #eceae4; border-color: #b9b6ac; }
+.po-shell.po-light .erp-loading div { background: #eceae4; }
+.po-shell.po-light .erp-analytics-filters select { border:1px solid #d4d1c8; color:#1d1c19; }
+.po-shell.po-light .erp-category-panel:hover { border-color:#b9b6ac; }
+.po-shell.po-light .erp-category-panel:focus-visible { outline:0.1875rem solid #6a6963; }
+.po-shell.po-light .erp-category-action { color:#1d1c19; }
+.po-shell.po-light .erp-distribution li>div { background:#eceae4; }
+.po-shell.po-light .erp-distribution i { background:#b9b6ac; }
+.po-shell.po-light .erp-department-table tbody th a { color:#1d1c19; }
+.po-shell.po-light .erp-portal-options a[aria-current=page] { background:#1d1c19; border-color:#1d1c19; }
+.po-shell.po-light .erp-batch-tabs a[aria-current=page] { background:#1d1c19; border-color:#1d1c19; }
+.po-shell.po-light .erp-drill-row:focus-within { outline:2px solid #6a6963; }
+.po-shell.po-light .erp-form input:focus, .po-shell.po-light .erp-search input:focus { border-color: #1d1c19; }
+
+/* Role details edits in place: the heading row carries Edit (or Cancel). */
+.po-drive-details-head { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-bottom: 1.25rem; }
+.po-shell .po-drive-details .po-drive-details-head h2 { margin: 0; }
+.po-drive-edit { display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding: 0.375rem 0.875rem; border-radius: 0.5rem; font-size: 0.8125rem; }
+.po-drive-details > .erp-muted { margin-bottom: 1rem; }
+
+/* Drive walkthrough: the steps in order, the open step's purpose and status,
+   a button straight to it, and Back / Next. */
+.po-walk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+.po-shell .po-walk-head h2 { margin: 0; font-size: 1.125rem; }
+.po-walk-steps { list-style: none; margin: 0 0 16px; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+.po-walk-steps button { width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border: 1px solid var(--po-frame-line, var(--erp-border)); border-radius: 10px; background: var(--po-surface); color: var(--po-text); font: inherit; font-size: 0.8125rem; text-align: left; cursor: pointer; transition: background-color 150ms ease, border-color 150ms ease; }
+.po-walk-steps button:hover { background: var(--po-highlight); }
+.po-walk-steps button:focus-visible { outline: 2px solid var(--po-text); outline-offset: 2px; }
+.po-walk-mark { flex: none; display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1px solid var(--po-frame-line, var(--erp-border)); font-size: 0.75rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.po-walk-label { min-width: 0; overflow-wrap: anywhere; }
+.po-walk-steps [data-state="done"] .po-walk-mark { background: var(--po-good, #3f8f6b); border-color: var(--po-good, #3f8f6b); color: #fff; }
+.po-walk-steps [data-state="current"] button { border-color: var(--po-text); background: var(--po-highlight); font-weight: 500; }
+.po-walk-steps [data-state="current"] .po-walk-mark { background: #f4cf20; border-color: #d9b414; color: #1d1c19; }
+.po-walk-card { padding: 16px 18px; border-radius: 12px; background: var(--po-highlight); }
+.po-walk-step { margin: 0 0 4px; font-size: 0.75rem; color: var(--erp-muted); }
+.po-shell .po-walk-card h3 { margin: 0 0 6px; font-size: 1rem; font-weight: 500; }
+.po-walk-card > p { margin: 0 0 6px; font-size: 0.875rem; line-height: 1.55; }
+.po-walk-status { color: var(--erp-muted); font-variant-numeric: tabular-nums; }
+.po-walk-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.po-walk-actions > a { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0.5rem 1rem; text-decoration: none; }
+.po-walk-nav { display: inline-flex; gap: 8px; }
+.po-walk-nav .erp-secondary { display: inline-flex; align-items: center; gap: 6px; min-height: 2.5rem; }
+.po-anchor { scroll-margin-top: 5rem; }
+#role-details { scroll-margin-top: 5rem; }
+
+/* Add one student to a drive. */
+.po-add-student { margin-bottom: 18px; padding-bottom: 18px; border-bottom: 1px solid var(--po-frame-line, var(--erp-border)); }
+.po-shell .po-add-student h3 { margin: 0 0 4px; font-size: 0.9375rem; }
+.po-add-student > .erp-muted { margin: 0 0 10px; }
+.po-add-student-chosen { margin-top: 12px; padding: 12px 14px; border: 1px solid var(--po-frame-line, var(--erp-border)); border-radius: 10px; background: var(--po-highlight); }
+.po-add-student-chosen > p { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 8px; }
+.po-add-student-clear { display: inline-flex; align-items: center; gap: 4px; min-height: 2rem; padding: 0.25rem 0.625rem; }
+
+/* Shortlist file: pick, then see it with Replace and Remove. */
+.po-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.po-shortlist-file { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.po-shortlist-file .erp-secondary { display: inline-flex; align-items: center; gap: 6px; min-height: 2.25rem; cursor: pointer; }
+.po-visually-hidden:focus-visible + .po-file-pick, .po-visually-hidden:focus-visible + .po-file-chip { outline: 2px solid var(--po-text); outline-offset: 2px; border-radius: 0.5rem; }
+.po-file-chip { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 8px 10px; border: 1px solid var(--po-frame-line, var(--erp-border)); border-radius: 10px; background: var(--po-highlight); font-size: 0.8125rem; }
+.po-file-chip > span { min-width: 0; overflow-wrap: anywhere; }
+.po-file-remove { color: #ae292a; border-color: color-mix(in srgb, #ae292a 35%, transparent); }
+.po-dark .po-file-remove { color: #f08a8a; }
+
+@media (max-width: 900px) {
+  .po-walk-steps { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+}
+@media (max-width: 520px) {
+  .po-walk-actions { flex-direction: column; align-items: stretch; }
+  .po-walk-actions > a { justify-content: center; }
+  .po-walk-nav { justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) { .po-walk-steps button { transition: none; } }

@@ -1,4 +1,5 @@
 "use client";
+import { useStudentScope } from "../lib/scope-context";
 import { useEffect, useState } from "react";
 import { githubReturnNotice, type SkillsProfile } from "../lib/skills";
 import { useSkillsProfile } from "../lib/skills-client";
@@ -10,6 +11,7 @@ import { PlacementPreview, VisibilityForm } from "./ProfileSharing";
 /** Skills profile management after onboarding. */
 export function Connections({ initial, github, githubCode, preview: startPreview = false }: { initial: SkillsProfile; github?: string; githubCode?: string; preview?: boolean }) {
   const skills = useSkillsProfile(initial);
+  const scope = useStudentScope();
   const returned = githubReturnNotice(github, githubCode);
   const [preview, setPreview] = useState(startPreview);
   useEffect(() => {
@@ -43,8 +45,9 @@ export function Connections({ initial, github, githubCode, preview: startPreview
         <div className="st-panel-title">
           <h2 id="platforms-title">Developer platforms</h2>
           <p className="st-muted">
-            GitHub and Hugging Face sync in the background, about once a day. You can refresh a synced account once every 10 minutes. Other platforms
-            keep the link and figures you entered.
+            {scope === "placement"
+              ? "GitHub syncs in the background, about once a day, and you can refresh it once every 10 minutes. LeetCode keeps the link and figures you entered."
+              : "GitHub and Hugging Face sync in the background, about once a day. You can refresh a synced account once every 10 minutes. Other platforms keep the link and figures you entered."}
           </p>
         </div>
         <PlatformCards skills={skills} mode="manage" />

@@ -231,7 +231,7 @@ async function api(req, res) {
     const register = dialog.getByRole("button", { name: /Register for this drive/ });
     assert.equal(await register.isDisabled(), true, "consent required");
     assert.equal(await dialog.getByLabel("Resume to share").inputValue(), id(900), "latest resume preselected");
-    await dialog.getByText(/I agree to share your name, USN/).click();
+    await dialog.getByText(/you agree to share your name, USN/).waitFor();
     await register.click();
     await page.waitForFunction(() => true);
     await page.waitForTimeout(300);

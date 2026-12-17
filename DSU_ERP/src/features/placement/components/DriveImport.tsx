@@ -4,9 +4,13 @@ import Link from "next/link";
 import { TriangleAlert } from "lucide-react";
 import { DriveEditor } from "./DriveEditor";
 import { text, type Report, type Row } from "@/features/placement/lib/types";
-import { driveFromCompanyDefaults } from "@/features/placement/lib/driveImport";
+import { driveDefaultsFromImport, driveFromCompanyDefaults, type DriveImportResult } from "@/features/placement/lib/driveImport";
+import { RecruiterPdfPicker } from "./RecruiterPdf";
 
-type Applied = { companyId: string; prefill: Row; notes: string[]; filled: number };
+type Applied = { companyId: string; prefill: Row; notes: string[]; filled: number; pdf?: string };
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const sameName = (a: unknown, b: unknown) =>
+  String(a ?? "").trim().toLowerCase().replace(/\s+/g, " ") === String(b ?? "").trim().toLowerCase().replace(/\s+/g, " ");
 
 /**
  * New-drive form. Choosing a company fills the form from that company's saved
@@ -54,6 +58,28 @@ export function DriveCreator({
     edited.current = false;
   };
 
+  // A recruiter PDF fills the role, its requirements and dates; the company is
+  // chosen when its name matches one in the directory.
+  const fromPdf = (result: DriveImportResult) => {
+    if (edited.current && !window.confirm("Fill the drive form from this PDF? What you typed will be replaced.")) return;
+    const names = [result.company?.name, result.company?.short_name, result.fields.company_name].filter(Boolean);
+    const match = companies.find((c) => names.some((n) => sameName(c.name, n) || sameName(c.short_name, n)));
+    const base = driveFromCompanyDefaults(match ? String(match.id) : "", driveDefaultsFromImport(result.fields), departments);
+    const prefill: Row = { ...base.prefill };
+    let filled = base.filled;
+    if (!match) delete prefill.company_id;
+    for (const key of ["drive_date", "registration_deadline"] as const) {
+      const v = result.fields[key];
+      if (typeof v === "string" && DAY.test(v)) { prefill[key] = v; filled++; }
+    }
+    const notes = [...base.notes, ...result.warnings];
+    if (!match && names.length)
+      notes.unshift(`“${names[0]}” is not in the company directory. Choose the company below, or add it first in Companies.`);
+    setApplied({ companyId: match ? String(match.id) : "", prefill, notes, filled, pdf: result.document.filename });
+    setVersion((v) => v + 1);
+    edited.current = false;
+  };
+
   const company = applied ? companies.find((c) => c.id === applied.companyId) : undefined;
   return (
     <section
@@ -66,7 +92,33 @@ export function DriveCreator({
         if ((e.target as HTMLElement).closest("button")) edited.current = true;
       }}
     >
-      {applied && company && (
+      <div className="po-import po-drive-pdf">
+        <h2>Fill from a recruiter PDF · optional</h2>
+        <p className="erp-muted">
+          Upload the drive notice or job description (PDF, up to 10 MB). The role, package, eligibility, rounds and dates
+          are read from its labels and headings (no AI). Nothing is saved until you check the form and press Save.
+        </p>
+        <RecruiterPdfPicker onResult={fromPdf} />
+      </div>
+      {applied?.pdf && (
+        <div className="po-drive-prefill" role="status">
+          <p className="po-note">
+            Filled {applied.filled} {applied.filled === 1 ? "field" : "fields"} from {applied.pdf}
+            {company ? ` for ${text(company.name)}` : ""}. Add the passing-out batch and academic year, check the rest, then
+            save. Publishing stays off until you tick it.
+          </p>
+          {!!applied.notes.length && (
+            <ul className="po-import-warnings">
+              {applied.notes.map((note, index) => (
+                <li key={index}>
+                  <TriangleAlert size={13} aria-hidden="true" /> {note}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+      {applied && !applied.pdf && company && (
         <div className="po-drive-prefill" role="status">
           {applied.filled ? (
             <p className="po-note">
@@ -95,7 +147,7 @@ export function DriveCreator({
         key={version}
         companies={companies}
         options={options}
-        defaultCompany={applied?.companyId ?? defaultCompany}
+        defaultCompany={applied?.companyId || defaultCompany}
         prefill={applied?.prefill}
         onCompanyChange={chooseCompany}
       />

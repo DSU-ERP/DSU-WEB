@@ -28,3 +28,7 @@ export function agentRun(id: string) {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) throw new CampusError(404, "Not found.");
   return adminGet<RunDetail>(`/admin/agent-runs/${id}`);
 }
+export function adminMetrics(range = "1h") {
+  const safe = ["1h", "6h", "24h", "7d"].includes(range) ? range : "1h";
+  return adminGet<import("./metrics").MetricsSnapshot>(`/admin/metrics?range=${safe}`);
+}

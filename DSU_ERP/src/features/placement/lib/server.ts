@@ -3,6 +3,7 @@ import { cache } from "react";
 import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 import { signInAgain, userSession } from "@/shared/auth/session";
+import { workspaceAccess } from "@/shared/auth/workspace";
 import type { Json, OfficerSession, Query } from "./types";
 import type {
   CategoriesResponse,
@@ -30,6 +31,10 @@ export async function placementRead<T>(
       signInAgain(error);
     throw error;
   }
+}
+/** Placement-Officer ('full') accounts see Insights; Placement ('standard') ones do not. The API enforces it too. */
+export async function insightsAllowed() {
+  return (await workspaceAccess()).officerAccess !== "standard";
 }
 export const officerSession = cache(async () => {
   try {
@@ -113,3 +118,43 @@ export const placementRankings = (query: import("./ranking").RankingQuery) =>
   officerGet<import("./ranking").RankingList>("/placement/rankings", query as Record<string, string | undefined>);
 export const placementRankingStudent = (id: string) =>
   officerGet<import("./ranking").RankingStudent>("/placement/rankings/students/" + encodeURIComponent(id));
+
+export type NewsItem = {
+  title: string; organizer: string | null; category: string; location: string | null;
+  mode: "online" | "onsite" | "hybrid" | "unknown"; deadline: string | null;
+  eligibility: string | null; summary: string; url: string;
+};
+export type NewsReport = {
+  id: string; kind: "daily" | "manual"; status: string; started_at: string; finished_at: string | null;
+  summary: string | null; items: NewsItem[]; sources: { url: string; title: string }[];
+};
+/** An opening kept from every report until it closes (placement.news_openings). */
+export type NewsSource = "web" | "codeforces" | "clist" | "adzuna" | "greenhouse" | "lever" | "ashby" | "officer" | "email";
+export type NewsOpening = Omit<NewsItem, "url"> & {
+  id: string; url: string | null; first_seen_at: string; last_seen_at: string; times_seen: number; hidden: boolean;
+  /** Where it came from; email openings wait for review (pending) before they are listed. */
+  source?: NewsSource; pending?: boolean; origin?: string | null;
+};
+/** An opening read from pasted text, for the officer to check before saving. */
+export type NewsDraft = Omit<NewsItem, "url"> & { url: string | null };
+export type NewsHistoryEntry = { id: string; kind: "daily" | "manual"; report_date: string; finished_at: string; items: number };
+export type NewsState = {
+  report: NewsReport | null;
+  /** The newest finished report, so the page can tell when an older one is open. */
+  latestId: string | null;
+  /** Every finished report, newest first. */
+  history: NewsHistoryEntry[];
+  /** Every opening still open, from all reports, soonest deadline first (hidden ones flagged). */
+  openings?: NewsOpening[];
+  /** The News inbox (company emails forwarded to this address), when set up. */
+  inbox?: { address: string; lastRunAt: string | null; lastError: string | null } | null;
+  running: { id: string; startedAt: string } | null;
+  lastError: string | null;
+  configured: boolean;
+};
+/** Placement-Officer News: the latest AI report and whether a new one is being made. */
+export async function placementNews(reportId?: string): Promise<NewsState> {
+  await officerSession();
+  const query = reportId ? `?report=${encodeURIComponent(reportId)}` : "";
+  return (await backendApi<{ data: NewsState }>("/placement/news" + query)).data;
+}

@@ -1,3 +1,4 @@
+import { LiveFilterForm } from "@/features/placement/components/LiveFilterForm";
 import Link from "next/link";
 import { competencyTestingEnabled } from "@/features/competency/testing-config";
 import { officerSession, placementRead } from "@/features/placement/lib/server";
@@ -28,7 +29,7 @@ function ProfileLink({ id }: { id: string }) {
 
 function SearchBar({ term }: { term: string }) {
   return (
-    <form className="po-student-search" action="/placement/student-analytics">
+    <LiveFilterForm className="po-student-search" action="/placement/student-analytics">
       <label htmlFor="student-search">Search by USN or name</label>
       <div className="po-student-search-row">
         <input
@@ -40,11 +41,8 @@ function SearchBar({ term }: { term: string }) {
           autoComplete="off"
           maxLength={100}
         />
-        <button className="erp-primary" type="submit">
-          Search
-        </button>
       </div>
-    </form>
+    </LiveFilterForm>
   );
 }
 

@@ -8,6 +8,8 @@ import {
   openRouterKey,
 } from "./config";
 import { FRIDAY_SYSTEM_PROMPT, FRIDAY_VOICE_HINT } from "./prompt";
+import { fridayDateLine } from "./today";
+import { extractTextToolCalls, safeLength } from "./dsml";
 import { FRIDAY_TOOLS, FRIDAY_TOOL_NAMES, createToolContext, runTool, toolLabel } from "./tools";
 import { toolErrorCategory, type FridayTrace } from "@/features/admin/lib/officer-trace";
 import {
@@ -22,10 +24,12 @@ import {
   type Usage,
 } from "./protocol";
 
-export const MAX_TOOL_ITERATIONS = 4;
+export const MAX_TOOL_ITERATIONS = 6;
 // A complete academic/admission/contact profile needs room for every field.
 // This is a ceiling; the prompt still keeps narrow answers concise.
 const MAX_OUTPUT_TOKENS = 4096;
+const FINAL_FALLBACK =
+  "I could not complete the lookups for this question. Please ask it again, or ask for a narrower result.";
 
 export type { Usage };
 
@@ -44,6 +48,11 @@ export type FridayEvent =
   | { type: "profile_link"; id: string; usn: string; name: string; url: string }
   // An email the officer asked FRIDAY to prepare; it only fills the panel.
   | { type: "email_draft"; student_id: string; subject: string; body: string }
+  // A bulk email draft (or one still sending) to show as a panel. Only the
+  // id travels; the panel loads the campaign from the server.
+  | { type: "bulk_email"; id: string }
+  // A generated PDF/PowerPoint/Excel file. The URL is built from a validated id.
+  | { type: "document"; id: string; title: string; format: string; filename: string; size: number; contacts: boolean; url: string }
   | { type: "done"; text: string }
   | { type: "error"; message: string; recoverable: boolean };
 
@@ -83,7 +92,7 @@ export async function* runFriday(opts: {
   const or = client();
 
   const messages: ChatMessages[] = [
-    { role: "system", content: FRIDAY_SYSTEM_PROMPT },
+    { role: "system", content: `${FRIDAY_SYSTEM_PROMPT}\n\n${fridayDateLine()}` },
     ...(opts.spoken
       ? [{ role: "system" as const, content: FRIDAY_VOICE_HINT }]
       : []),
@@ -97,6 +106,8 @@ export async function* runFriday(opts: {
   const tools = createToolContext();
   let linked = 0;
   let drafted = 0;
+  let bulked = 0;
+  let documented = 0;
 
   for (let iteration = 0; iteration <= MAX_TOOL_ITERATIONS; iteration++) {
     if (opts.signal.aborted) {
@@ -147,6 +158,9 @@ export async function* runFriday(opts: {
     const fragments: ToolCallFragment[] = [];
     let finish: string | null = null;
     let produced = false;
+    // Characters of this round's text already streamed. Text that may be the
+    // start of a text-form tool call is held back until it can be checked.
+    let emitted = 0;
 
     for await (const chunk of stream) {
       if (opts.signal.aborted) break;
@@ -171,7 +185,11 @@ export async function* runFriday(opts: {
           yield { type: "status", state: "responding" };
         }
         answer += delta.content;
-        yield { type: "text_delta", text: delta.content };
+        const safe = safeLength(answer);
+        if (safe > emitted) {
+          yield { type: "text_delta", text: answer.slice(emitted, safe) };
+          emitted = safe;
+        }
       }
       // delta.reasoning is deliberately ignored: internal reasoning is never
       // streamed, spoken or stored.
@@ -188,7 +206,27 @@ export async function* runFriday(opts: {
       return;
     }
 
-    const assembled = assembleToolCalls(fragments);
+    let assembled = assembleToolCalls(fragments);
+    // A tool call written as text markup instead of a structured call.
+    const fromText = extractTextToolCalls(answer);
+    if (fromText.text !== answer) {
+      answer = fromText.text;
+      // On the last round tools are off, so markup there is never run.
+      if (!assembled.length && iteration < MAX_TOOL_ITERATIONS)
+        assembled = fromText.calls.map((c, i) => ({ id: `text_call_${round}_${i}`, name: c.name, args: c.args }));
+      if (!assembled.length && !answer.trim()) {
+        if (iteration < MAX_TOOL_ITERATIONS) {
+          model?.end("failed", { iteration: round }, "model_provider");
+          yield { type: "error", message: "The assistant's reply could not be read. Please ask again.", recoverable: true };
+          return;
+        }
+        answer = FINAL_FALLBACK;
+      }
+    }
+    if (!assembled.length && emitted < answer.length) {
+      yield { type: "text_delta", text: answer.slice(emitted) };
+      emitted = answer.length;
+    }
     model?.end("completed", {
       iteration: round,
       toolCalls: assembled.length,
@@ -251,6 +289,11 @@ export async function* runFriday(opts: {
       while (drafted < tools.emails.length) {
         const e = tools.emails[drafted++];
         yield { type: "email_draft", student_id: e.student_id, subject: e.subject, body: e.body };
+      }
+      while (bulked < tools.bulk.length) yield { type: "bulk_email", id: tools.bulk[bulked++] };
+      while (documented < tools.documents.length) {
+        const d = tools.documents[documented++];
+        yield { type: "document", id: d.id, title: d.title, format: d.format, filename: d.filename, size: d.size, contacts: d.contacts, url: d.url };
       }
 
       yield {

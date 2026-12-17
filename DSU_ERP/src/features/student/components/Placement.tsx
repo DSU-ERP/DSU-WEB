@@ -1,7 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import Link from "next/link";
-import { BriefcaseBusiness, MapPin, CalendarDays, FileText, X } from "lucide-react";
+import { ArrowUpRight, BriefcaseBusiness, CalendarClock, CalendarDays, CircleCheck, ClipboardList, FileText, Search, X } from "lucide-react";
 import { studentFetch } from "../lib/client";
 import { PageTitle, Metric, Empty, ErrorNote } from "./UI";
 import { applicationStage, deadlineLabel, statusText } from "../lib/progress";
@@ -56,6 +55,17 @@ export type Opportunity = {
   jd_file?: { id: string; filename: string; size: number } | null;
   eligibility: { eligible: boolean; gaps: string[]; basis: string };
   application: { status: string; current_round: number } | null;
+  // Only on the drive detail. Venue, link and instructions only for the round you are awaiting.
+  schedules?: RoundSlot[];
+};
+type RoundSlot = {
+  round: number;
+  text: string;
+  mode: "on-campus" | "online";
+  venue: string | null;
+  meeting_link: string | null;
+  instructions: string | null;
+  yours: boolean;
 };
 type ResumeFile = { id: string; filename: string; size: number; created_at: string };
 const EMPLOYMENT: Record<string, string> = {
@@ -66,6 +76,16 @@ const EMPLOYMENT: Record<string, string> = {
 };
 const WORK_MODE: Record<string, string> = { onsite: "On-site", hybrid: "Hybrid", remote: "Remote" };
 const rupees = (value: string | number) => `₹${Number(value).toLocaleString("en-IN")}`;
+/** Up to two initials for a company's mark: "EY" stays "EY", "Tata Consultancy Services" gives "TC". */
+const companyInitials = (name: string) => {
+  const [first = "", second = ""] = name.replace(/\(.*?\)/g, "").match(/[\p{L}\p{N}]+/gu) || [];
+  if (!first) return "?";
+  if (second) return (first.charAt(0) + second.charAt(0)).toUpperCase();
+  return (first === first.toUpperCase() ? first.slice(0, 2) : first.charAt(0)).toUpperCase();
+};
+/** "2026-12-18" as "18 Dec", read as a calendar date (no time zone shift). */
+const shortDate = (value: string) =>
+  new Date(String(value).slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
 // The fields a student shares by applying, shown before they confirm.
 export const SHARED_FIELDS =
   "your name, USN, branch, batch, CGPA, current backlogs, application status, college email and phone number";
@@ -123,9 +143,11 @@ export function PlacementBoard({
     [search, setSearch] = useState(""),
     [selected, setSelected] = useState<Opportunity | null>(null),
     [error, setError] = useState(""),
-    [busy, setBusy] = useState(false),
+    // The drive list and the dialog's apply/withdraw are independent.
+    [loading, setLoading] = useState(false),
+    [acting, setActing] = useState(false),
     [confirmed, setConfirmed] = useState(false),
-    [consent, setConsent] = useState(false),
+    [confirmWithdraw, setConfirmWithdraw] = useState(false),
     [resumes, setResumes] = useState<{ rows: ResumeFile[]; storage: boolean } | null>(null),
     [resumeId, setResumeId] = useState(""),
     [uploading, setUploading] = useState(false),
@@ -140,24 +162,36 @@ export function PlacementBoard({
           : true;
   const visible = data.rows.filter((drive) => matches(drive, filter));
   const dialog = useRef<HTMLDialogElement>(null);
+  // A synchronous lock: state updates land on the next render, so a quick
+  // second click could otherwise send a second apply or withdraw.
+  const inFlight = useRef(false);
+  // Bumped by every open: a slower response for an earlier drive (or its
+  // resume list) must not replace the drive opened last.
+  const openSeq = useRef(0);
   const open = async (id: string) => {
+    const token = ++openSeq.current;
     setError("");
     setConfirmed(false);
-    setConsent(false);
+    setConfirmWithdraw(false);
+    if (selected?.id !== id) {
+      setResumes(null);
+      setResumeId("");
+    }
     try {
       const drive = await studentFetch<Opportunity>(`opportunities/${id}`);
+      if (token !== openSeq.current) return;
       setSelected(drive);
-      dialog.current?.showModal();
-      if (!drive.application) await loadResumes();
+      if (!dialog.current?.open) dialog.current?.showModal();
+      if (!drive.application) await loadResumes(undefined, token);
     } catch (e) {
-      setError((e as Error).message);
+      if (token === openSeq.current) setError((e as Error).message);
     }
   };
   useEffect(() => {
     if (driveId) void open(driveId);
   }, [driveId]);
   const load = async (page = 1) => {
-    setBusy(true);
+    setLoading(true);
     setError("");
     try {
       setData(
@@ -169,23 +203,25 @@ export function PlacementBoard({
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      setLoading(false);
     }
   };
-  const loadResumes = async (select?: string) => {
+  const loadResumes = async (select?: string, token = openSeq.current) => {
     try {
       const list = await studentFetch<{ rows?: ResumeFile[]; storage?: boolean }>("resumes");
+      if (token !== openSeq.current) return;
       const rows = Array.isArray(list?.rows) ? list.rows : [];
       setResumes({ rows, storage: list?.storage === true });
       setResumeId(select || rows[0]?.id || "");
     } catch {
-      setResumes({ rows: [], storage: false });
+      if (token === openSeq.current) setResumes({ rows: [], storage: false });
     }
   };
   const uploadResume = async (file: File | undefined) => {
     if (!file) return;
     if (!/\.pdf$/i.test(file.name)) return setError("Choose a PDF resume.");
     if (file.size > 10 * 1024 * 1024) return setError("Choose a PDF of 10 MB or less.");
+    const token = openSeq.current;
     setUploading(true);
     setError("");
     try {
@@ -193,7 +229,7 @@ export function PlacementBoard({
         method: "POST",
         body: { filename: file.name, kind: "resume", data: await readBase64(file) },
       });
-      await loadResumes(saved.file?.id);
+      await loadResumes(saved.file?.id, token);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -201,10 +237,18 @@ export function PlacementBoard({
     }
   };
   const resumeRequired = selected?.origin === "company";
+  const canRegister = !!selected && !selected.application && selected.eligibility.eligible;
+  const withdrawable = !!selected?.application && ["registered", "in-progress", "selected"].includes(selected.application.status);
+  const withdrawYes = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (confirmWithdraw) withdrawYes.current?.focus();
+  }, [confirmWithdraw]);
   const apply = async (withdraw = false) => {
-    if (!selected || !confirmed) return;
-    if (!withdraw && (!consent || (resumeRequired && !resumeId))) return;
-    setBusy(true);
+    // Registering needs the review box; withdrawing needs the red confirmation.
+    if (!selected || (withdraw ? !confirmWithdraw : !confirmed)) return;
+    if (inFlight.current || acting || (!withdraw && resumeRequired && !resumeId)) return;
+    inFlight.current = true;
+    setActing(true);
     setError("");
     try {
       await studentFetch(
@@ -216,133 +260,155 @@ export function PlacementBoard({
             : { confirmed: true, consent: true, resumeFileId: resumeId || null },
         },
       );
-      await open(selected.id);
-      await load(data.page);
+      // Refresh the drive and the list together after the change is saved.
+      await Promise.all([open(selected.id), load(data.page)]);
     } catch (e) {
       setError((e as Error).message);
     } finally {
-      setBusy(false);
+      inFlight.current = false;
+      setActing(false);
     }
   };
   return (
     <>
       <PageTitle
-        title="An opportunity worth your next step."
-        description="Published campus drives, official eligibility and your application progress."
+        eyebrow="DSU / PLACEMENT"
+        title="Placement drives"
+        description="Published campus drives, your eligibility for each one and where your applications stand."
       />
-      <div className="st-metrics">
-        <Metric label="Published opportunities" value={data.total} />
-        <Metric
-          label="Open & eligible for you"
-          value={data.rows.filter(openForMe).length}
-          note={data.total > data.rows.length ? "On this page" : undefined}
-        />
-        <Metric
-          label="Closing within 7 days"
-          value={data.rows.filter(closingSoon).length}
-        />
-        <Metric
-          label="Your applications"
-          value={data.rows.filter((item) => item.application).length}
-          note={data.total > data.rows.length ? "On this page" : undefined}
-        />
-      </div>
-      <form
-        className="st-opportunity-search st-actions"
-        onSubmit={(e) => {
-          e.preventDefault();
-          void load();
-        }}
-      >
-        <input
-          className="st-input"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          maxLength={100}
-          placeholder="Search companies, roles or job descriptions…"
-          aria-label="Search opportunities"
-        />
-        <button className="st-button" disabled={busy}>
-          {busy ? "Searching…" : "Search opportunities"}
-        </button>
-      </form>
-      <div className="st-filter-row" role="group" aria-label="Filter opportunities">
-        {FILTERS.map(([value, label]) => (
-          <button
-            key={value}
-            type="button"
-            aria-pressed={filter === value}
-            onClick={() => setFilter(value)}
-          >
-            {label}
-            <span>{data.rows.filter((drive) => matches(drive, value)).length}</span>
-          </button>
+      <dl className="st-dash-kpis" aria-label="Placement drives at a glance">
+        {[
+          { label: "Published drives", value: data.total, note: "Shared by the placement office", Icon: BriefcaseBusiness },
+          { label: "Open & eligible for you", value: data.rows.filter(openForMe).length, note: data.total > data.rows.length ? "On this page" : "Ready to register", Icon: CircleCheck },
+          { label: "Closing within 7 days", value: data.rows.filter(closingSoon).length, note: "Register before they close", Icon: CalendarClock },
+          { label: "Your applications", value: data.rows.filter((item) => item.application).length, note: data.total > data.rows.length ? "On this page" : "Drives you registered for", Icon: ClipboardList },
+        ].map(({ label, value, note, Icon }) => (
+          <div key={label} className="st-dash-card">
+            <dt>{label}</dt>
+            <dd>{value}</dd>
+            <dd className="st-dash-kpi-note">{note}</dd>
+            <span className="st-dash-kpi-icon" aria-hidden="true"><Icon size={17} strokeWidth={1.8} /></span>
+          </div>
         ))}
+      </dl>
+      <div className="st-dash-card st-pl-toolbar">
+        <form
+          className="st-pl-search"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void load();
+          }}
+        >
+          <label className="st-pl-search-field">
+            <Search size={16} aria-hidden="true" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              maxLength={100}
+              placeholder="Search companies, roles or job descriptions…"
+              aria-label="Search opportunities"
+            />
+          </label>
+          <button className="st-button" disabled={loading}>
+            {loading ? "Searching…" : "Search opportunities"}
+          </button>
+        </form>
+        <div className="st-filter-row" role="group" aria-label="Filter opportunities">
+          {FILTERS.map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={filter === value}
+              onClick={() => setFilter(value)}
+            >
+              {label}
+              <span>{data.rows.filter((drive) => matches(drive, value)).length}</span>
+            </button>
+          ))}
+        </div>
       </div>
       <ErrorNote message={error} />
       {visible.length ? (
-        <div className="st-grid">
-          {visible.map((drive) => (
-            <article className="st-opportunity" key={drive.id}>
-              <div className="st-opportunity-top">
-                <span className="st-company-icon">
-                  <BriefcaseBusiness size={21} />
-                </span>
-              </div>
-              <p className="st-eyebrow">{drive.company}</p>
-              <h2>{drive.title}</h2>
-              <strong className="st-package">
-                {drive.package_lpa} <small>LPA</small>
-              </strong>
-              <div className="st-opportunity-facts">
-                {drive.location && (
-                  <span>
-                    <MapPin size={13} />
-                    {drive.location}
-                  </span>
+        <div className="st-pl-grid">
+          {visible.map((drive) => {
+            const deadline = deadlineLabel(drive.registration_deadline);
+            const role = drive.employment_type ? EMPLOYMENT[drive.employment_type] || drive.employment_type : null;
+            const mode = drive.work_mode ? WORK_MODE[drive.work_mode] || drive.work_mode : null;
+            const internship = drive.employment_type === "internship";
+            const stage = drive.application ? applicationStage(drive.application, drive.rounds)?.label : null;
+            const gaps = drive.eligibility.gaps.length;
+            const [state, status] = drive.application
+              ? ["applied", stage || "Applied"]
+              : drive.eligibility.eligible && deadline.open
+                ? ["open", "Eligible"]
+                : drive.eligibility.eligible
+                  ? ["closed", "Registration closed"]
+                  : ["blocked", gaps ? `${gaps} requirement${gaps === 1 ? "" : "s"} not met` : "Not open"];
+            const about = [drive.company_industry, drive.job_category].filter(Boolean).join(" · ");
+            return (
+              <article className="st-co-card" key={drive.id} data-state={state}>
+                <header className="st-co-head">
+                  <span className="st-co-mark" aria-hidden="true">{companyInitials(drive.company)}</span>
+                  <div className="st-co-name">
+                    <h2>
+                      {/* The whole card opens the drive; this button carries its name. */}
+                      <button
+                        type="button"
+                        className="st-co-open"
+                        aria-label={`View opportunity: ${drive.title} at ${drive.company}`}
+                        onClick={() => void open(drive.id)}
+                      >
+                        {drive.company}
+                      </button>
+                    </h2>
+                    {about && <p>{about}</p>}
+                  </div>
+                  <span className="st-co-status" data-state={state}>{status}</span>
+                </header>
+                <p className="st-co-role">{drive.title}</p>
+                {/* Not eligible: say why on the card itself, not only inside the drive. */}
+                {state === "blocked" && gaps > 0 && (
+                  <p className="st-co-reason">
+                    {drive.eligibility.gaps[0]}
+                    {gaps > 1 ? ` (and ${gaps - 1} more reason${gaps === 2 ? "" : "s"})` : ""}
+                  </p>
                 )}
-                {drive.registration_deadline && (
-                  <span>
-                    <CalendarDays size={13} />
-                    Register by{" "}
-                    {String(drive.registration_deadline).slice(0, 10)}
+                <dl className="st-co-figures">
+                  <div>
+                    <dt>{internship && drive.stipend_monthly ? "Stipend" : "Package"}</dt>
+                    <dd>
+                      {internship && drive.stipend_monthly
+                        ? <>{rupees(drive.stipend_monthly)}<small>/month</small></>
+                        : <>{drive.package_lpa}<small> LPA</small></>}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt>Type</dt>
+                    <dd>{role || "Not specified"}</dd>
+                  </div>
+                  <div>
+                    <dt>Location</dt>
+                    <dd>{drive.location ? `${drive.location}${mode ? ` · ${mode}` : ""}` : mode || "Not specified"}</dd>
+                  </div>
+                </dl>
+                <footer className="st-co-foot">
+                  <span className="st-co-deadline" data-tone={deadline.tone}>
+                    <CalendarDays size={14} aria-hidden="true" />
+                    {drive.registration_deadline
+                      ? `${deadline.text} · ${shortDate(drive.registration_deadline)}`
+                      : deadline.text}
                   </span>
-                )}
-              </div>
-              <div className="st-opportunity-chips">
-                <span
-                  className={`st-chip st-chip-${deadlineLabel(drive.registration_deadline).tone}`}
-                >
-                  {deadlineLabel(drive.registration_deadline).text}
-                </span>
-                {drive.application ? (
-                  <span className="st-chip st-chip-good">
-                    {applicationStage(drive.application, drive.rounds)?.label}
+                  <span className="st-co-cta" aria-hidden="true">
+                    View details <ArrowUpRight size={14} />
                   </span>
-                ) : drive.eligibility.eligible ? (
-                  <span className="st-chip st-chip-good">Eligible</span>
-                ) : (
-                  <span className="st-chip st-chip-warn">
-                    {drive.eligibility.gaps.length
-                      ? `${drive.eligibility.gaps.length} requirement${drive.eligibility.gaps.length === 1 ? "" : "s"} not met`
-                      : "Not open"}
-                  </span>
-                )}
-              </div>
-              <div className="st-opportunity-bottom">
-                <span className="st-tag">{statusText(drive.status)}</span>
-                <button
-                  className="st-button st-button-secondary"
-                  onClick={() => void open(drive.id)}
-                >
-                  View opportunity ↗
-                </button>
-              </div>
-            </article>
-          ))}
+                </footer>
+              </article>
+            );
+          })}
         </div>
       ) : (
-        <div className="st-panel">
+        <div className="st-dash-card st-pl-empty">
+          <span aria-hidden="true"><BriefcaseBusiness size={20} strokeWidth={1.7} /></span>
           <Empty
             title={
               filter !== "all" && data.rows.length
@@ -360,21 +426,21 @@ export function PlacementBoard({
           </Empty>
         </div>
       )}
-      <div className="st-form-actions">
+      <div className="st-pl-pager">
         <span className="st-muted">
-          Page {data.page} · {data.total} opportunities
+          Page {data.page} · {data.total} {data.total === 1 ? "opportunity" : "opportunities"}
         </span>
         <div className="st-actions">
           <button
             className="st-button st-button-secondary"
-            disabled={data.page <= 1 || busy}
+            disabled={data.page <= 1 || loading}
             onClick={() => void load(data.page - 1)}
           >
             ← Previous
           </button>
           <button
             className="st-button st-button-secondary"
-            disabled={data.page * data.limit >= data.total || busy}
+            disabled={data.page * data.limit >= data.total || loading}
             onClick={() => void load(data.page + 1)}
           >
             Next →
@@ -437,6 +503,23 @@ export function PlacementBoard({
                         </li>
                       ))}
                     </ol>
+                    {(() => {
+                      const next = selected.schedules?.find((slot) => slot.yours);
+                      if (!next) return null;
+                      return (
+                        <div className="st-next-round" role="note">
+                          <CalendarClock size={16} aria-hidden="true" />
+                          <div>
+                            <strong>Your next round: {selected.rounds[next.round - 1]}</strong>
+                            <span>{next.text}</span>
+                            {next.meeting_link && (
+                              <a href={next.meeting_link} target="_blank" rel="noopener noreferrer">Join link</a>
+                            )}
+                            {next.instructions && <p className="st-preserve">{next.instructions}</p>}
+                          </div>
+                        </div>
+                      );
+                    })()}
                   </section>
                 ) : null;
               })()}
@@ -514,9 +597,15 @@ export function PlacementBoard({
               )}
               <h3>Selection process</h3>
               <ol className="st-bullets">
-                {selected.rounds.map((round, index) => (
-                  <li key={index}>{round}</li>
-                ))}
+                {selected.rounds.map((round, index) => {
+                  const slot = selected.schedules?.find((s) => s.round === index + 1);
+                  return (
+                    <li key={index}>
+                      {round}
+                      {slot && <span className="st-muted"> · {slot.text}</span>}
+                    </li>
+                  );
+                })}
               </ol>
               {selected.required_documents && (
                 <>
@@ -547,7 +636,9 @@ export function PlacementBoard({
                 <strong>
                   {selected.eligibility.eligible
                     ? "You meet the current registration requirements."
-                    : "Please review your eligibility."}
+                    : selected.eligibility.gaps.length
+                      ? `You cannot register for this drive because:`
+                      : "Registration is not open for this drive."}
                 </strong>
                 {selected.eligibility.gaps.length > 0 && (
                   <ul className="st-bullets">
@@ -597,61 +688,71 @@ export function PlacementBoard({
                         {uploading ? "Uploading…" : resumes.rows.length ? "Upload a different resume" : "Upload a resume PDF"}
                       </label>
                     )}
-                    <label>
-                      <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} />
-                      I agree to share {SHARED_FIELDS}
+                    {/* Registering is the consent: the terms stay in plain view next to the button. */}
+                    <p className="st-muted st-apply-consent">
+                      By registering, you agree to share {SHARED_FIELDS}
                       {resumeId ? ", and the selected resume," : ""} with {selected.company} once the placement office
                       releases applicants for this drive.
-                    </label>
+                    </p>
                   </fieldset>
                 )}
-                <label>
-                  <input
-                    type="checkbox"
-                    checked={confirmed}
-                    onChange={(e) => setConfirmed(e.target.checked)}
-                  />
-                  {selected.application
-                    ? "I confirm that I want to withdraw this active application."
-                    : "I have reviewed the role and requirements, and confirm my interest."}
-                </label>
+                {canRegister && (
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={confirmed}
+                      onChange={(e) => setConfirmed(e.target.checked)}
+                    />
+                    I have reviewed the role and requirements, and confirm my interest.
+                  </label>
+                )}
+                {selected.application?.status === "withdrawn" && (
+                  <p className="st-muted st-withdrawn-note">You withdrew this application. It is no longer with {selected.company}.</p>
+                )}
                 <ErrorNote message={error} />
-                <div className="st-actions">
-                  {!selected.application && (
-                    <button
-                      className="st-button"
-                      disabled={
-                        !selected.eligibility.eligible || !confirmed || !consent ||
-                        (resumeRequired && !resumeId) || busy || uploading
-                      }
-                      onClick={() => void apply()}
-                    >
-                      Register for this drive ↗
-                    </button>
-                  )}
-                  {selected.application &&
-                    ["registered", "in-progress", "selected"].includes(
-                      selected.application.status,
-                    ) && (
+                {withdrawable && confirmWithdraw ? (
+                  // Withdrawing is deliberate: a red confirmation that says what happens.
+                  <div className="st-confirm-danger" role="alertdialog" aria-labelledby="withdraw-title" aria-describedby="withdraw-text">
+                    <strong id="withdraw-title">Withdraw your application?</strong>
+                    <p id="withdraw-text">
+                      Your application for {selected.title} at {selected.company} will be withdrawn and the placement office will no longer
+                      consider you for this drive. If registration has closed, you cannot register again.
+                    </p>
+                    <div className="st-actions">
                       <button
-                        className="st-button st-button-secondary"
-                        disabled={!confirmed || busy}
+                        ref={withdrawYes}
+                        className="st-button st-button-danger"
+                        disabled={acting}
                         onClick={() => void apply(true)}
                       >
+                        {acting ? "Withdrawing…" : "Yes, withdraw"}
+                      </button>
+                      <button className="st-button st-button-secondary" disabled={acting} onClick={() => setConfirmWithdraw(false)}>
+                        Keep my application
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="st-actions">
+                    {!selected.application && (
+                      <button
+                        className="st-button"
+                        disabled={
+                          !canRegister || !confirmed ||
+                          (resumeRequired && !resumeId) || acting || uploading
+                        }
+                        onClick={() => void apply()}
+                      >
+                        Register for this drive ↗
+                      </button>
+                    )}
+                    {withdrawable && (
+                      <button className="st-button st-button-danger" disabled={acting} onClick={() => setConfirmWithdraw(true)}>
                         Withdraw application
                       </button>
                     )}
-                  <Link
-                    className="st-button st-button-secondary"
-                    href={`/student/friday?drive=${selected.id}`}
-                  >
-                    Compare my profile with this JD ↗
-                  </Link>
-                </div>
-                <small className="st-muted">
-                  AI comparison is advisory and does not change official
-                  eligibility.
-                </small>
+                  </div>
+                )}
               </div>
             </div>
           </>

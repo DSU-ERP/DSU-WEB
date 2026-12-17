@@ -6,6 +6,10 @@ import { CampusError } from "@/shared/http/errors";
 import type { ProfileState } from "./types";
 import { requireWorkspace } from "@/shared/auth/workspace";
 import type { SkillsProfile } from "./skills";
+import { scopeFrom } from "./scope";
+
+/** Which student features are switched on (STUDENT_PORTAL_SCOPE, default "placement"). */
+export const studentScope = () => scopeFrom(process.env.STUDENT_PORTAL_SCOPE);
 
 export type StudentRecord = {
   id: string;

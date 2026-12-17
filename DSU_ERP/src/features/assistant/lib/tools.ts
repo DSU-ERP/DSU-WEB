@@ -3,10 +3,12 @@ import {COMPETENCY_TOOLS,runCompetencyTool} from '@/features/competency/friday-t
 import { placementRead } from "@/features/placement/lib/server";
 import type { Report, Row } from "@/features/placement/lib/types";
 import { backendApi } from "@/shared/http/backend";
-import { emailSuggestion, profileLink, type EmailSuggestion, type ProfileLink } from "./protocol";
+import { documentLink, emailSuggestion, profileLink, type DocumentLink, type EmailSuggestion, type ProfileLink } from "./protocol";
 
 // Every tool is narrow, validated, bounded and read-only. Writes stay in the
 // existing proposal/confirmation flow and are never callable by the model.
+// prepare_bulk_email only records an inert draft (the frozen recipient list);
+// sending needs the officer's own click on the panel.
 
 export type ToolResult = { ok: true; data: unknown } | { ok: false; error: string };
 
@@ -17,10 +19,10 @@ export type ToolResult = { ok: true; data: unknown } | { ok: false; error: strin
  * carried over from an earlier answer. Resolved profiles are collected for
  * the profile_link stream event.
  */
-export type ToolContext = { students: Set<string>; profiles: ProfileLink[]; emails: EmailSuggestion[] };
+export type ToolContext = { students: Set<string>; profiles: ProfileLink[]; emails: EmailSuggestion[]; bulk: string[]; documents: DocumentLink[] };
 
 export function createToolContext(): ToolContext {
-  return { students: new Set(), profiles: [], emails: [] };
+  return { students: new Set(), profiles: [], emails: [], bulk: [], documents: [] };
 }
 
 const BATCH = /^20\d{2}$/;
@@ -240,6 +242,7 @@ function slimStudent(r: Row) {
     name: r.name,
     department: r.department,
     batch: r.batch,
+    gender: r.gender ?? null,
     cgpa: r.cgpa,
     sgpa: r.sgpa,
     backlogs: r.backlogs,
@@ -251,8 +254,94 @@ function slimStudent(r: Row) {
   };
 }
 
+/** Views FRIDAY can query with query_database (schema friday, read-only). */
+export const QUERY_DATABASE_DESCRIPTION = `Run one read-only PostgreSQL SELECT over the campus database and get the rows back (at most 200; "truncated" is true if there were more, so use count(*) or aggregates for totals). Use it whenever no other tool answers the question exactly, for any filter, threshold, comparison, count, grouping or list, for example CGPA below 2, students with backlogs, placed or unplaced students, offers by company or package, gender lists, or cross-checks between tables. Never tell the officer a filter is unavailable: write the query instead. If it returns an error, fix the SQL and try again.
+Views (refer to them unqualified or as friday.<view>):
+- students(id, usn, name, batch, department, department_name, course, semester, division, status, admission_year, admission_academic_year, admission_type, quota, gender, cgpa, sgpa, percentage, attendance, achievements, current_backlogs, total_backlogs, cgpa_category, placement_eligible, email, personal_email, phone, whatsapp, father_name, mother_name, father_mobile, mother_mobile, city, district, state, country, region, mother_tongue, created_at, updated_at)
+- offers(id, student_id, drive_id, company_id, company, drive, drive_batch, employment_type, package_lpa, package_category, stipend_monthly, status, active, created_at)
+- drives(id, company_id, company, title, description, batch, academic_year, status, published, employment_type, job_category, package_lpa, ctc_fixed_lpa, ctc_variable_lpa, stipend_monthly, internship_months, bond_months, work_mode, location, openings, min_cgpa, max_backlogs, min_attendance, branches, rounds, drive_date, registration_deadline, joining_date, created_at)
+- companies(id, name, short_name, industry, website, headquarters, hr_name, hr_email, hr_phone, hiring_roles, job_categories, active, created_at)
+- registrations(id, student_id, drive_id, company_id, company, drive, status, current_round, created_at, updated_at)
+- round_results(student_id, drive_id, registration_id, round_number, round_name, result, remarks, recorded_at)
+- test_results(student_id, assessment_id, assessment_name, tier, score, max_score, time_seconds, qualified_tier2, classification, flagged, auto_submitted, completed_at)
+- points(student_id, academic, github, domain, total, updated_at)
+- predictions(student_id, readiness, risk, roles, domains, skills, languages, strengths, risks, recommendations, alignment, practical, theoretical, course_fit, generated_at)
+- skill_profiles(student_id, skill_status, onboarding_complete, onboarding_completed_at, identity_confirmed, consented, shares_platforms, shares_projects, shares_activity, shares_summary, updated_at): one row per student; skill_status is 'complete', 'incomplete' or 'not_started'.
+- platform_accounts(student_id, platform, state, details_shared, handle, profile_url, auth_method, ownership, sync_status, last_synced_at, submitted, activity_shared, projects_shared): platform is github, leetcode, hackerrank, linkedin, huggingface or kaggle; state is 'linked', 'declared_none' (student does not use it) or 'disconnected'. handle, profile_url, sync_status and submitted (student-entered figures such as HackerRank badges) are NULL unless details_shared.
+- platform_metrics(student_id, platform, metric, label, section, value, value_number, verification, method, note, collected_at): verified platform figures; value is jsonb, value_number is the numeric value when there is one. Keys include repos.public, repos.original, languages.top, contributions.total_12m, contributions.commits_12m, contributions.lines_added_52w, activity.current_streak, activity.longest_streak, activity.active_days (GitHub); problems.solved, problems.easy, problems.medium, problems.hard, contest.rating, contest.attended, topics.solved (LeetCode); models.count, datasets.count, spaces.count (Hugging Face).
+- github_stats(student_id, handle, profile_url, sync_status, last_synced_at, details_shared, activity_shared, public_repos, original_repos, top_languages, languages, contributions_12m, commits_12m, private_contributions_12m, lines_added_52w, current_streak, longest_streak, active_days): one row per student with GitHub linked and shared; top_languages is a text[] by share ('Python' = ANY(top_languages)).
+- leetcode_stats(student_id, handle, profile_url, sync_status, last_synced_at, problems_solved, easy_solved, medium_solved, hard_solved, contest_rating, contests_attended)
+- github_projects(student_id, name, full_name, description, primary_language, stars, pushed_at, has_readme, recommendation_score, recommendation_reasons, list_position, featured_position, featured_source): the up to 6 recommended repositories (list_position) and up to 3 featured ones the profile page shows.
+- officers(officer_id, name, access, active): placement officers; access 'full' is the Chief Placement Officer, 'standard' a placement officer. A standard officer sees only themselves in these officer views.
+- outreach(id, officer_id, officer, company_id, company, industry, cohort_year, status, approached_on, responded_on, interested_on, converted_on, rejected_on, rejection_reason, follow_up_on, follow_up_overdue, expected_hiring_on, last_contact_on, drives, recruiter_name, recruiter_role, recruiter_email, recruiter_phone, requirements, notes, created_at, updated_at): the company acquisition log, one company per officer per academic-year cohort (cohort_year 2026 = 2026-27). status is approached, responded, interested, converted or rejected (rejected = not converted, with rejection_reason). A company counts as converted when marked so or when a drive for it was added after the approach; drives counts those drives. Conversion ratio = converted / approached among companies approached in the same period or cohort.
+- outreach_activity(outreach_id, officer_id, kind, channel, on_date, due_on, from_status, to_status, note, created_at): history of each outreach row; kind is created, status, contact (channel call/email/meeting/visit/message/other), follow_up (due_on = the follow-up date set), hiring_date, recruiter, requirements, note or reassigned.
+- outreach_offers(outreach_id, officer_id, company_id, cohort_year, offer_id, student_id, status, package_lpa, offered_on): offers credited to an officer's converted companies (an owned company's offers always go to its original acquirer); students placed = count(DISTINCT student_id) where status IN ('offered','accepted').
+- officer_targets(officer_id, cohort_year, companies, offers, placed): each officer's yearly targets set by the Chief.
+- team_reports(week_start, status, data, finished_at): the weekly team reports (Chief only); data is jsonb with department, leaderboard and officers[] (week, trend, converted, lost with reasons, stale, missedFollowUps, upcoming).
+- company_owners(company_id, company, owner_id, owner, lead_owner_id, lead_owner, acquired_on, acquired_cohort, acquired_batch): permanent company ownership. lead_owner acquired the company (outreach first converted) and keeps the credit in every season; owner approves drives and changes for it now (differs only after a hand-over). A company not listed has no owner yet.
+- publish_requests(id, company_id, company, kind, title, batch, employment_type, requester_id, requester, owner_id, owner, status, created_at, decided_at, decided_by): requests to the owner to publish a drive (kind drive), change a live drive (drive_change) or update company details (company_update); status pending, changes_requested, approved, rejected, withdrawn or superseded. Nothing is published until the owner approves; there is no override or auto-approval.
+Meanings: batch is the passing-out year as text ('2026'). department is the branch code (CSE, ECE, ME, AS, CST, RA). gender is 'male', 'female', 'other' or NULL (not recorded); "other gender" in reports means anything that is not male or female, including NULL. cgpa_category is 'advanced', 'medium' or 'needs-improvement'; placement_eligible is the baseline rule. A student is placed when they have an offer with active = true. Placement rate = eligible students placed / students with placement_eligible true x 100, overall and per branch (never placed / all students), the same figure as the officer Home; show the eligible count and eligible placed beside it. employment_type 'internship' offers are paid by stipend_monthly (rupees) and their package_lpa is only a stand-in: never report it as a salary; exclude internships from package statistics unless asked. Drive status: upcoming, ongoing, completed, cancelled. Registration status: registered, in-progress, selected, rejected, withdrawn, placed. Offer status: offered, accepted, declined, revoked. Skills and platform views show only what the student shares with officers: hidden accounts are absent, a hidden section gives NULL columns or no rows, so say "not shared or not connected" rather than zero. Example: "2026 CSE students with GitHub connected and more than 100 contributions" is SELECT s.usn, s.name, g.contributions_12m FROM github_stats g JOIN students s ON s.id = g.student_id WHERE s.batch = '2026' AND s.department = 'CSE' AND g.contributions_12m > 100 ORDER BY g.contributions_12m DESC, and "top LeetCode solvers" orders leetcode_stats by problems_solved DESC NULLS LAST.
+Rules: select only the columns you need; always include usn and name when listing students; join on student_id = students.id; text matching on names should use ILIKE; ORDER BY something meaningful.`;
+
 export const FRIDAY_TOOLS = [
   ...COMPETENCY_TOOLS,
+  {
+    type: "function" as const,
+    function: {
+      name: "prepare_bulk_email",
+      description:
+        "Prepare ONE email to MANY students (a batch, departments, a drive's registrants or a list of USNs), for example \"mail all CSE 2026 students about drive preparation\". This does NOT send anything: the server freezes the matching recipients and shows the officer a Bulk email panel with the count, a sample and a Send button; only the officer's click sends it. Each student gets their own email (sent gradually, at most 700 a day) plus an in-app notice. Use department codes and batch years exactly as stored (check with query_database if unsure). Placeholders {first_name}, {name} and {usn} are filled per student. For one student use prepare_email instead. After calling it, tell the officer how many students will receive it, who was left out and why, and that they must review and press Send.",
+      parameters: {
+        type: "object",
+        properties: {
+          subject: { type: "string", description: "One-line subject, at most 180 characters" },
+          body: { type: "string", description: "Plain-text message with greeting and sign-off, e.g. 'Dear {first_name},'. No signature block for a person unless the officer gave one." },
+          batches: { type: "array", items: { type: "string" }, description: "Passing-out years, e.g. ['2026']" },
+          departments: { type: "array", items: { type: "string" }, description: "Department codes, e.g. ['CSE','ECE']" },
+          usns: { type: "array", items: { type: "string" }, description: "Exact USNs, up to 2000" },
+          drive_id: { type: "string", description: "Drive UUID: only students registered for this drive" },
+          registration_statuses: { type: "array", items: { type: "string", enum: ["registered", "in-progress", "selected", "placed", "rejected", "withdrawn"] }, description: "With drive_id: only these registration statuses" },
+          gender: { type: "string", enum: ["male", "female", "other"] },
+          min_cgpa: { type: "number" },
+          max_backlogs: { type: "integer", description: "Maximum current backlogs" },
+          placement_eligible: { type: "boolean" },
+          placed: { type: "boolean", description: "true: only students with an active offer; false: only students without one" },
+        },
+        required: ["subject", "body"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "generate_document",
+      description:
+        "Make a downloadable PDF, PowerPoint (pptx) or Excel (xlsx) file from live placement data: daily or weekly updates, batch placement reports, branch-wise status, Regular/Dream/Super Dream/Mega breakdowns, package statistics, companies visited or zero-select companies, placed or unplaced student lists, company outreach reports. Use it whenever the officer asks for a report, update, deck, slides, PPT, PDF, spreadsheet, sheet or Excel, or to download or export placement data. Pass the officer's question in full; the server works out what data it needs, fetches it live from the database, writes an analysis that answers the question and builds the file. A download card appears under your answer.",
+      parameters: {
+        type: "object",
+        properties: {
+          request: {
+            type: "string",
+            description: "What the file should contain, in the officer's words plus anything from this conversation it depends on: batch year(s), branch, dates or period, which tables or charts, audience. Do not include student data or numbers.",
+          },
+          format: { type: "string", enum: ["pdf", "pptx", "xlsx"], description: "The format the officer named; if none: pdf for a report to read or share, pptx for a presentation, xlsx for lists to work on" },
+          include_contacts: { type: "boolean", description: "Only true when the officer explicitly asked for student phone numbers or emails in the file" },
+        },
+        required: ["request", "format"],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "bulk_email_status",
+      description:
+        "Progress of recent bulk emails (sent, waiting, failed, stopped). Shows each one's panel under your answer, where the officer can stop one that is still sending.",
+      parameters: { type: "object", properties: {}, additionalProperties: false },
+    },
+  },
   {
     type: "function" as const,
     function: {
@@ -293,16 +382,33 @@ export const FRIDAY_TOOLS = [
     function: {
       name: "find_students",
       description:
-        "Search students by name or USN and return their recorded academic fields. Use when the officer names a student or asks who matches a text term.",
+        "Search or list students by name/USN and/or recorded gender, returning their recorded academic fields and gender. Use when the officer names a student, asks who matches a text term, or asks which students are male, female or other gender (other means any value that is not male or female, including no gender recorded, matching the batch report's other-gender count). Give at least a search term or a gender. total is the full match count; page through more than 25 with offset.",
       parameters: {
         type: "object",
         properties: {
-          search: { type: "string", description: "Name or USN, full or partial" },
+          search: { type: "string", description: "Name or USN, full or partial (optional when gender is given)" },
+          gender: { type: "string", enum: ["male", "female", "other"], description: "Recorded gender group" },
           batch: { type: "string" },
           department: { type: "string" },
           limit: { type: "number", description: "Max rows, 1 to 25" },
+          offset: { type: "number", description: "Rows to skip, for the next page" },
         },
-        required: ["search"],
+        required: [],
+        additionalProperties: false,
+      },
+    },
+  },
+  {
+    type: "function" as const,
+    function: {
+      name: "query_database",
+      description: QUERY_DATABASE_DESCRIPTION,
+      parameters: {
+        type: "object",
+        properties: {
+          sql: { type: "string", description: "One PostgreSQL SELECT (or WITH ... SELECT) over the views listed in the description. No semicolons." },
+        },
+        required: ["sql"],
         additionalProperties: false,
       },
     },
@@ -464,7 +570,7 @@ export const FRIDAY_TOOLS = [
     function: {
       name: "placement_overview",
       description:
-        "University-wide placement statistics: placed and unplaced counts, placement percentage, offer counts, average, highest and median package, drive and company totals, and per-department comparison.",
+        "University-wide placement statistics: placed and unplaced counts, placement percentage, offer counts, average, highest and median package, drive and company totals, and per-department comparison. placement_percentage is the official placement rate: eligible students placed / placement-eligible students (valid CGPA of 6.75 or above), overall and per department, the same figure as the officer Home. Quote it with its base, in the form \"R% (P of E eligible students placed)\" using the returned values, and give each branch as eligible_placed of eligible. overall_percentage (placed / all students) is secondary; show it only labelled as such.",
       parameters: {
         type: "object",
         properties: { batch: { type: "string" } },
@@ -499,12 +605,20 @@ export function toolLabel(name: string): string {
       return "Searching student records";
     case "rank_students":
       return "Ranking students by CGPA";
+    case "query_database":
+      return "Querying campus records";
+    case "generate_document":
+      return "Building the document";
     case "student_detail":
       return "Opening student record";
     case "student_profile":
       return "Opening student profile";
     case "prepare_email":
       return "Preparing email draft";
+    case "prepare_bulk_email":
+      return "Preparing bulk email";
+    case "bulk_email_status":
+      return "Checking bulk emails";
     case "skill_profiles":
       return "Checking skills profiles";
     case "list_drives":
@@ -526,7 +640,57 @@ export function toolLabel(name: string): string {
   }
 }
 
-async function withTimeout<T>(work: Promise<T>): Promise<T> {
+/** Validated arguments for prepare_bulk_email, or the error to give the model. */
+export function bulkEmailDraft(args: Record<string, unknown>) {
+  const subject = typeof args.subject === "string" ? args.subject.replace(/\s+/g, " ").trim() : "";
+  const body = typeof args.body === "string" ? args.body.replace(/\r\n?/g, "\n").replace(/\n{3,}/g, "\n\n").trim() : "";
+  if (!subject || subject.length > 180 || !body || body.length > 10000)
+    return "Use a one-line subject of up to 180 characters and a message of up to 10,000 characters.";
+  const list = (v: unknown, max: number, ok: (x: string) => boolean, upper = false) => {
+    if (v === undefined || v === null) return undefined;
+    if (!Array.isArray(v) || !v.length || v.length > max) return null;
+    const out = v.map((x) => (typeof x === "string" ? (upper ? x.trim().toUpperCase() : x.trim()) : ""));
+    return out.every(ok) ? [...new Set(out)] : null;
+  };
+  const filters: Record<string, unknown> = {};
+  const lists: [string, unknown][] = [
+    ["batches", list(args.batches, 10, (x) => BATCH.test(x))],
+    ["departments", list(args.departments, 40, (x) => /^[A-Z0-9&. -]{1,40}$/.test(x), true)],
+    ["usns", list(args.usns, 2000, (x) => USN.test(x), true)],
+    ["registration_statuses", list(args.registration_statuses, 6, (x) => ["registered", "in-progress", "selected", "placed", "rejected", "withdrawn"].includes(x))],
+  ];
+  for (const [key, value] of lists) {
+    if (value === null) return `Check ${key.replace("_", " ")}: use a non-empty list of valid values.`;
+    if (value) filters[key] = value;
+  }
+  if (args.drive_id !== undefined) {
+    if (typeof args.drive_id !== "string" || !UUID.test(args.drive_id)) return "drive_id must be a drive UUID from list_drives or query_database.";
+    filters.drive_id = args.drive_id.toLowerCase();
+  }
+  if (filters.registration_statuses && !filters.drive_id) return "registration_statuses need a drive_id.";
+  if (args.gender !== undefined) {
+    if (!["male", "female", "other"].includes(String(args.gender))) return "Gender must be male, female or other.";
+    filters.gender = args.gender;
+  }
+  if (args.min_cgpa !== undefined) {
+    if (typeof args.min_cgpa !== "number" || args.min_cgpa < 0 || args.min_cgpa > 10) return "min_cgpa must be a number from 0 to 10.";
+    filters.min_cgpa = args.min_cgpa;
+  }
+  if (args.max_backlogs !== undefined) {
+    if (!Number.isInteger(args.max_backlogs) || (args.max_backlogs as number) < 0 || (args.max_backlogs as number) > 50) return "max_backlogs must be a whole number from 0 to 50.";
+    filters.max_backlogs = args.max_backlogs;
+  }
+  for (const key of ["placement_eligible", "placed"] as const)
+    if (args[key] !== undefined) {
+      if (typeof args[key] !== "boolean") return `${key} must be true or false.`;
+      filters[key] = args[key];
+    }
+  if (!filters.batches && !filters.departments && !filters.usns && !filters.drive_id)
+    return "Say who receives it: batches, departments, a drive_id or usns.";
+  return { subject, body, filters };
+}
+
+async function withTimeout<T>(work: Promise<T>, ms = TOOL_TIMEOUT_MS): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
@@ -534,7 +698,7 @@ async function withTimeout<T>(work: Promise<T>): Promise<T> {
       new Promise<never>((_, reject) => {
         timer = setTimeout(
           () => reject(new Error("This lookup took too long.")),
-          TOOL_TIMEOUT_MS,
+          ms,
         );
       }),
     ]);
@@ -613,11 +777,18 @@ export async function runTool(
 
       case "find_students": {
         const search = str(args.search);
-        if (!search) return { ok: false, error: "Provide a name or USN to search for." };
+        const gender = str(args.gender, 10);
+        if (gender && !["male", "female", "other"].includes(gender))
+          return { ok: false, error: "Gender must be male, female or other." };
+        if (!search && !gender) return { ok: false, error: "Provide a name or USN, or a gender to list." };
+        const size = limit(args.limit, 10, 25);
+        const skip = typeof args.offset === "number" && Number.isFinite(args.offset) ? Math.max(0, Math.min(10000, Math.floor(args.offset))) : 0;
         const data = await withTimeout(
           placementRead<Report>("students", {
-            search,
-            limit: limit(args.limit, 10, 25),
+            ...(search ? { search } : {}),
+            ...(gender ? { gender, sort: "usn", direction: "asc" } : {}),
+            limit: size,
+            ...(skip ? { page: String(Math.floor(skip / Number(size)) + 1) } : {}),
             ...(str(args.batch, 4) ? { batch: str(args.batch, 4)! } : {}),
             ...(str(args.department) ? { department: str(args.department)! } : {}),
           }),
@@ -630,6 +801,56 @@ export async function runTool(
             students: (data.rows ?? []).map(slimStudent),
           },
         };
+      }
+
+      case "generate_document": {
+        const format = typeof args.format === "string" ? args.format : "";
+        if (format !== "pdf" && format !== "pptx" && format !== "xlsx") return { ok: false, error: "Format must be pdf, pptx or xlsx." };
+        const request = str(args.request, 2000);
+        if (!request) return { ok: false, error: "Describe what the file should contain in request." };
+        // The backend plans the data, fetches it live, writes the analysis and builds the file.
+        const data = await withTimeout(
+          backendApi<{ data: {
+            id: string; title: string; format: string; filename: string; size: number; includesContacts: boolean;
+            sections: { title: string; rows: number }[];
+            analysis?: { headline: string | null; summary: string[]; findings: string[] } | null;
+          } }>(
+            "/placement/documents",
+            {
+              method: "POST",
+              timeoutMs: 150000,
+              body: JSON.stringify({ request, format, includeContacts: args.include_contacts === true }),
+            },
+          ),
+          155000,
+        ).then((r) => r.data);
+        const link = documentLink({ id: data.id, title: data.title, format: data.format, filename: data.filename, size: data.size, contacts: data.includesContacts });
+        if (link && !ctx.documents.some((d) => d.id === link.id)) ctx.documents.push(link);
+        return {
+          ok: true,
+          data: {
+            status: "ready",
+            title: data.title,
+            filename: data.filename,
+            summary: [data.analysis?.headline, data.analysis?.summary?.[0]].filter(Boolean).join(" ") || null,
+            includes_contacts: data.includesContacts,
+            note: "A download card for this file is shown under your answer. Reply with ONE short paragraph (at most three sentences) built from summary, keeping its numbers exactly. Do not list sections, tables, findings, row counts or links; the details are in the file.",
+          },
+        };
+      }
+      case "query_database": {
+        const sql = typeof args.sql === "string" ? args.sql.trim() : "";
+        if (!sql) return { ok: false, error: "Provide one SELECT query in sql." };
+        if (sql.length > 6000) return { ok: false, error: "Keep the query under 6,000 characters." };
+        const data = await withTimeout(
+          backendApi<{ data: { columns: string[]; rows: Row[]; rowCount: number; truncated: boolean } }>("/placement/friday/query", {
+            method: "POST",
+            body: JSON.stringify({ sql }),
+          }),
+        ).then((r) => r.data);
+        // Student rows can be opened with student_detail/student_profile next.
+        remember(ctx, arr(data.rows).filter((r) => typeof r.usn === "string"));
+        return { ok: true, data: { columns: data.columns, rows: arr(data.rows), rowCount: data.rowCount, truncated: data.truncated } };
       }
 
       case "rank_students": {
@@ -951,6 +1172,42 @@ export async function runTool(
               submitted_at: r.submittedAt,
               review_url: `/placement/drive-requests/${r.id}`,
             })),
+          },
+        };
+      }
+
+      case "prepare_bulk_email": {
+        const draft = bulkEmailDraft(args);
+        if (typeof draft === "string") return { ok: false, error: draft };
+        const campaign = await withTimeout(
+          backendApi<{ data: Row }>("/placement/mail-campaigns", { method: "POST", body: JSON.stringify(draft) }),
+        ).then((r) => r.data);
+        if (typeof campaign.id === "string" && UUID.test(campaign.id)) ctx.bulk.push(campaign.id.toLowerCase());
+        return {
+          ok: true,
+          data: {
+            status: "draft prepared, NOT sent",
+            recipients: campaign.recipients,
+            matched_students: campaign.matched,
+            left_out: { no_email: campaign.no_email, shared_address: campaign.duplicates, test_address: campaign.skipped },
+            groups: campaign.groups,
+            sample: campaign.sample,
+            note: "The Bulk email panel under your answer shows this draft. Nothing is sent until the officer presses Send there. Emails then go out gradually (at most 700 a day); students with an account also get an in-app notice at once. The draft expires in 24 hours.",
+          },
+        };
+      }
+
+      case "bulk_email_status": {
+        const rows = arr(await withTimeout(officerGet<unknown>("/placement/mail-campaigns", { limit: "5" })));
+        for (const c of rows) if (typeof c.id === "string" && UUID.test(c.id) && c.status === "sending") ctx.bulk.push(c.id.toLowerCase());
+        return {
+          ok: true,
+          data: {
+            campaigns: rows.map((c) => ({
+              subject: c.subject, status: c.status, recipients: c.recipients, sent: c.sent, waiting: c.pending,
+              failed: c.failed, cancelled: c.cancelled, confirmed_at: c.confirmed_at, finished_at: c.finished_at,
+            })),
+            note: rows.length ? "Panels for emails still sending are shown under your answer." : "No bulk emails have been sent yet.",
           },
         };
       }

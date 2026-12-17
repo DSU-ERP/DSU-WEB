@@ -1,6 +1,7 @@
 // Student categories: the three CGPA category cards and the ranked directory.
 // Ranks always come from the backend (dense rank by official CGPA within the
 // passing-out batch); filters only hide rows, so ranks hold across pages.
+import { LiveFilterForm } from "./LiveFilterForm";
 import Link from "next/link";
 import { Download, ListOrdered } from "lucide-react";
 import {
@@ -102,7 +103,7 @@ export function CohortFilters({
     </label>
   );
   return (
-    <form key={JSON.stringify(query)} action={action} className="po-filters" role="search">
+    <LiveFilterForm action={action}>
       {extra && (
         <label>
           Search
@@ -136,11 +137,10 @@ export function CohortFilters({
           {select("direction", "Order", [["asc", "Ascending"], ["desc", "Descending"]], "Default")}
         </>
       )}
-      <button className="erp-primary">Apply filters</button>
       <Link className="erp-secondary" href={action}>
         Clear
       </Link>
-    </form>
+    </LiveFilterForm>
   );
 }
 

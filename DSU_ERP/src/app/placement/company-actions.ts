@@ -5,8 +5,11 @@ import { revalidatePath } from "next/cache";
 import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 import { siteOrigin } from "@/shared/config/site";
-import { officerSession } from "@/features/placement/lib/server";
+import { randomUUID } from "node:crypto";
+import { officerSession, placementMutate, placementRead } from "@/features/placement/lib/server";
+import type { Report } from "@/features/placement/lib/types";
 import type { AudiencePreview, AudienceSpec, AudienceStudent } from "@/features/placement/lib/company-types";
+import type { scheduleBody, ShortlistMatch } from "@/features/placement/lib/rounds";
 
 // Officer actions for company drive requests, audiences and portal access.
 // The backend re-checks the officer for every call.
@@ -50,7 +53,7 @@ export async function reviewRequest(
   details: { comment?: string; revision?: number; academic_year?: string; audience?: AudienceSpec },
 ) {
   if (!uuid.test(id)) return { ok: false, error: "Invalid request." } as const;
-  const result = await post<{ status: string; driveId?: string; audience?: number; notified?: number }>(
+  const result = await post<{ status: string; driveId?: string; audience?: number; notified?: number; publishRequestId?: string }>(
     `/placement/company-requests/${id}/review`,
     {
       decision,
@@ -68,6 +71,27 @@ export async function saveAudience(driveId: string, spec: AudienceSpec) {
   if (!uuid.test(driveId)) return { ok: false, error: "Invalid drive." } as const;
   const result = await post<{ audience: number; notified: number }>(`/placement/drives/${driveId}/audience`, cleanSpec(spec));
   if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
+  return result;
+}
+
+// Schedule, reschedule or cancel one round of a drive. Students awaiting it are told.
+export async function scheduleRound(
+  driveId: string,
+  round: number,
+  body: ReturnType<typeof scheduleBody> | { cancel: true; revision: number },
+) {
+  if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
+  const result = await post<{ notified: number; cancelled?: boolean }>(`/placement/drives/${driveId}/rounds/${round}`, body);
+  if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
+  return result;
+}
+
+// Match (apply=false) or record (apply=true) a company's shortlist for one round.
+export async function shortlistRound(driveId: string, round: number, usns: string[], rest: "fail" | "absent" | "keep", apply: boolean) {
+  if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
+  if (!usns.length) return { ok: false, error: "No USNs were found in the list." } as const;
+  const result = await post<ShortlistMatch>(`/placement/drives/${driveId}/rounds/${round}/shortlist`, { usns: usns.slice(0, 5000), rest, apply });
+  if (result.ok && apply) revalidatePath(`/placement/drives/${driveId}`);
   return result;
 }
 
@@ -122,20 +146,59 @@ export async function inviteContact(
       emailError = "The invitation email could not be sent. Share the link directly.";
     }
   }
-  revalidatePath(`/placement/companies/${companyId}`);
+  { revalidatePath(`/placement/companies/${companyId}`); revalidatePath("/placement/companies/invite"); }
   return { ok: true, data: { link, email: result.data.email, expiresAt: result.data.expiresAt, emailed, emailError } };
 }
 
 export async function revokeInvite(companyId: string, inviteId: string) {
   if (!uuid.test(inviteId) || !uuid.test(companyId)) return { ok: false, error: "Invalid invitation." } as const;
   const result = await post<{ revoked: boolean }>(`/placement/company-invites/${inviteId}/revoke`, {});
-  if (result.ok) revalidatePath(`/placement/companies/${companyId}`);
+  if (result.ok) { revalidatePath(`/placement/companies/${companyId}`); revalidatePath("/placement/companies/invite"); }
   return result;
 }
 
 export async function revokeMember(companyId: string, userId: string) {
   if (!uuid.test(userId) || !uuid.test(companyId)) return { ok: false, error: "Invalid member." } as const;
   const result = await post<{ revoked: boolean }>(`/placement/company-members/${userId}/revoke`, {});
-  if (result.ok) revalidatePath(`/placement/companies/${companyId}`);
+  if (result.ok) { revalidatePath(`/placement/companies/${companyId}`); revalidatePath("/placement/companies/invite"); }
   return result;
+}
+
+const sameName = (a: unknown, b: string) => String(a ?? "").trim().toLowerCase().replace(/\s+/g, " ") === b;
+
+/**
+ * Invites a NEW company: adds it to Companies (with the contact as its HR
+ * contact), then creates the portal invitation. A company already in the
+ * directory is refused, because invitations are only for new companies.
+ */
+export async function inviteNewCompany(companyName: string, email: string, name: string) {
+  const company = companyName.trim().replace(/\s+/g, " ").slice(0, 200);
+  if (company.length < 2) return { ok: false, error: "Enter the company's name." } as const;
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.trim())) return { ok: false, error: "Enter the recruiter's email address." } as const;
+  let companyId: string;
+  try {
+    await officerSession();
+    const key = company.toLowerCase();
+    const found = await placementRead<Report>("companies", { search: company, limit: "50" });
+    const existing = found.rows.find((c) => sameName(c.name, key) || sameName(c.short_name, key));
+    if (existing)
+      return {
+        ok: false,
+        error: `${String(existing.name)} is already in Companies. Invitations are only for new companies.`,
+        existingId: String(existing.id),
+      } as const;
+    const created = await placementMutate<{ id?: string }>(
+      "company.save",
+      { name: company, hr_email: email.trim(), ...(name.trim() ? { hr_name: name.trim().slice(0, 200) } : {}), active: true },
+      randomUUID(),
+    );
+    if (typeof created.id !== "string" || !uuid.test(created.id)) return { ok: false, error: "The company could not be added. Try again." } as const;
+    companyId = created.id;
+  } catch (error) {
+    return { ok: false, error: error instanceof CampusError ? error.message : "The company could not be added. Try again." } as const;
+  }
+  revalidatePath("/placement", "layout");
+  const invite = await inviteContact(companyId, email, name);
+  if (!invite.ok) return { ok: false, error: `${company} was added to Companies, but the invitation failed: ${invite.error}`, existingId: companyId } as const;
+  return { ok: true, data: { ...invite.data, companyId, company } } as const;
 }

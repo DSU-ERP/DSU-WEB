@@ -138,6 +138,8 @@
 .po-shell .po-glass .gw-lower-grid:last-child { margin-bottom: 0; }
 .po-shell .po-glass .gw-overview-grid { grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.5fr); }
 .po-shell .po-glass .gw-lower-grid { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: stretch; }
+/* A lone panel (Placement status) takes the full row. */
+.po-shell .po-glass .gw-lower-grid > :only-child { grid-column: 1 / -1; }
 .po-shell .po-glass .gw-panel { padding: 1.25rem; }
 
 /* Readable sizes: the stock component is set at 9 to 12px. */
@@ -163,7 +165,8 @@
 /* Placement rate panel. */
 .po-shell .po-glass .po-glass-kpis { list-style: none; margin: 1.25rem 0 0; padding: 0; }
 .po-shell .po-glass .po-glass-kpis li + li { border-top: 1px solid var(--gw-line); }
-.po-shell .po-glass .po-glass-kpis a {
+.po-shell .po-glass .po-glass-kpis a,
+.po-shell .po-glass .po-glass-kpis li > div {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -287,4 +290,45 @@
   .po-shell .po-glass .po-glass-kpis a,
   .po-shell .po-glass .po-glass-attention a,
   .po-shell .po-glass .gw-account .po-glass-go { transition: none; }
+}
+
+/* Containers like the student portal: Home sits flat on the warm page, no
+   frosted glass, and each panel is a white box with a hairline border and
+   12px corners, without shadows. */
+.po-shell .po-glass .po-glass-main.gw-glass {
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  box-shadow: none;
+}
+.po-shell .po-glass .po-glass-main.gw-glass::before { display: none; }
+.po-shell .po-glass .gw-panel {
+  border: 1px solid var(--po-frame-line, var(--erp-border));
+  border-radius: 0.875rem;
+  background: var(--po-surface);
+  box-shadow: 0 1px 2px rgba(29, 28, 25, 0.04);
+}
+/* Home's own tokens follow the student palette in light mode: warm hairlines
+   and tiles, the dark ink and labels, the student green for positive values. */
+.po-shell.po-light .gw-root.po-glass {
+  --gw-ink: #1d1c19;
+  --gw-muted: #5c5b55;
+  --gw-accent: #3f8f6b;
+  --gw-line: #d4d1c8;
+  --gw-background: #f1f0eb;
+  --gw-surface: #ffffff;
+  --gw-panel: #ffffff;
+  --gw-positive-surface: #daded6;
+  --gw-account-surface: #eceae4;
+  --gw-segment: #eceae4;
+  --gw-segment-active: #ffffff;
+  --gw-transaction-surface: #eceae4;
+  --gw-income-surface: #daded6;
+  --gw-pending: #c08a1e;
+  --gw-goal-surface: #eceae4;
+  --gw-button: #1d1c19;
+  --gw-button-ink: #ffffff;
+  --po-glass-base: #ffffff;
 }

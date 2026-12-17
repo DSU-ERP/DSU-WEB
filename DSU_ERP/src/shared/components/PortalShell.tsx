@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  Activity,
   Bot,
   BriefcaseBusiness,
   FilePlus2,
@@ -19,7 +20,7 @@ import {
 import { signOut } from "@/app/login/actions";
 import { NotificationBell } from "@/shared/notifications/Notifications";
 
-const ICONS = { dashboard: LayoutGrid, drives: BriefcaseBusiness, submit: FilePlus2, friday: Bot, workflow: Workflow } satisfies Record<string, LucideIcon>;
+const ICONS = { dashboard: LayoutGrid, drives: BriefcaseBusiness, submit: FilePlus2, friday: Bot, workflow: Workflow, metrics: Activity } satisfies Record<string, LucideIcon>;
 export type PortalNavItem = { href: string; label: string; icon: keyof typeof ICONS; match: "exact" | "prefix"; friday?: boolean; also?: string[] };
 
 /**

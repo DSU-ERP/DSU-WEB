@@ -4,6 +4,7 @@ import { CampusError } from "@/shared/http/errors";
 import { signInAgain } from "@/shared/auth/session";
 import { officerSession } from "./server";
 import type { AudienceState, CompanyAccess, DriveRequest, DriveRequestList } from "./company-types";
+import type { RoundPlanRow } from "./rounds";
 
 async function officerGet<T>(path: string): Promise<T> {
   await officerSession();
@@ -31,4 +32,9 @@ export function driveAudience(id: string) {
 }
 export function companyAccess(id: string) {
   return officerGet<CompanyAccess>(`/placement/companies/${uuid(id)}/access`);
+}
+
+// Every round of a drive with its schedule and counts.
+export function driveRounds(id: string) {
+  return officerGet<RoundPlanRow[]>(`/placement/drives/${uuid(id)}/rounds`);
 }

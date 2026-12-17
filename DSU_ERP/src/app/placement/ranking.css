@@ -14,22 +14,6 @@
   --po-rank-alert-border: #b0604f;
 }
 
-.po-rank-provisional {
-  display: flex;
-  gap: 0.625rem;
-  align-items: flex-start;
-  border: 1px solid var(--erp-border);
-  background: var(--po-badge-bg);
-  border-radius: 0.375rem;
-  padding: 0.75rem 0.875rem;
-  max-width: 75ch;
-  color: var(--po-text);
-}
-.po-rank-provisional svg {
-  flex: none;
-  margin-top: 0.3125rem;
-}
-
 .po-rank-metrics article {
   min-width: 0;
 }

@@ -17,8 +17,6 @@ import { Refresh } from "./Controls";
 import { BatchPicker } from "./OverviewFilters";
 import { GlassHome } from "./GlassHome";
 import { PlacementActivity } from "./PlacementActivity";
-import { NotificationsPanel } from "@/shared/notifications/Notifications";
-import type { NotificationList } from "@/shared/notifications/types";
 import { formatCount, formatPercent, roundedPercents, type OverviewCharts, type StatusSegment } from "../lib/intelligence";
 import { label, text, type Report, type Query, type Row } from "../lib/types";
 import { driveDateWarning } from "../lib/overview";
@@ -29,17 +27,19 @@ const UPCOMING_LIMIT = 5;
 /**
  * Home, on the adjustable glass surface: the placement rate with the other
  * headline numbers, monthly activity, upcoming drives, what needs the officer,
- * notifications and the placement status split. Deeper analysis is in Insights.
+ * and the placement status split. Deeper analysis is in Insights.
  */
-export function PlacementOverview({ data, charts, chartError, query, environment, today, notices = null, pendingRequests = null }: {
+export function PlacementOverview({ data, charts, chartError, query, environment, today, pendingRequests = null, insights: canSeeInsights = true }: {
+  insights?: boolean;
   data: Report; charts: OverviewCharts | null; chartError?: string; query: Query;
-  environment?: string; today: string; notices?: NotificationList | null; pendingRequests?: number | null;
+  environment?: string; today: string; pendingRequests?: number | null;
 }) {
   const k = charts?.kpis;
   const summary = data.summary;
   const total = k?.totalStudents ?? summary?.students;
   const placed = k?.placed ?? summary?.placed;
-  const rate = formatPercent(k?.placementRate ?? (Number(total) > 0 ? summary?.placement_percentage : null), 2);
+  // Only placement-eligible students count toward the headline rate.
+  const rate = formatPercent(k?.eligiblePlacementRate ?? null, 2);
   const drives = records(data.scheduled);
   const late = drives.flatMap(d => { const warning = driveDateWarning(d, today); return warning ? [{ drive: d, warning }] : []; });
   const batchQuery = query.batch ? `?batch=${encodeURIComponent(query.batch)}` : "";
@@ -69,7 +69,7 @@ export function PlacementOverview({ data, charts, chartError, query, environment
           <section className="gw-panel gw-reveal po-cohort-empty" role="status">
             <h2>No students in this batch</h2>
             <p>Choose another passing-out batch.</p>
-            <Link className="erp-secondary" href="/placement/overview">Show all batches</Link>
+            <Link className="erp-secondary" href="/placement/overview?batch=all">Show all batches</Link>
           </section>
         ) : (
           <div className="gw-overview-grid">
@@ -80,23 +80,32 @@ export function PlacementOverview({ data, charts, chartError, query, environment
               </div>
               <strong className="gw-balance-value">{rate}</strong>
               <p className="gw-balance-meta">
-                <span className="gw-positive">{formatCount(placed)}</span> of {formatCount(total)} students placed
+                <span className="gw-positive">{formatCount(k?.eligiblePlaced)}</span> of {formatCount(k?.eligible)} eligible students placed
               </p>
               <ul className="po-glass-kpis" aria-label="Placement key indicators">
                 {kpis.map(([title, value, detail]) => (
                   <li key={title}>
-                    <Link href={insights}>
-                      <span><strong>{title}</strong><small>{detail}</small></span>
-                      <b>{value}</b>
-                    </Link>
+                    {canSeeInsights ? (
+                      <Link href={insights}>
+                        <span><strong>{title}</strong><small>{detail}</small></span>
+                        <b>{value}</b>
+                      </Link>
+                    ) : (
+                      <div>
+                        <span><strong>{title}</strong><small>{detail}</small></span>
+                        <b>{value}</b>
+                      </div>
+                    )}
                   </li>
                 ))}
               </ul>
-              <Link className="gw-account" href={insights}>
-                <span className="gw-account-icon"><ChartLine size={19} aria-hidden="true" /></span>
-                <div><strong>Insights</strong><span>Branches, batches and trends</span></div>
-                <span className="po-glass-go" aria-hidden="true"><ArrowUpRight size={20} /></span>
-              </Link>
+              {canSeeInsights && (
+                <Link className="gw-account" href={insights}>
+                  <span className="gw-account-icon"><ChartLine size={19} aria-hidden="true" /></span>
+                  <div><strong>Insights</strong><span>Branches, batches and trends</span></div>
+                  <span className="po-glass-go" aria-hidden="true"><ArrowUpRight size={20} /></span>
+                </Link>
+              )}
             </section>
             {charts ? <PlacementActivity points={charts.progress} /> : (
               <section className="gw-panel gw-reveal po-glass-activity" aria-label="Placement activity">
@@ -189,16 +198,11 @@ export function PlacementOverview({ data, charts, chartError, query, environment
         </div>
 
         <div className="gw-lower-grid">
-          <NotificationsPanel
-            initial={notices}
-            className="gw-panel gw-reveal po-glass-notices"
-            empty="You are all caught up. Drive requests, round results and other updates will appear here."
-          />
           {charts && (
             <section className="gw-panel gw-reveal po-home-status" aria-labelledby="status-heading">
               <div className="gw-panel-title">
                 <h2 id="status-heading">Placement status</h2>
-                <Link className="gw-text-button" href={insights}>See insights<ArrowRight size={14} aria-hidden="true" /></Link>
+                {canSeeInsights && <Link className="gw-text-button" href={insights}>See insights<ArrowRight size={14} aria-hidden="true" /></Link>}
               </div>
               <StatusGoals segments={charts.status} />
             </section>

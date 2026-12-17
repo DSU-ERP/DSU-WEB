@@ -1,0 +1,50 @@
+/* Reports & files (generated PDF, PowerPoint and Excel documents). */
+.dc-section h2 { margin: 0 0 0.25rem; }
+.dc-empty { margin: 0.5rem 0 0; max-width: 72ch; font-size: 0.875rem; line-height: 1.55; }
+.dc-list { list-style: none; margin: 0.75rem 0 0; padding: 0; }
+.dc-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.875rem;
+  padding: 0.875rem 0;
+  border-top: 1px solid var(--erp-border);
+}
+.dc-row:first-child { border-top: 0; }
+.dc-main { min-width: 0; }
+.dc-title { margin: 0; font-weight: 500; font-size: 0.9375rem; color: var(--po-text); overflow-wrap: anywhere; }
+.dc-meta {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem;
+  margin: 0.1875rem 0 0; font-size: 0.8125rem; color: var(--erp-muted); font-variant-numeric: tabular-nums;
+}
+.dc-kind {
+  min-width: 4.25rem; padding: 0.25rem 0.5rem; border-radius: 0.25rem; text-align: center;
+  font-size: 0.75rem; font-weight: 600; background: var(--po-highlight); color: var(--po-text);
+}
+.dc-icon {
+  display: grid; place-items: center; width: 2.25rem; height: 2.25rem; border-radius: 0.25rem;
+  background: var(--po-highlight); color: var(--po-text);
+}
+.dc-files { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.dc-file {
+  display: inline-flex; align-items: center; gap: 0.375rem; min-height: 2.25rem; padding: 0 0.75rem;
+  border: 1px solid var(--erp-border); border-radius: 0.25rem; font-size: 0.8125rem; font-weight: 500;
+  color: var(--po-text); text-decoration: none; transition: background-color 160ms cubic-bezier(0.25, 1, 0.5, 1);
+}
+.dc-file:hover { background: var(--po-highlight); }
+.dc-file:focus-visible, .dc-delete:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.dc-size { color: var(--erp-muted); font-weight: 400; font-variant-numeric: tabular-nums; }
+.dc-download { text-decoration: none; }
+.dc-contacts { display: inline-flex; align-items: center; gap: 0.25rem; color: #8a5a00; font-weight: 500; }
+.po-dark .dc-contacts { color: #f0c062; }
+.dc-delete {
+  display: grid; place-items: center; width: 2.25rem; height: 2.25rem; padding: 0;
+  border: 1px solid var(--erp-border); border-radius: 0.25rem; background: transparent; color: var(--erp-muted);
+  cursor: pointer;
+}
+.dc-delete:not(:disabled):hover { color: #a63c32; border-color: currentColor; }
+@media (max-width: 40rem) {
+  .dc-row { grid-template-columns: auto minmax(0, 1fr); }
+  .dc-files { grid-column: 1 / -1; justify-content: flex-start; }
+}
+@media (prefers-reduced-motion: reduce) { .dc-file { transition: none; } }

@@ -33,6 +33,10 @@ export function DocumentUpload({
       !file.size
     ) {
       setError("Choose a PDF, DOCX, TXT or Markdown file of 10 MB or less.");
+      // The rejected file replaces the earlier one in the student's eyes:
+      // do not keep showing the previous document as ready.
+      setReady(null);
+      setName("");
       return;
     }
     setBusy(true);

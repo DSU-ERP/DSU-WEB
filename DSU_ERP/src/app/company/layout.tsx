@@ -7,6 +7,9 @@ import { CompanyShell } from "@/features/company/components/CompanyShell";
 import { signOut } from "../login/actions";
 import "../workspace.css";
 import "../placement/placement.css";
+// The shared shell (sidebar, topbar, buttons) is styled here for the placement workspace too.
+import "../placement/overview.css";
+import "@/shared/notifications/notifications.css";
 import "../placement/company-portal.css";
 import "@/shared/notifications/notifications.css";
 import "./company.css";

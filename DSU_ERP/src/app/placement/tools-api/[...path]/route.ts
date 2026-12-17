@@ -2,11 +2,14 @@ import { NextRequest } from "next/server";
 import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 import { sameOrigin } from "@/features/placement/lib/request";
+import { studentToolsEnabled } from "@/features/placement/lib/student-tools";
 export const dynamic = "force-dynamic";
 async function handle(
   req: NextRequest,
   context: { params: Promise<{ path: string[] }> },
 ) {
+  if (!studentToolsEnabled())
+    return Response.json({ error: "This feature is not available." }, { status: 404 });
   if (req.method !== "GET" && !sameOrigin(req))
     return Response.json({ error: "Invalid request origin." }, { status: 403 });
   try {
