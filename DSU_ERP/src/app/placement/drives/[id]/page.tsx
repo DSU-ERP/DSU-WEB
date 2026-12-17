@@ -15,6 +15,17 @@ import { AddDriveStudent } from "@/features/placement/components/AddDriveStudent
 import { driveAudience, driveRounds } from "@/features/placement/lib/company";
 import { RoundSchedulePanel } from "@/features/placement/components/RoundSchedule";
 import { StudentsList } from "@/features/placement/components/StudentsList";
+/** The students-list filter behind each drive figure. */
+const TILE_POOLS: Record<string, string> = {
+  eligible: "all-eligible",
+  notified: "notified",
+  invited: "invited",
+  interested: "interested",
+  "not-interested": "not-interested",
+  registered: "registered",
+  selected: "selected",
+  placed: "placed",
+};
 export default async function DrivePage({
   params,
   searchParams,
@@ -219,6 +230,10 @@ export default async function DrivePage({
       })()}
       <Metrics
         data={report.counts as Row}
+        // Each figure opens the students list filtered to exactly those students.
+        links={Object.fromEntries(
+          Object.entries(TILE_POOLS).map(([key, pool]) => [key, `/placement/drives/${id}?pool=${pool}#students-list`]),
+        )}
         keys={[
           "eligible",
           "notified",
@@ -245,7 +260,15 @@ export default async function DrivePage({
       </section>
       {/* Only the officer who posted the drive, or the Chief, may delete it (the database enforces this too). */}
       {(drive.submitted_by ? drive.submitted_by === session.id : false) || (await insightsAllowed()) ? (
-        <DeleteRecord kind="drive" record={drive} back="/placement/drives" />
+        // A drive with registrations keeps its history; it is cancelled, not deleted.
+        count("registered") > 0 ? (
+          <p className="po-note" role="note">
+            This drive has {count("registered")} registered {count("registered") === 1 ? "student" : "students"}, so it cannot be
+            deleted. To stop it, set its status to Cancelled under Role details.
+          </p>
+        ) : (
+          <DeleteRecord kind="drive" record={drive} back="/placement/drives" />
+        )
       ) : null}
       {/* The full list sits last, closed until opened (or while a search, filter or page is chosen). */}
       <StudentsList
@@ -262,14 +285,24 @@ export default async function DrivePage({
               key: "pool",
               title: "Student pool",
               options: [
+                "all-eligible",
                 "eligible",
+                "notified",
                 "invited",
                 "interested",
                 "not-interested",
                 "registered",
                 "selected",
+                "placed",
                 "blocked",
               ],
+              optionLabels: {
+                "all-eligible": "Eligible (all)",
+                eligible: "Eligible, not registered",
+                notified: "Notified",
+                placed: "Placed",
+                blocked: "Not eligible",
+              },
             },
             {
               key: "round",
