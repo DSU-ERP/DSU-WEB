@@ -1,5 +1,7 @@
 import { Check, CircleCheck, ClipboardList, Trophy, Users, X } from "lucide-react";
 import { applicationStage, statusText } from "../lib/progress";
+import { OFFER_STATUS } from "../lib/offers";
+import { OfferResponse } from "./OfferResponse";
 
 export type PlacementRecordData = {
   registrations: {
@@ -27,6 +29,12 @@ export type PlacementRecordData = {
     created_at: string;
     employment_type?: string | null;
     stipend_monthly?: string | number | null;
+    // Answering offers (newer backends).
+    revision?: number;
+    respond_by?: string | null;
+    can_respond?: boolean;
+    releases?: string[];
+    released_for?: string | null;
   }[];
   summary: {
     applied: number;
@@ -51,7 +59,7 @@ const tone = (value: string) =>
     ? "good"
     : ["fail", "rejected", "revoked", "declined"].includes(value)
       ? "bad"
-      : ["absent", "withdrawn"].includes(value)
+      : ["absent", "withdrawn", "released", "expired"].includes(value)
         ? "warn"
         : "neutral";
 
@@ -166,7 +174,22 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                       })}
                     </small>
                   </div>
-                  <span className={`st-chip st-chip-${tone(offer.status)}`}>{statusText(offer.status)}</span>
+                  <span className={`st-chip st-chip-${tone(offer.status)}`}>{OFFER_STATUS[offer.status] ?? statusText(offer.status)}</span>
+                  {offer.status === "released" && offer.released_for && (
+                    <p className="st-offer-note">Released when you accepted the {offer.released_for} offer.</p>
+                  )}
+                  {offer.can_respond && offer.revision !== undefined && (
+                    <OfferResponse
+                      offer={{
+                        id: offer.id,
+                        revision: offer.revision,
+                        company: offer.company,
+                        package_lpa: offer.package_lpa,
+                        respond_by: offer.respond_by ?? null,
+                        releases: offer.releases ?? [],
+                      }}
+                    />
+                  )}
                 </li>
               ))}
             </ul>

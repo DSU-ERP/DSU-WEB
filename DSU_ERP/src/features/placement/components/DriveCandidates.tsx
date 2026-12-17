@@ -3,7 +3,7 @@ import { useState } from "react";
 import type { Row } from "@/features/placement/lib/types";
 import { number, text } from "@/features/placement/lib/types";
 import { Table, Facts } from "./UI";
-import { ChangeForm } from "./Controls";
+import { ChangeForm, DateInput } from "./Controls";
 import {
   actionAllowed,
   campusToday,
@@ -28,6 +28,9 @@ const BLOCKED: Record<CandidateAction, string> = {
   "registration.withdraw": "Only registered, in-progress or selected candidates without an offer can be withdrawn.",
   "offer.create": "Offers can only be created for selected candidates (all rounds passed) on a drive that is not cancelled.",
 };
+
+// A date n days from today, India time (YYYY-MM-DD).
+const replyDay = (n: number) => new Date(Date.now() + 5.5 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
 
 export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
   const [selected, setSelected] = useState<string[]>([]),
@@ -216,6 +219,13 @@ export function DriveCandidates({ drive, rows }: { drive: Row; rows: Row[] }) {
                     defaultValue={String(drive.package_lpa)}
                     required
                   />
+                </label>
+              )}
+              {action === "offer.create" && (
+                <label>
+                  Student replies by
+                  <DateInput name="respond_by" min={replyDay(0)} max={replyDay(60)} defaultValue={replyDay(7)} required />
+                  <small className="po-note">The student accepts or declines in the app before this date; an unanswered offer expires.</small>
                 </label>
               )}
               <p className="po-note">

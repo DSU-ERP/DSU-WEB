@@ -610,3 +610,20 @@
 .st-next-round > div { display: grid; gap: 3px; font-size: 13px; line-height: 1.5; min-width: 0; overflow-wrap: anywhere; }
 .st-next-round a { width: fit-content; font-weight: 500; color: var(--st-good); }
 .st-next-round p { margin: 2px 0 0; color: var(--st-muted); }
+/* Answering an offer: reply-by date, Accept / Decline and a confirm step. */
+.st-pl-offers li { flex-wrap: wrap; }
+.st-pl-offers li > div:not(.st-offer-answer) { flex: 1 1 12rem; }
+.st-offer-answer, .st-offer-note, .st-offer-done { flex: 1 1 100%; margin: 0; }
+.st-offer-answer { display: grid; gap: 8px; padding-top: 8px; border-top: 1px solid var(--st-line); }
+.st-offer-due { margin: 0; font-size: 12.5px; color: var(--st-muted); }
+.st-offer-due.is-urgent { color: #a86a12; font-weight: 500; }
+.st-dark .st-offer-due.is-urgent { color: #e9b866; }
+.st-offer-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.st-offer-confirm { display: grid; gap: 8px; padding: 10px 12px; border-radius: 10px; background: var(--st-panel-alt); font-size: 13px; line-height: 1.5; }
+.st-offer-confirm p { margin: 0; }
+.st-offer-warning { color: #7a4d0c; }
+.st-dark .st-offer-warning { color: #ecc787; }
+.st-offer-error { margin: 0; font-size: 12.5px; color: #ae292a; }
+.st-dark .st-offer-error { color: #f06a6d; }
+.st-offer-note, .st-offer-done { font-size: 12.5px; color: var(--st-muted); line-height: 1.5; }
+.st-offer-done { color: var(--st-good); }
