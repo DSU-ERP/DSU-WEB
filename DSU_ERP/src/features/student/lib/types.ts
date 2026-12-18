@@ -37,6 +37,8 @@ export type ProfileDetails = {
   certifications: string;
   notifications: boolean;
   github: string;
+  /** Optional LeetCode profile link. */
+  leetcode?: string;
   interests: string[];
   skills: string;
   internshipPreference: string;

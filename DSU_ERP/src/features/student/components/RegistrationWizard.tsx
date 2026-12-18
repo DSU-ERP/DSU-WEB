@@ -7,27 +7,10 @@ import type {
   RegistrationState,
   RegistrationAcademic,
 } from "../lib/registration-types";
-const STEPS = [
-  "Your profile",
-  "Education",
-  "Interests & skills",
-  "Career direction",
-  "Review & finish",
-];
-const INTERESTS = [
-  "Software engineering",
-  "AI & data science",
-  "Cybersecurity",
-  "Cloud & infrastructure",
-  "Finance",
-  "Marketing",
-  "Business analytics",
-  "Consulting",
-  "Human resources",
-  "Operations",
-  "Design",
-  "Entrepreneurship",
-];
+import { usnFacts } from "../lib/usn";
+const STEPS = ["Your profile", "Education", "Profiles", "Review & finish"];
+const LAST = STEPS.length - 1;
+const YEAR_LABEL: Record<string, string> = { "1": "1st year", "2": "2nd year", "3": "3rd year", "4": "4th year", Graduated: "Graduated" };
 export function RegistrationWizard({
   initial,
 }: {
@@ -35,14 +18,13 @@ export function RegistrationWizard({
 }) {
   const router = useRouter(),
     official = initial.official;
-  const [step, setStep] = useState(initial.draft?.step || 0),
+  const [step, setStep] = useState(Math.min(initial.draft?.step || 0, LAST)),
     [revision, setRevision] = useState(initial.draft?.revision || 0),
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [saved, setSaved] = useState(""),
     [consent, setConsent] = useState(false),
-    [pending, setPending] = useState(initial.draft?.status === "pending"),
-    [customInterest, setCustomInterest] = useState("");
+    [pending, setPending] = useState(initial.draft?.status === "pending");
   const [details, setDetails] = useState<ProfileDetails>({
     fullName: initial.name || "",
     phone: "",
@@ -64,6 +46,7 @@ export function RegistrationWizard({
     linkedin: "",
     portfolio: "",
     github: "",
+    leetcode: "",
     platform: "LinkedIn",
     placementProfile: "",
     certifications: "",
@@ -76,7 +59,8 @@ export function RegistrationWizard({
     ...(official
       ? {
           fullName: official.full_name,
-          phone: initial.draft?.details.phone || official.phone || "",
+          // The record's phone is used when it has one; otherwise the student adds it.
+          phone: official.phone || initial.draft?.details.phone || "",
           city: initial.draft?.details.city || official.city || "",
           department: official.department_name || "",
           program: official.course_name || "",
@@ -94,6 +78,15 @@ export function RegistrationWizard({
       ? { enrollmentNo: official.enrollment_no, cgpa: official.cgpa ?? "" }
       : {}),
   });
+  // What the USN says is filled in and locked: batch, year of study, branch.
+  const usn = usnFacts(academic.enrollmentNo);
+  const shown = {
+    graduationYear: (official?.source_batch || usn?.graduationYear || details.graduationYear) ?? "",
+    yearOfStudy: usn?.yearOfStudy || academic.yearOfStudy,
+    specialization: usn?.specialization || details.specialization,
+  };
+  const nameLocked = !!official;
+  const phoneLocked = !!official?.phone;
   const change = <K extends keyof ProfileDetails>(
     key: K,
     value: ProfileDetails[K],
@@ -117,22 +110,9 @@ export function RegistrationWizard({
       />
     </label>
   );
-  const toggleInterest = (interest: string) => {
-    if (details.interests.includes(interest))
-      change(
-        "interests",
-        details.interests.filter((item) => item !== interest),
-      );
-    else if (details.interests.length < 20)
-      change("interests", [...details.interests, interest]);
-  };
   const save = async (nextStep: number, complete = false) => {
     if (details.fullName.trim().length < 2) {
       setError("Enter your full name before saving.");
-      return;
-    }
-    if (step === 2 && nextStep > step && !details.interests.length) {
-      setError("Choose at least one interest.");
       return;
     }
     if (complete && !consent) {
@@ -144,8 +124,13 @@ export function RegistrationWizard({
     setSaved("");
     try {
       const result = await saveRegistration({
-        details,
-        academic,
+        details: {
+          ...details,
+          ...(usn?.school ? { school: usn.school } : {}),
+          specialization: shown.specialization,
+          graduationYear: shown.graduationYear,
+        },
+        academic: { ...academic, yearOfStudy: shown.yearOfStudy },
         step: nextStep,
         revision,
         complete,
@@ -178,8 +163,7 @@ export function RegistrationWizard({
           records and placement access are enabled.
         </p>
         <p className="st-muted">
-          Your interests and career preferences are saved. You can correct them
-          below.
+          Your details are saved. You can correct them below.
         </p>
         <button className="st-button" onClick={() => setPending(false)}>
           Review my details
@@ -196,7 +180,7 @@ export function RegistrationWizard({
           Your next chapter.
         </h1>
         <p className="st-muted">
-          Five steps to connect your university record with your goals.
+          Four short steps to connect your university record.
         </p>
         <ol className="st-registration-steps">
           {STEPS.map((label, index) => (
@@ -208,7 +192,7 @@ export function RegistrationWizard({
         </ol>
       </aside>
       <section className="st-panel">
-        <p className="st-eyebrow">STEP {step + 1} OF 5</p>
+        <p className="st-eyebrow">STEP {step + 1} OF {STEPS.length}</p>
         <h2>{STEPS[step]}</h2>
         <p className="st-muted st-registration-match">
           {official
@@ -221,7 +205,7 @@ export function RegistrationWizard({
           className="st-form"
           onSubmit={(e) => {
             e.preventDefault();
-            void save(Math.min(step + 1, 4), step === 4);
+            void save(Math.min(step + 1, LAST), step === LAST);
           }}
         >
           {step === 0 && (
@@ -229,29 +213,21 @@ export function RegistrationWizard({
               <div className="st-form-grid">
                 {field(
                   "fullName",
-                  official ? "Full name · university record" : "Full name",
+                  nameLocked ? "Full name · university record" : "Full name",
                   "text",
-                  !!official,
+                  nameLocked,
                   true,
                 )}
                 <label>
                   Verified email
                   <input type="email" value={initial.email || ""} readOnly />
                 </label>
-                {field("phone", "Phone number", "tel")}
+                {field("phone", phoneLocked ? "Phone number · university record" : "Phone number", "tel", phoneLocked)}
                 {field("city", "City")}
-                {field("campus", "Campus")}
-                {field("school", "School / faculty")}
               </div>
-              <label>
-                About you
-                <textarea
-                  maxLength={2000}
-                  value={details.bio}
-                  onChange={(e) => change("bio", e.target.value)}
-                  placeholder="Tell us a little about your experience and what motivates you."
-                />
-              </label>
+              {(nameLocked || phoneLocked) && (
+                <p className="st-muted">Details from your university record cannot be changed here. Contact the placement office to correct them.</p>
+              )}
             </>
           )}
           {step === 1 && (
@@ -275,26 +251,42 @@ export function RegistrationWizard({
                 {field("program", "Program", "text", !!official, true)}
                 {field("semester", "Current semester", "text", !!official)}
                 <label>
-                  Year of study
-                  <select
-                    value={academic.yearOfStudy}
-                    onChange={(e) =>
-                      setAcademic({ ...academic, yearOfStudy: e.target.value })
-                    }
-                  >
-                    <option value="">Select year</option>
-                    {["1", "2", "3", "4", "5", "6", "Graduated"].map((year) => (
-                      <option key={year}>{year}</option>
-                    ))}
-                  </select>
+                  Year of study{usn?.yearOfStudy ? " · from your USN" : ""}
+                  {usn?.yearOfStudy ? (
+                    <input value={YEAR_LABEL[usn.yearOfStudy] ?? usn.yearOfStudy} readOnly />
+                  ) : (
+                    <select
+                      value={academic.yearOfStudy}
+                      onChange={(e) =>
+                        setAcademic({ ...academic, yearOfStudy: e.target.value })
+                      }
+                    >
+                      <option value="">Select year</option>
+                      {["1", "2", "3", "4", "Graduated"].map((year) => (
+                        <option key={year} value={year}>{YEAR_LABEL[year]}</option>
+                      ))}
+                    </select>
+                  )}
                 </label>
-                {field(
-                  "graduationYear",
-                  "Graduating batch",
-                  "text",
-                  !!official,
-                )}
-                {field("specialization", "Specialization")}
+                <label>
+                  Graduating batch{official?.source_batch || usn ? " · from your record" : ""}
+                  <input
+                    value={shown.graduationYear}
+                    readOnly={!!(official?.source_batch || usn)}
+                    inputMode="numeric"
+                    maxLength={4}
+                    onChange={(e) => change("graduationYear", e.target.value)}
+                  />
+                </label>
+                <label>
+                  Specialization{usn?.specialization ? " · from your USN" : ""}
+                  <input
+                    value={shown.specialization}
+                    readOnly={!!usn?.specialization}
+                    maxLength={300}
+                    onChange={(e) => change("specialization", e.target.value)}
+                  />
+                </label>
                 <label>
                   {official ? "Official CGPA" : "CGPA · self-reported"}
                   <input
@@ -318,152 +310,32 @@ export function RegistrationWizard({
           )}
           {step === 2 && (
             <>
-              <fieldset>
-                <legend>Your interests · choose at least one</legend>
-                <div className="st-choice-grid">
-                  {[...new Set([...INTERESTS, ...details.interests])].map(
-                    (interest) => (
-                      <button
-                        type="button"
-                        className="st-choice"
-                        key={interest}
-                        aria-pressed={details.interests.includes(interest)}
-                        onClick={() => toggleInterest(interest)}
-                      >
-                        {interest}
-                      </button>
-                    ),
-                  )}
-                </div>
-              </fieldset>
-              <div className="st-actions">
-                <label>
-                  Another interest
-                  <input
-                    value={customInterest}
-                    maxLength={100}
-                    onChange={(e) => setCustomInterest(e.target.value)}
-                  />
-                </label>
-                <button
-                  type="button"
-                  className="st-button st-button-secondary"
-                  onClick={() => {
-                    const interest = customInterest.trim();
-                    if (interest && !details.interests.includes(interest))
-                      toggleInterest(interest);
-                    setCustomInterest("");
-                  }}
-                >
-                  Add interest
-                </button>
-              </div>
-              <label>
-                Skills and tools
-                <textarea
-                  value={details.skills}
-                  maxLength={2000}
-                  onChange={(e) => change("skills", e.target.value)}
-                  placeholder="For example: Python, Excel, communication, market research"
-                />
-              </label>
-              <label>
-                Certifications and achievements
-                <textarea
-                  value={details.certifications}
-                  maxLength={3000}
-                  onChange={(e) => change("certifications", e.target.value)}
-                />
-              </label>
-            </>
-          )}
-          {step === 3 && (
-            <>
               <div className="st-form-grid">
-                {field(
-                  "dreamRoles",
-                  "Roles you want to explore",
-                  "text",
-                  false,
-                  true,
-                )}
-                <label>
-                  Looking for
-                  <select
-                    value={details.internshipPreference}
-                    onChange={(e) =>
-                      change("internshipPreference", e.target.value)
-                    }
-                  >
-                    <option value="">Choose a preference</option>
-                    <option>Internships</option>
-                    <option>Full-time opportunities</option>
-                    <option>Both internships and full-time roles</option>
-                    <option>Exploring my options</option>
-                  </select>
-                </label>
                 {field("linkedin", "LinkedIn profile", "url")}
                 {field("github", "GitHub profile", "url")}
-                {field("portfolio", "Portfolio / website", "url")}
-                {field("placementProfile", "Other career profile", "url")}
+                {field("leetcode", "LeetCode profile", "url")}
               </div>
               <p className="st-muted">
-                Profile links are optional. Never paste passwords or access
-                tokens here.
+                All optional: add only the ones you have. Never paste passwords or access tokens here.
               </p>
-              <fieldset>
-                <legend>What should your workspace help you with?</legend>
-                <div className="st-choice-grid">
-                  {[
-                    "Interview preparation",
-                    "Resume improvement",
-                    "Assessments",
-                    "Placement tracking",
-                  ].map((goal) => (
-                    <button
-                      className="st-choice"
-                      type="button"
-                      aria-pressed={details.goals.includes(goal)}
-                      key={goal}
-                      onClick={() =>
-                        change(
-                          "goals",
-                          details.goals.includes(goal)
-                            ? details.goals.filter((x) => x !== goal)
-                            : [...details.goals, goal],
-                        )
-                      }
-                    >
-                      {goal}
-                    </button>
-                  ))}
-                </div>
-              </fieldset>
-              <label className="st-registration-check">
-                <input
-                  type="checkbox"
-                  checked={details.notifications}
-                  onChange={(e) => change("notifications", e.target.checked)}
-                />
-                Show campus notifications
-              </label>
             </>
           )}
-          {step === 4 && (
+          {step === LAST && (
             <>
               <dl className="st-details">
                 {[
                   ["Name", details.fullName],
                   ["Verified email", initial.email],
                   ["USN", academic.enrollmentNo],
+                  ["Phone", details.phone],
                   ["Program", details.program],
                   ["Department", details.department],
-                  ["Semester", details.semester],
-                  ["Interests", details.interests.join(", ")],
-                  ["Skills", details.skills],
-                  ["Career goals", details.dreamRoles],
-                  ["GitHub", details.github],
+                  ["Specialization", shown.specialization],
+                  ["Year of study", YEAR_LABEL[shown.yearOfStudy] ?? shown.yearOfStudy],
+                  ["Graduating batch", shown.graduationYear],
                   ["LinkedIn", details.linkedin],
+                  ["GitHub", details.github],
+                  ["LeetCode", details.leetcode],
                   [
                     "Record status",
                     official

@@ -377,6 +377,7 @@ export function ProfileForm({
                 <div className="st-form-grid">
                   {input("linkedin", "LinkedIn URL", "url")}
                   {input("github", "GitHub profile URL", "url")}
+                  {input("leetcode", "LeetCode profile URL", "url")}
                   {input("portfolio", "Portfolio or personal website", "url")}
                   <label>
                     Career platform
