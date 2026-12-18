@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { officerSession, placementRead } from "@/features/placement/lib/server";
 import { text, type Report, type Row } from "@/features/placement/lib/types";
 import { DeleteRecord } from "@/features/placement/components/Controls";
@@ -16,9 +16,11 @@ export default async function CompanyEditor({
   params: Promise<{ id: string }>;
 }) {
   await officerSession();
-  const { id } = await params,
-    newRecord = id === "new";
-  if (!newRecord && !/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  const { id } = await params;
+  // Companies are added by creating a drive for them (type the new name there).
+  if (id === "new") redirect("/placement/drives/new");
+  const newRecord = false;
+  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   // A new company has no record to carry the campus options, so read them from the list.
   const company = newRecord ? {} : await placementRead<Row>("company", { id });
   const options = (newRecord

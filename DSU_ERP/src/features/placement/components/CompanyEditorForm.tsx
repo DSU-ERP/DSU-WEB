@@ -14,11 +14,10 @@ import {
   type DriveImportResult,
 } from "../lib/driveImport";
 
+// Short name, industry, headquarters and the roles they hire for are no longer
+// asked for; values saved earlier are kept (fields left out are not changed).
 const FIELDS: [keyof CompanyImportFields, string, number][] = [
   ["name", "text", 200],
-  ["short_name", "text", 50],
-  ["industry", "text", 100],
-  ["headquarters", "text", 200],
   ["website", "url", 200],
   ["hr_name", "text", 200],
   ["hr_email", "email", 200],
@@ -29,7 +28,6 @@ type Values = Record<string, string | string[]>;
 function companyValues(company: Row): Values {
   const values: Values = {};
   for (const [field] of FIELDS) values[field] = String(company[field] ?? "");
-  values.hiring_roles = String(company.hiring_roles ?? "");
   values.about = String(company.about ?? "");
   values.job_categories = Array.isArray(company.job_categories) ? company.job_categories.map(String) : [];
   return values;
@@ -63,7 +61,9 @@ export function CompanyEditorForm({
   const found = (() => {
     if (!result) return null;
     const pdfCompany: Partial<CompanyImportFields> = result.company ?? { name: result.fields.company_name };
+    const asked = new Set<string>([...FIELDS.map(([f]) => f), "about", "job_categories"]);
     const companyFound = (Object.keys(COMPANY_FIELD_LABELS) as (keyof CompanyImportFields)[]).filter((k) => {
+      if (!asked.has(k)) return false;
       const v = pdfCompany[k];
       return Array.isArray(v) ? v.length > 0 : !!v;
     });
@@ -217,15 +217,6 @@ export function CompanyEditorForm({
               </label>
             ))}
           </div>
-          <label>
-            Roles they hire for
-            <textarea
-              name="hiring_roles"
-              maxLength={1000}
-              placeholder="e.g. Software engineer, Data analyst, Graduate engineer trainee"
-              defaultValue={String(values.hiring_roles || "")}
-            />
-          </label>
           <fieldset className="po-checks">
             <legend>Job categories</legend>
             <input type="hidden" name="job_categories_present" value="1" />
@@ -337,7 +328,6 @@ function DriveDefaultsFields({
             ))}
           </select>
         </label>
-        {number("openings", DRIVE_DEFAULT_LABELS.openings, 1, 99999, "1")}
         {number("package_lpa", DRIVE_DEFAULT_LABELS.package_lpa, 0, 10000, "any")}
         <label>
           {DRIVE_DEFAULT_LABELS.location}
@@ -345,7 +335,7 @@ function DriveDefaultsFields({
         </label>
         {number("min_cgpa", DRIVE_DEFAULT_LABELS.min_cgpa, 0, 10, "any")}
         {number("max_backlogs", DRIVE_DEFAULT_LABELS.max_backlogs, 0, 100, "1")}
-        {number("min_attendance", DRIVE_DEFAULT_LABELS.min_attendance, 0, 100, "any")}
+        {number("min_attendance", `${DRIVE_DEFAULT_LABELS.min_attendance} · optional`, 0, 100, "any")}
       </div>
       <label>
         {DRIVE_DEFAULT_LABELS.branches} · leave unselected for all

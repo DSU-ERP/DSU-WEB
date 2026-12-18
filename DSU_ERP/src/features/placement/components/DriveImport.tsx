@@ -67,14 +67,17 @@ export function DriveCreator({
     const base = driveFromCompanyDefaults(match ? String(match.id) : "", driveDefaultsFromImport(result.fields), departments);
     const prefill: Row = { ...base.prefill };
     let filled = base.filled;
-    if (!match) delete prefill.company_id;
+    if (!match) {
+      delete prefill.company_id;
+      if (names.length) prefill.company_name = String(names[0]);
+    }
     for (const key of ["drive_date", "registration_deadline"] as const) {
       const v = result.fields[key];
       if (typeof v === "string" && DAY.test(v)) { prefill[key] = v; filled++; }
     }
     const notes = [...base.notes, ...result.warnings];
     if (!match && names.length)
-      notes.unshift(`“${names[0]}” is not in the company directory. Choose the company below, or add it first in Companies.`);
+      notes.unshift(`“${names[0]}” is not in the company directory yet. It is added to Companies when you save this drive; pick it from the list instead if it is there under another name.`);
     setApplied({ companyId: match ? String(match.id) : "", prefill, notes, filled, pdf: result.document.filename });
     setVersion((v) => v + 1);
     edited.current = false;

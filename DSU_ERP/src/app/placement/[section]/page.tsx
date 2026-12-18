@@ -91,8 +91,8 @@ export default async function PlacementSection({
               <Link className="erp-secondary" href="/placement/companies/invite">
                 Invite a company
               </Link>
-              <Link className="erp-primary" href="/placement/companies/new">
-                Add company +
+              <Link className="erp-primary" href="/placement/drives/new">
+                Add a drive +
               </Link>
             </>
           )}

@@ -33,7 +33,10 @@ function numberRule(
 /** Every rule the database checks for a drive, in the order the fields appear. */
 export function validateDrive(values: FormValues): FieldProblem[] {
   const problems: FieldProblem[] = [];
-  if (!one(values.company_id)) problems.push({ field: "company_id", label: "Company", message: "Choose the company." });
+  if (!one(values.company_id) && !one(values.company_name))
+    problems.push({ field: "company_id", label: "Company", message: "Choose the company, or type the new company's name." });
+  if (one(values.company_name).length > 200)
+    problems.push({ field: "company_name", label: "New company name", message: "Keep it under 200 characters." });
   const title = one(values.title);
   if (!title) problems.push({ field: "title", label: "Job role", message: "Enter the job role." });
   else if (title.length > 200) problems.push({ field: "title", label: "Job role", message: "Keep it under 200 characters." });

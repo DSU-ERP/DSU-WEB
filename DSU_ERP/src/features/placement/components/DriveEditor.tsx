@@ -1,3 +1,5 @@
+"use client";
+import { useState } from "react";
 import { ChangeForm, DateInput, FieldError, RoundsInput } from "./Controls";
 import { BranchPicker } from "./BranchPicker";
 import type { Report, Row } from "@/features/placement/lib/types";
@@ -37,24 +39,13 @@ export function DriveEditor({
       {/* The academic year follows from the batch; a saved drive keeps its own. */}
       {existing && d.academic_year ? <input type="hidden" name="academic_year" value={String(d.academic_year)} /> : null}
       <div className="po-split">
-        <label>
-          Company
-          <select
-            aria-label="Company"
-            name="company_id"
-            defaultValue={String(d.company_id || defaultCompany || "")}
-            required
-            onChange={onCompanyChange ? (e) => onCompanyChange(e.currentTarget.value) : undefined}
-          >
-            <option value="">Select company</option>
-            {companies.map((c) => (
-              <option key={String(c.id)} value={String(c.id)}>
-                {text(c.name)}
-              </option>
-            ))}
-          </select>
-          <FieldError name="company_id" />
-        </label>
+        <CompanyField
+          companies={companies}
+          existing={existing}
+          defaultValue={String(d.company_id || defaultCompany || "")}
+          defaultName={String(d.company_name || "")}
+          onCompanyChange={onCompanyChange}
+        />
         <label>
           Job role
           <input
@@ -235,6 +226,24 @@ export function DriveEditor({
           </small>
         </span>
       </label>
+      <fieldset className="po-notify-via">
+        <legend>Notify students by</legend>
+        {([
+          ["both", "Dashboard and email"],
+          ["app", "Dashboard only"],
+          ["email", "Email only"],
+        ] as const).map(([value, title]) => (
+          <label key={value} className="po-checkbox">
+            <input type="radio" name="notify_via" value={value} defaultChecked={String(d.notify_via || "both") === value} />
+            {title}
+          </label>
+        ))}
+        <small className="erp-muted">
+          Applies to every notice about this drive: new drive, registration, round schedules and results, offers and
+          changes. With email only, a student without an email on record, or who turned placement emails off, still gets
+          it in the dashboard.
+        </small>
+      </fieldset>
       <p className="po-note">
         While a drive is published, every save re-checks eligibility: students who now qualify are
         notified, students who no longer qualify are told, and those already notified or registered
@@ -256,5 +265,64 @@ export function DriveEditor({
         upward-only restrictions.
       </p>
     </ChangeForm>
+  );
+}
+
+const NEW_COMPANY = "__new__";
+
+/**
+ * The drive's company: one from the directory, or (new drives only) a new
+ * company typed by name. A new company is added to the Companies list when the
+ * drive is saved; the same name in any case reuses the existing company.
+ */
+function CompanyField({
+  companies,
+  existing,
+  defaultValue,
+  defaultName,
+  onCompanyChange,
+}: {
+  companies: Row[];
+  existing: boolean;
+  defaultValue: string;
+  defaultName: string;
+  onCompanyChange?: (companyId: string) => void;
+}) {
+  const [choice, setChoice] = useState(defaultValue || (!existing && (defaultName || !companies.length) ? NEW_COMPANY : ""));
+  const isNew = choice === NEW_COMPANY;
+  return (
+    <div className="po-company-field">
+      <label>
+        Company
+        <select
+          aria-label="Company"
+          name={isNew ? undefined : "company_id"}
+          value={choice}
+          required
+          onChange={(e) => {
+            const value = e.currentTarget.value;
+            setChoice(value);
+            if (value !== NEW_COMPANY) onCompanyChange?.(value);
+          }}
+        >
+          <option value="">Select company</option>
+          {companies.map((c) => (
+            <option key={String(c.id)} value={String(c.id)}>
+              {text(c.name)}
+            </option>
+          ))}
+          {!existing && <option value={NEW_COMPANY}>+ New company (not in the list)</option>}
+        </select>
+        <FieldError name="company_id" />
+      </label>
+      {isNew && (
+        <label>
+          New company name
+          <input name="company_name" required maxLength={200} defaultValue={defaultName} autoFocus={!defaultName} />
+          <small className="erp-muted">Added to the Companies list when you save this drive.</small>
+          <FieldError name="company_name" />
+        </label>
+      )}
+    </div>
   );
 }

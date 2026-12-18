@@ -62,18 +62,7 @@ export default async function DrivePage({
           ← Drives
         </Link>
         <h1>Create a placement drive</h1>
-        {companies.rows.length ? (
-          <DriveCreator
-            companies={companies.rows}
-            options={companies.options}
-            defaultCompany={preselected}
-          />
-        ) : (
-          <p>
-            Add an active recruiting company before creating a drive.{" "}
-            <Link href="/placement/companies/new">Add a company</Link>
-          </p>
-        )}
+        <DriveCreator companies={companies.rows} options={companies.options} defaultCompany={preselected} />
       </>
     );
   const [report, audience, rounds] = await Promise.all([
@@ -148,6 +137,7 @@ export default async function DrivePage({
   ];
   // Opened from a company's page: go back there rather than to all drives.
   const fromCompany = raw.from === "company" && typeof drive.company_id === "string";
+  const canDelete = (drive.submitted_by ? drive.submitted_by === session.id : false) || (await insightsAllowed());
   return (
     <>
       {fromCompany ? (
@@ -256,12 +246,18 @@ export default async function DrivePage({
         </div>
       )}
       <section id="add-student" className="erp-panel po-anchor" aria-label="Add a student">
-        <AddDriveStudent driveId={id} />
+        {drive.published ? (
+          <AddDriveStudent driveId={id} />
+        ) : (
+          <>
+            <h2>Add a student</h2>
+            <p className="po-note" role="note">
+              This drive is a draft, so students cannot open it. Publish it (Edit drive → tick “Publish to students” → Save)
+              before adding students.
+            </p>
+          </>
+        )}
       </section>
-      {/* Only the officer who posted the drive, or the Chief, may delete it (the database enforces this too). */}
-      {(drive.submitted_by ? drive.submitted_by === session.id : false) || (await insightsAllowed()) ? (
-        <DeleteRecord kind="drive" record={drive} back="/placement/drives" students={count("registered")} />
-      ) : null}
       {/* The full list sits last, closed until opened (or while a search, filter or page is chosen). */}
       <StudentsList
         id="students-list"
@@ -310,6 +306,8 @@ export default async function DrivePage({
           pagination={<Pagination report={report} path={`drives/${id}`} query={query} />}
         />
       </StudentsList>
+      {/* Last on the page. Only the officer who posted the drive, or the Chief, may delete it (the database enforces this too). */}
+      {canDelete ? <DeleteRecord kind="drive" record={drive} back="/placement/drives" students={count("registered")} /> : null}
     </>
   );
 }

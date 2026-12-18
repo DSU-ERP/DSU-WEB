@@ -27,3 +27,10 @@ test("Dates, branches and links are checked", () => {
   assert.deepEqual(problems.map((p) => p.field), ["max_backlogs", "registration_deadline", "branches", "original_pdf_url"]);
   assert.deepEqual(validateDrive({ ...good, _branches_mode: "only", branches: ["CSE"] }), []);
 });
+
+test("A new company can be typed instead of chosen", () => {
+  const { company_id: _company, ...rest } = good;
+  assert.deepEqual(validateDrive({ ...rest, company_name: "Nimbus Labs" }), []);
+  assert.deepEqual(validateDrive({ ...rest, company_name: " " }).map((p) => p.field), ["company_id"]);
+  assert.deepEqual(validateDrive({ ...rest, company_name: "x".repeat(201) }).map((p) => p.field), ["company_name"]);
+});
