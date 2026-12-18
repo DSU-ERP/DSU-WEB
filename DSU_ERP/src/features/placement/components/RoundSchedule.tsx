@@ -90,7 +90,7 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
     try {
       const result = await completeRound(driveId, row.round);
       if (!result.ok) return setError(result.error);
-      setMessage(`${row.name} is complete.`);
+      setMessage(result.data.closed ? `${row.name} is complete. Nobody passed it, so the drive is now closed.` : `${row.name} is complete.`);
       router.refresh();
     } catch {
       setError(FAILED);

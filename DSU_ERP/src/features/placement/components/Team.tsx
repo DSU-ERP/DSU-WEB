@@ -65,7 +65,7 @@ export function TeamPerformance({ state }: { state: TeamState }) {
       <section className="erp-panel" aria-labelledby="pf-dept">
         <h2 id="pf-dept">Department</h2>
         <p className="pf-small erp-muted">
-          {p.kind === "year" ? `Companies approached for ${p.cohortLabel}.` : "Counted by the day each thing happened."} Each company has one officer per academic year, and a student placed through two officers&apos; companies is counted once here.
+          {p.kind === "year" ? `Companies approached for ${p.cohortLabel}.` : "Counted by the day each thing happened."} Each company has one officer per academic year. A drive counts as an approach and a conversion on its own, so companies you run drives for need no logging.
         </p>
         <MetricStrip m={state.department} prev={state.previousDepartment} ratio={state.department.ratio} prevLabel={prevLabel(p.kind)} minCohort={state.minCohort} />
       </section>
@@ -77,9 +77,9 @@ export function TeamPerformance({ state }: { state: TeamState }) {
             <table className="erp-table po-table pf-table">
               <thead>
                 <tr>
-                  <th>Officer</th><th className="pf-num">Approached</th><th className="pf-num">Responded</th><th className="pf-num">Interested</th>
+                  <th>Officer</th><th className="pf-num">Approached</th>
                   <th className="pf-num">Converted</th><th className="pf-num">Not converted</th>
-                  <th className="pf-num">Open</th><th className="pf-num">Conversion</th><th className="pf-num">Drives</th><th className="pf-num">Offers</th><th className="pf-num">Placed</th>
+                  <th className="pf-num">Open</th><th className="pf-num">Conversion</th><th className="pf-num">Drives</th><th className="pf-num">Offers</th>
                   <th className="pf-num">Follow-ups overdue</th><th className="pf-num">Missed follow-ups</th><th className="pf-num">Target ({p.cohortLabel})</th><th><span className="sr-only">Target</span></th>
                 </tr>
               </thead>
@@ -116,15 +116,12 @@ function OfficerRow({ o, cohort, kind, minCohort }: { o: TeamOfficer; cohort: nu
           <div className="pf-small erp-muted">{o.access === "full" ? "Chief / full access" : "Placement officer"}{o.active ? "" : " · inactive"}</div>
         </td>
         <td className="pf-num">{m.approached}</td>
-        <td className="pf-num">{m.responded}</td>
-        <td className="pf-num">{m.interested}</td>
         <td className="pf-num">{m.converted}</td>
         <td className="pf-num">{m.rejected}</td>
         <td className="pf-num">{m.pending}</td>
         <td className="pf-num" title={ratioDetail(o.ratio, minCohort)}>{ratioText(o.ratio)}{o.ratio && !o.ratio.ranked ? <span className="pf-small erp-muted"> (n={o.ratio.approached})</span> : null}</td>
         <td className="pf-num">{m.drives}</td>
         <td className="pf-num">{m.offers}</td>
-        <td className="pf-num">{m.placed}</td>
         <td className={`pf-num${m.followUpsOverdue ? " pf-late" : ""}`}>{m.followUpsOverdue}</td>
         <td className={`pf-num${m.followUpsMissed ? " pf-late" : ""}`}>{m.followUpsDue ? `${m.followUpsMissed} / ${m.followUpsDue}` : "—"}</td>
         <td className="pf-num">

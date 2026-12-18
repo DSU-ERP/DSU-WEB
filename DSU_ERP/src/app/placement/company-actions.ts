@@ -118,7 +118,7 @@ export async function selectRegisteredForRound1(driveId: string) {
 // Marks a round complete when every student who reached it already has a result.
 export async function completeRound(driveId: string, round: number) {
   if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
-  const result = await post<{ completed: boolean }>(`/placement/drives/${driveId}/rounds/${round}/complete`, {});
+  const result = await post<{ completed: boolean; closed?: boolean }>(`/placement/drives/${driveId}/rounds/${round}/complete`, {});
   if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
   return result;
 }

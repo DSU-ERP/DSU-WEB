@@ -107,7 +107,7 @@ export function AddApproach({ companies, cohort, cohortLabel, today, onClose, of
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [companyId, setCompanyId] = useState("");
-  const [status, setStatus] = useState<Stage>("approached");
+  const status: Stage = "approached";
   const [channel, setChannel] = useState<Channel>("email");
   const [rec, setRec] = useState({ recruiterName: "", recruiterRole: "", recruiterEmail: "", recruiterPhone: "", requirements: "" });
   const [approachedOn, setApproachedOn] = useState(today);
@@ -153,13 +153,6 @@ export function AddApproach({ companies, cohort, cohortLabel, today, onClose, of
                 {c.name}{c.mine ? (officerId ? " · already theirs" : " · already yours") : c.owned && !c.ownedByMe ? " · owned by another officer" : c.taken ? " · handled by another officer" : c.hasDrive ? " · already has a drive" : ""}
               </option>
             ))}
-          </select>
-        </label>
-        <label className="pf-field">Stage
-          <select value={status} onChange={(e) => setStatus(e.target.value as Stage)}>
-            <option value="approached">Approached</option>
-            <option value="responded">Responded</option>
-            <option value="interested">Interested</option>
           </select>
         </label>
         <label className="pf-field">First contact by

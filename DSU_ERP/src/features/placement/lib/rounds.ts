@@ -103,4 +103,6 @@ export type ShortlistMatch = {
   unknown: string[];
   applied: boolean;
   completed?: boolean;
+  /** Nobody passed the completed round, so the drive was closed. */
+  closed?: boolean;
 };

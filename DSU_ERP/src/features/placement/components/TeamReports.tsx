@@ -117,8 +117,8 @@ function ReportView({ report, onRebuild, busy }: { report: TeamReport; onRebuild
 }
 
 const COLUMNS: [string, keyof Metrics][] = [
-  ["Approached", "approached"], ["Responded", "responded"], ["Interested", "interested"], ["Converted", "converted"],
-  ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"], ["Placed", "placed"], ["Missed follow-ups", "followUpsMissed"],
+  ["Approached", "approached"], ["Converted", "converted"],
+  ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"], ["Missed follow-ups", "followUpsMissed"],
 ];
 
 /** Every officer's week in one table, each number with its 4-week average beneath. */

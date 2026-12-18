@@ -38,13 +38,13 @@ export const ratioDetail = (r: Ratio, min: number) =>
 
 /**
  * The pipeline for a period, each step against the period before:
- * approached -> responded -> interested -> converted -> drives -> offers -> placed.
- * Responded and interested count companies approached in the period that got that far.
+ * approached -> converted -> drives -> offers. A drive counts as approached
+ * and converted on its own, so officers need not log companies they ran drives for.
  */
 export function MetricStrip({ m, prev, ratio, prevLabel, minCohort = 3 }: { m: Metrics; prev?: Metrics; ratio: Ratio; prevLabel?: string; minCohort?: number }) {
   const items: [string, Exclude<keyof Metrics, "leadsGiven">][] = [
-    ["Approached", "approached"], ["Responded", "responded"], ["Interested", "interested"], ["Converted", "converted"],
-    ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"], ["Students placed", "placed"],
+    ["Approached", "approached"], ["Converted", "converted"],
+    ["Not converted", "rejected"], ["Drives", "drives"], ["Offers", "offers"],
   ];
   const kept = m.followUpsDue - m.followUpsMissed;
   return (
@@ -340,7 +340,9 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
         ) : null}
         <label className="pf-field">Status
           <select value={status} onChange={(e) => setStatus(e.target.value as OutreachStatus)}>
-            {(Object.keys(STATUS) as OutreachStatus[]).map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
+            {/* Responded and Interested are no longer offered; an older record keeps showing its stage. */}
+            {(Object.keys(STATUS) as OutreachStatus[]).filter((s) => !["responded", "interested"].includes(s) || s === status)
+              .map((s) => <option key={s} value={s}>{STATUS[s]}</option>)}
           </select>
         </label>
         {open ? (

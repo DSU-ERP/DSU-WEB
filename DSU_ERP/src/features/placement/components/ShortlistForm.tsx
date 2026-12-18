@@ -46,7 +46,7 @@ export function ShortlistForm({ driveId, row, onClose, complete = false }: { dri
       });
       if (!result.ok) return setError(result.error);
       if (apply) {
-        setDone(`${row.name}: ${plural(result.data.pass.length, "student")} cleared${rest === "keep" ? "" : `, ${result.data.rest.length} ${rest === "fail" ? "not selected" : "absent"}`}. Students have been notified.${complete ? ` ${row.name} is complete.` : ""}`);
+        setDone(`${row.name}: ${plural(result.data.pass.length, "student")} cleared${rest === "keep" ? "" : `, ${result.data.rest.length} ${rest === "fail" ? "not selected" : "absent"}`}. Students have been notified.${complete ? (result.data.closed ? ` Nobody passed ${row.name}, so the drive is now closed.` : ` ${row.name} is complete.`) : ""}`);
         router.refresh();
       } else setMatch(result.data);
     } catch {
@@ -123,7 +123,7 @@ export function ShortlistForm({ driveId, row, onClose, complete = false }: { dri
         <>
           <p className="po-round-note">
             Everyone awaiting {row.name} who is not on this list is marked <strong>not selected</strong>, and {row.name} is marked
-            complete so the next round can be scheduled.
+            complete so the next round can be scheduled. If nobody passed, the drive is closed instead.
           </p>
           <label>
             Tell the students not selected by
