@@ -1,6 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { signUp, resendConfirmation } from "./actions";
+import { PasswordInput } from "@/shared/forms/PasswordInput";
 export function SignUpForm() {
   const [state, action, pending] = useActionState(signUp, {
     error: "",
@@ -35,25 +36,23 @@ export function SignUpForm() {
         </label>
         <label>
           Password
-          <input
-            type="password"
+          <PasswordInput
+
             name="password"
             required
             minLength={12}
             maxLength={256}
-            autoComplete="new-password"
-          />
+            autoComplete="new-password" />
         </label>
         <label>
           Confirm password
-          <input
-            type="password"
+          <PasswordInput
+
             name="confirm"
             required
             minLength={12}
             maxLength={256}
-            autoComplete="new-password"
-          />
+            autoComplete="new-password" />
         </label>
         {state.error && (
           <p className="st-error" role="alert">
