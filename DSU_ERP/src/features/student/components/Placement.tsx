@@ -749,7 +749,7 @@ export function PlacementBoard({
                       checked={confirmed}
                       onChange={(e) => setConfirmed(e.target.checked)}
                     />
-                    I have reviewed the role and requirements, and confirm my interest.
+                    I have reviewed the role and requirements, and want to apply.
                   </label>
                 )}
                 {selected.application?.status === "withdrawn" && (

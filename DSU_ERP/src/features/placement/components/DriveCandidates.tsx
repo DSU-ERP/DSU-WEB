@@ -14,7 +14,6 @@ import {
 } from "@/features/placement/lib/registration-actions";
 
 const ACTIONS: { value: CandidateAction; label: string }[] = [
-  { value: "interest.record", label: "Record invitation / interest" },
   { value: "registration.add", label: "Register candidates" },
   { value: "round.record", label: "Record round results" },
   { value: "registration.withdraw", label: "Withdraw candidates" },
@@ -24,8 +23,7 @@ const ACTIONS: { value: CandidateAction; label: string }[] = [
 ];
 
 /** Why an action is not offered for the current selection. */
-const BLOCKED: Record<CandidateAction, string> = {
-  "interest.record": "Interest can only be recorded for eligible students while registration is open.",
+const BLOCKED: Partial<Record<CandidateAction, string>> = {
   "registration.add": "Only eligible students who are not registered can be registered, and only while registration is open.",
   "round.record": "Round results can only be recorded for registered or in-progress candidates on a drive that is not cancelled.",
   "registration.withdraw": "Only registered, in-progress or selected candidates without an offer can be withdrawn.",
@@ -87,7 +85,7 @@ export function DriveCandidates({
   canRemove?: boolean;
 }) {
   const [selected, setSelected] = useState<string[]>([]),
-    [action, setAction] = useState<CandidateAction>("interest.record");
+    [action, setAction] = useState<CandidateAction>("registration.add");
   const chosen = rows.filter((r) => selected.includes(String(r.student_id)));
   const rounds = Array.isArray(drive.rounds) ? drive.rounds.map(String) : [];
   const all = rows.length > 0 && selected.length === rows.length;
@@ -145,7 +143,6 @@ export function DriveCandidates({
           { key: "department" },
           { key: "cgpa", title: "CGPA", numeric: true },
           { key: "backlogs", numeric: true },
-          { key: "interest" },
           {
             key: "current_round",
             render: (r) =>
@@ -165,7 +162,7 @@ export function DriveCandidates({
                 render: (r: Row) => (
                   <RemoveStudentButton studentId={String(r.student_id)} driveId={String(drive.id)}
                     name={String(r.name ?? r.usn ?? "this student")} status={String(r.status ?? "")}
-                    applied={!!r.registration_id} interested={String(r.interest ?? "") === "interested"} />
+                    applied={!!r.registration_id} />
                 ),
               }]
             : []),
@@ -204,6 +201,8 @@ export function DriveCandidates({
               base={{
                 drive_id: drive.id,
                 student_ids: chosen.map((r) => r.student_id),
+                // Officers register students directly; no recorded interest is needed.
+                ...(action === "registration.add" ? { override_interest: true } : {}),
                 registration_ids: chosen
                   .filter((r) => r.registration_id)
                   .map((r) => r.registration_id),
@@ -230,22 +229,6 @@ export function DriveCandidates({
                     : undefined
               }
             >
-              {action === "interest.record" && (
-                <label>
-                  Recorded response
-                  <select name="state">
-                    <option value="invited">Invited</option>
-                    <option value="interested">Interested</option>
-                    <option value="not-interested">Not Interested</option>
-                  </select>
-                </label>
-              )}
-              {action === "registration.add" && (
-                <label className="po-checkbox">
-                  <input name="override_interest" type="checkbox" />
-                  Confirm registration without a recorded Interested response
-                </label>
-              )}
               {action === "round.record" && (
                 <>
                   <label>
@@ -319,30 +302,6 @@ export function DriveCandidates({
                   ? BLOCKED[action]
                   : "The selected candidates are awaiting different rounds. Select candidates awaiting the same round."}
             </p>
-          )}
-        </section>
-        <section className="po-bulk-card" aria-labelledby="po-bulk-interested">
-          <header>
-            <h3 id="po-bulk-interested">Register all interested</h3>
-          </header>
-          <p className="po-note po-bulk-hint">
-            Registers every eligible student who marked Interested and is not
-            registered yet, across all pages. Each is notified in their
-            dashboard and by email. Other candidates stay unchanged.
-          </p>
-          {open ? (
-            <ChangeForm
-              action="registration.interested"
-              base={{ drive_id: drive.id }}
-              submit="Register interested students"
-              confirm={{
-                title: "Register all interested students?",
-                body: "Every eligible student who marked Interested and is not registered yet will be registered for this drive and notified in their dashboard and by email.",
-                yes: "Register and notify",
-              }}
-            />
-          ) : (
-            <p className="po-note po-bulk-hint">Registration is closed for this drive.</p>
           )}
         </section>
       </div>

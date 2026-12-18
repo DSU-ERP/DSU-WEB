@@ -9,8 +9,8 @@ import { removeStudent } from "@/app/placement/company-actions";
  * on it (application, round results, offer, interest) is erased, and they can
  * no longer see or apply to it. Shown only to the drive's poster and the Chief.
  */
-export function RemoveStudentButton({ studentId, driveId, name, status, applied, interested }: {
-  studentId: string; driveId: string; name: string; status: string; applied: boolean; interested: boolean;
+export function RemoveStudentButton({ studentId, driveId, name, status, applied }: {
+  studentId: string; driveId: string; name: string; status: string; applied: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
@@ -40,7 +40,6 @@ export function RemoveStudentButton({ studentId, driveId, name, status, applied,
         ) : (
           <p>
             They will no longer see this drive or be able to apply, and get no further notices about it.
-            {interested ? " They marked interest, so they are told they were removed." : ""}
           </p>
         )}
         <p>To bring them back later, register them again with Add student.</p>

@@ -26,6 +26,9 @@ export type RoundPlanRow = {
   published?: boolean;
   /** Round 1 only: eligible students marked interested but not registered yet. */
   interestedWaiting?: number;
+  /** Round 1 only: registered students not yet selected to take it, and those already selected. */
+  registeredWaiting?: number;
+  registeredSelected?: number;
   /** Round 1 only: eligible students who have not applied. */
   eligibleUnapplied?: number;
 };

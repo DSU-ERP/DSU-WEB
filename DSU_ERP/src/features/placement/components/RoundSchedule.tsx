@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, MapPin, Video } from "lucide-react";
-import { completeRound, scheduleRound } from "@/app/placement/company-actions";
+import { completeRound, scheduleRound, selectRegisteredForRound1 } from "@/app/placement/company-actions";
 import { DateField } from "@/shared/dates/DateField";
 import { ShortlistForm } from "./ShortlistForm";
 import { formFor, roundFormProblems, scheduleBody, type RoundForm, type RoundPlanRow } from "@/features/placement/lib/rounds";
@@ -18,8 +18,7 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
   const [listing, setListing] = useState<number | null>(null);
   // "Complete round": the shortlist form in its completing mode.
   const [completing, setCompleting] = useState(false);
-  // Round 1 extras: register everyone marked interested; tell eligible students who have not applied.
-  const [registerInterested, setRegisterInterested] = useState(true);
+  // Round 1 extra: tell eligible students who have not applied.
   const [notifyUnapplied, setNotifyUnapplied] = useState(false);
   const [form, setForm] = useState<RoundForm>(formFor(null));
   const [problems, setProblems] = useState<ReturnType<typeof roundFormProblems>>({});
@@ -60,11 +59,28 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
     setProblems(found);
     if (Object.keys(found).length) return setError("Fix the highlighted fields.");
     const extras = row.round === 1 && !row.schedule
-      ? { register_interested: registerInterested && !!row.interestedWaiting, notify_unapplied: notifyUnapplied }
+      ? { notify_unapplied: notifyUnapplied }
       : {};
     void run(row, { ...scheduleBody(form, row.schedule?.revision), ...extras }, (n, told) =>
       `${row.name} ${row.schedule ? "updated" : "scheduled"}. ${n ? `${plural(n, "student")} awaiting it ${n === 1 ? "was" : "were"} notified.` : "Nobody is awaiting this round yet; students who reach it will be told."}` +
       (told ? ` ${plural(told, "eligible student")} who had not applied ${told === 1 ? "was" : "were"} told about the drive.` : ""));
+  };
+  // Round 1: every registered student is selected to take it, and told.
+  const selectRegistered = async (row: RoundPlanRow) => {
+    const n = row.registeredWaiting ?? 0;
+    if (busy || !window.confirm(`Select all ${plural(n, "registered student")} for ${row.name}? Each is told they are selected${row.schedule ? ", with the date and venue" : ""}.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await selectRegisteredForRound1(driveId);
+      if (!result.ok) return setError(result.error);
+      setMessage(`${plural(result.data.selected, "student")} selected for ${row.name} and told.`);
+      router.refresh();
+    } catch {
+      setError(FAILED);
+    } finally {
+      setBusy(false);
+    }
   };
   // Every student who reached the round already has a result: just mark it complete.
   const markComplete = async (row: RoundPlanRow) => {
@@ -136,6 +152,11 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
                       onClick={() => (editing === row.round ? setEditing(null) : open(row))}>
                       {row.schedule ? "Edit schedule" : "Schedule"}
                     </button>
+                    {row.round === 1 && !!row.registeredWaiting && !row.completed && (
+                      <button type="button" className="erp-primary" disabled={busy || draft} onClick={() => void selectRegistered(row)}>
+                        Select all registered students ({row.registeredWaiting})
+                      </button>
+                    )}
                     {row.awaiting > 0 && !row.completed && row.previousComplete !== false && (
                       <button type="button" className="erp-primary" aria-pressed={listing === row.round && completing}
                         onClick={() => { setEditing(null); setCompleting(true); setListing(listing === row.round && completing ? null : row.round); setMessage(""); }}>
@@ -145,7 +166,7 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
                     {row.awaiting > 0 && (
                       <button type="button" className="erp-secondary" aria-pressed={listing === row.round && !completing}
                         onClick={() => { setEditing(null); setCompleting(false); setListing(listing === row.round && !completing ? null : row.round); setMessage(""); }}>
-                        Apply shortlist
+                        Upload shortlist
                       </button>
                     )}
                     {row.completed === false && row.awaiting === 0 && row.cleared + row.notCleared + row.absent > 0 && row.previousComplete !== false && (
@@ -154,6 +175,12 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
                       </button>
                     )}
                   </div>
+                  {row.round === 1 && !!row.registeredSelected && (
+                    <p className="po-round-blocked">
+                      {plural(row.registeredSelected, "registered student")} selected for {row.name}
+                      {row.registeredWaiting ? `; ${row.registeredWaiting} registered since` : ""}.
+                    </p>
+                  )}
                   {blocked && (
                     <p className="po-round-blocked">
                       {draft ? "Publish the drive to schedule rounds." : `Complete ${previous?.name ?? "the previous round"} first.`}
@@ -234,13 +261,6 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
             {row.round === 1 && !row.schedule && (
               <fieldset className="po-round-wide po-round-extras">
                 <legend>When you schedule {row.name}</legend>
-                {!!row.interestedWaiting && (
-                  <label className="po-checkbox">
-                    <input type="checkbox" checked={registerInterested} onChange={(e) => setRegisterInterested(e.target.checked)} />
-                    Shortlist all interested students for {row.name}: register the {plural(row.interestedWaiting, "student")} marked
-                    interested who {row.interestedWaiting === 1 ? "is" : "are"} not registered yet, so {row.interestedWaiting === 1 ? "it gets" : "they get"} this schedule.
-                  </label>
-                )}
                 <label className="po-checkbox">
                   <input type="checkbox" checked={notifyUnapplied} onChange={(e) => setNotifyUnapplied(e.target.checked)} />
                   Also tell eligible students who have not applied

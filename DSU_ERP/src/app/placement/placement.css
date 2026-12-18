@@ -3925,3 +3925,7 @@ dialog.po-confirm[open] { position: fixed; inset: 0; margin: auto; height: fit-c
 .po-round-blocked { margin: 0.375rem 0 0; font-size: 0.75rem; color: var(--erp-muted); }
 .po-round-extras { border: 0; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
 .po-round-extras legend { font-size: 0.8125rem; font-weight: 600; margin-bottom: 0.375rem; }
+
+/* Drive form: "+ New company" sits above the company list, set apart from it. */
+.po-company-new { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.75rem; padding-bottom: 0.75rem; border-bottom: 1px solid var(--erp-border, rgba(127,127,127,0.25)); }
+.po-company-new small { margin: 0; }

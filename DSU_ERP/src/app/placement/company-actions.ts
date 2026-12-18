@@ -107,6 +107,14 @@ export async function shortlistRound(
   return result;
 }
 
+// Round 1: every registered student is selected to take it and told (once each).
+export async function selectRegisteredForRound1(driveId: string) {
+  if (!uuid.test(driveId)) return { ok: false, error: "Invalid drive." } as const;
+  const result = await post<{ selected: number }>(`/placement/drives/${driveId}/rounds/1/select-registered`, {});
+  if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
+  return result;
+}
+
 // Marks a round complete when every student who reached it already has a result.
 export async function completeRound(driveId: string, round: number) {
   if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;

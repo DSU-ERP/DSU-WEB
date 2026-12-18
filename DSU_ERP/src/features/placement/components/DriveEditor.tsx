@@ -290,37 +290,50 @@ function CompanyField({
 }) {
   const [choice, setChoice] = useState(defaultValue || (!existing && (defaultName || !companies.length) ? NEW_COMPANY : ""));
   const isNew = choice === NEW_COMPANY;
+  const pickExisting = () => {
+    setChoice("");
+  };
   return (
     <div className="po-company-field">
-      <label>
-        Company
-        <select
-          aria-label="Company"
-          name={isNew ? undefined : "company_id"}
-          value={choice}
-          required
-          onChange={(e) => {
-            const value = e.currentTarget.value;
-            setChoice(value);
-            if (value !== NEW_COMPANY) onCompanyChange?.(value);
-          }}
-        >
-          <option value="">Select company</option>
-          {companies.map((c) => (
-            <option key={String(c.id)} value={String(c.id)}>
-              {text(c.name)}
-            </option>
-          ))}
-          {!existing && <option value={NEW_COMPANY}>+ New company (not in the list)</option>}
-        </select>
-        <FieldError name="company_id" />
-      </label>
-      {isNew && (
+      {/* A new company comes first, set apart from the list of existing ones. */}
+      {!existing && (
+        <div className="po-company-new">
+          <button type="button" className={isNew ? "erp-primary" : "erp-secondary"} aria-pressed={isNew}
+            onClick={() => (isNew ? pickExisting() : setChoice(NEW_COMPANY))}>
+            {isNew ? "Choose an existing company instead" : "+ New company"}
+          </button>
+          {!isNew && <small className="erp-muted">Not in the list below? Add it here.</small>}
+        </div>
+      )}
+      {isNew ? (
         <label>
           New company name
           <input name="company_name" required maxLength={200} defaultValue={defaultName} autoFocus={!defaultName} />
           <small className="erp-muted">Added to the Companies list when you save this drive.</small>
           <FieldError name="company_name" />
+        </label>
+      ) : (
+        <label>
+          Company
+          <select
+            aria-label="Company"
+            name="company_id"
+            value={choice}
+            required
+            onChange={(e) => {
+              const value = e.currentTarget.value;
+              setChoice(value);
+              onCompanyChange?.(value);
+            }}
+          >
+            <option value="">Select company</option>
+            {companies.map((c) => (
+              <option key={String(c.id)} value={String(c.id)}>
+                {text(c.name)}
+              </option>
+            ))}
+          </select>
+          <FieldError name="company_id" />
         </label>
       )}
     </div>

@@ -30,7 +30,7 @@ export function ShortlistForm({ driveId, row, onClose, complete = false }: { dri
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState("");
-  // The uploaded file, shown with Replace and Remove; the list itself stays editable.
+  // The uploaded file, shown with Replace and Remove. The list comes only from a file.
   const [file, setFile] = useState<{ name: string; usns: number } | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const usns = usnsFrom(text);
@@ -57,7 +57,7 @@ export function ShortlistForm({ driveId, row, onClose, complete = false }: { dri
   };
   const readFile = async (chosen: File | undefined) => {
     if (!chosen) return;
-    if (chosen.size > 2_000_000) return setError("The file is larger than 2 MB. Paste the USN column instead.");
+    if (chosen.size > 2_000_000) return setError("The file is larger than 2 MB. Keep only the USN column and upload it again.");
     let content: string;
     if (/\.xlsx$/i.test(chosen.name)) {
       // Excel is read by the backend; the USNs are then found in its cell text.
@@ -94,11 +94,10 @@ export function ShortlistForm({ driveId, row, onClose, complete = false }: { dri
     );
   return (
     <div className="po-shortlist">
-      <label className="po-round-wide">
-        {complete ? `USNs of students who passed ${row.name}` : `Shortlisted USNs for ${row.name}`}
-        <textarea rows={5} value={text} placeholder="Paste the company's list: one USN per line, or the whole sheet"
-          onChange={(e) => { setText(e.target.value); setMatch(null); setCheckedUnknown(false); }} />
-      </label>
+      <p className="po-round-note po-round-wide">
+        {complete ? `Upload the company's list of students who passed ${row.name}` : `Upload the company's shortlist for ${row.name}`}:
+        an Excel (.xlsx) or CSV file. The USNs are found anywhere in the sheet.
+      </p>
       <div className="po-shortlist-file">
         <input ref={picker} id={`shortlist-file-${row.round}`} type="file"
           accept=".csv,.txt,.xlsx,text/csv,text/plain,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" className="po-visually-hidden"
@@ -116,13 +115,8 @@ export function ShortlistForm({ driveId, row, onClose, complete = false }: { dri
           </div>
         ) : (
           <label htmlFor={`shortlist-file-${row.round}`} className="erp-secondary po-file-pick">
-            <FileText size={14} aria-hidden="true" /> Or upload an Excel (.xlsx) or CSV file
+            <FileText size={14} aria-hidden="true" /> Upload a file
           </label>
-        )}
-        {!file && text.trim() && (
-          <button type="button" className="erp-secondary" disabled={busy} onClick={clear}>
-            <X size={13} aria-hidden="true" /> Clear list
-          </button>
         )}
       </div>
       {complete ? (
