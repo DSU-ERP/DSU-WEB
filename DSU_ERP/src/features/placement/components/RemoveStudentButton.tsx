@@ -2,14 +2,16 @@
 import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { UserMinus } from "lucide-react";
-import { removeRegistration } from "@/app/placement/company-actions";
+import { removeStudent } from "@/app/placement/company-actions";
 
 /**
- * Removes one student from a drive after a confirmation window: their
- * application, round results and any offer on this drive are erased, and they
- * are told. Shown only to the officer who posted the drive and the Chief.
+ * Takes one student off a drive after a confirmation window. Anything they had
+ * on it (application, round results, offer, interest) is erased, and they can
+ * no longer see or apply to it. Shown only to the drive's poster and the Chief.
  */
-export function RemoveStudentButton({ registrationId, driveId, name, status }: { registrationId: string; driveId: string; name: string; status: string }) {
+export function RemoveStudentButton({ studentId, driveId, name, status, applied, interested }: {
+  studentId: string; driveId: string; name: string; status: string; applied: boolean; interested: boolean;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [error, setError] = useState("");
@@ -27,20 +29,27 @@ export function RemoveStudentButton({ registrationId, driveId, name, status }: {
         <UserMinus size={14} aria-hidden="true" />
         Remove
       </button>
-      <dialog ref={dialog} className="po-confirm" aria-labelledby={`po-remove-${registrationId}`}
+      <dialog ref={dialog} className="po-confirm" aria-labelledby={`po-remove-${studentId}`}
         onCancel={(e) => (pending ? e.preventDefault() : setError(""))}>
-        <h2 id={`po-remove-${registrationId}`}>Remove {name} from this drive?</h2>
-        <p>
-          Their application, round results{hasOffer ? <strong> and offer</strong> : " and any offer"} on this drive are permanently
-          erased, and they are told they were removed. This cannot be undone. To keep the record instead, withdraw the
-          application.
-        </p>
+        <h2 id={`po-remove-${studentId}`}>Remove {name} from this drive?</h2>
+        {applied ? (
+          <p>
+            Their application, round results{hasOffer ? <strong> and offer</strong> : " and any offer"} on this drive are permanently
+            erased, and they are told they were removed. To keep the record instead, withdraw the application.
+          </p>
+        ) : (
+          <p>
+            They will no longer see this drive or be able to apply, and get no further notices about it.
+            {interested ? " They marked interest, so they are told they were removed." : ""}
+          </p>
+        )}
+        <p>To bring them back later, register them again with Add student.</p>
         {error && <p className="erp-form-error" role="alert">{error}</p>}
         <div className="po-confirm-actions">
           <button type="button" className="erp-secondary" onClick={close} disabled={pending} autoFocus>Cancel</button>
           <button type="button" className="po-danger" disabled={pending}
             onClick={() => start(async () => {
-              const result = await removeRegistration(registrationId, driveId);
+              const result = await removeStudent(driveId, studentId);
               if (!result.ok) return setError(result.error);
               dialog.current?.close();
               router.refresh();

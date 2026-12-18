@@ -83,7 +83,7 @@ export function DriveCandidates({
   rows: Row[];
   /** Page links, shown directly under the table. */
   pagination?: React.ReactNode;
-  /** The officer who posted the drive, or the Chief: each registered student gets Remove. */
+  /** The officer who posted the drive, or the Chief: every student gets Remove. */
   canRemove?: boolean;
 }) {
   const [selected, setSelected] = useState<string[]>([]),
@@ -162,11 +162,11 @@ export function DriveCandidates({
             ? [{
                 key: "remove",
                 title: "Actions",
-                render: (r: Row) =>
-                  r.registration_id ? (
-                    <RemoveStudentButton registrationId={String(r.registration_id)} driveId={String(drive.id)}
-                      name={String(r.name ?? r.usn ?? "this student")} status={String(r.status ?? "")} />
-                  ) : null,
+                render: (r: Row) => (
+                  <RemoveStudentButton studentId={String(r.student_id)} driveId={String(drive.id)}
+                    name={String(r.name ?? r.usn ?? "this student")} status={String(r.status ?? "")}
+                    applied={!!r.registration_id} interested={String(r.interest ?? "") === "interested"} />
+                ),
               }]
             : []),
         ]}

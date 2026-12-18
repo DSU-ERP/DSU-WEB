@@ -115,10 +115,11 @@ export async function completeRound(driveId: string, round: number) {
   return result;
 }
 
-// Removes a student from a drive (the poster or the Chief): erases their application.
-export async function removeRegistration(registrationId: string, driveId: string) {
-  if (!uuid.test(registrationId) || !uuid.test(driveId)) return { ok: false, error: "Invalid application." } as const;
-  const result = await post<{ removed: boolean }>(`/placement/registrations/${registrationId}/remove`, {});
+// Takes any student off a drive (the poster or the Chief): erases anything they had
+// on it, and they can no longer see or apply to it until added again.
+export async function removeStudent(driveId: string, studentId: string) {
+  if (!uuid.test(studentId) || !uuid.test(driveId)) return { ok: false, error: "Invalid student." } as const;
+  const result = await post<{ removed: boolean; hadApplication: boolean }>(`/placement/drives/${driveId}/students/${studentId}/remove`, {});
   if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
   return result;
 }
