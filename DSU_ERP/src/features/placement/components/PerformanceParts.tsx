@@ -2,6 +2,8 @@
 // Shared pieces of the outreach log and the Chief's team pages.
 import { Fragment, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { DateField } from "@/shared/dates/DateField";
+import { formatDate } from "@/shared/dates/format";
 import { ChevronDown, ChevronUp, LoaderCircle } from "lucide-react";
 import { loadOutreach, removeOutreach, updateOutreach } from "@/app/placement/outreach/actions";
 import type {
@@ -14,12 +16,9 @@ export const STATUS: Record<OutreachStatus, string> = {
 export const isOpen = (s: OutreachStatus) => s === "approached" || s === "responded" || s === "interested";
 export const CHANNEL: Record<Channel, string> = { call: "Call", email: "Email", meeting: "Meeting", visit: "Campus visit", message: "Message", other: "Other" };
 
-export const fmtDay = (date: string | null | undefined) =>
-  date
-    ? new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`))
-    : "—";
-export const fmtDayYear = (date: string) =>
-  new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T00:00:00Z`));
+/** A day as dd/mm/yyyy ("—" when there is none). */
+export const fmtDay = (date: string | null | undefined) => formatDate(date);
+export const fmtDayYear = (date: string) => formatDate(date);
 export const daysBetween = (a: string, b: string) => Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86400000);
 
 export function StatusChip({ status }: { status: OutreachStatus }) {
@@ -346,11 +345,11 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
         </label>
         {open ? (
           <label className="pf-field">Next follow-up
-            <input type="date" min={today} value={followUp} onChange={(e) => setFollowUp(e.target.value)} />
+            <DateField min={today} value={followUp} onValueChange={setFollowUp} />
           </label>
         ) : null}
         <label className="pf-field">Expected hiring date
-          <input type="date" value={hiring} onChange={(e) => setHiring(e.target.value)} />
+          <DateField value={hiring} onValueChange={setHiring} />
         </label>
         {officers?.length ? (
           <label className="pf-field">Officer

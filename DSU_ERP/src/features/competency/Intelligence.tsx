@@ -2,13 +2,14 @@
 import {useState,type FormEvent} from 'react';
 import Link from 'next/link';
 import type {Assessment,Catalog,Cohort,Evidence,Overview,Profile,Template,RubricDefinition} from './types';
+import {formatDate} from '@/shared/dates/format';
 
 async function request<T>(path:string,body?:unknown):Promise<T>{
  const response=await fetch('/api/competency/'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});
  const result=await response.json();if(!response.ok)throw new Error(result.error??'The request failed.');return result.data;
 }
 const display=(n:number|null)=>n===null?'Not assessed':n.toFixed(1);
-const date=(value:string)=>value.slice(0,10);
+const date=(value:string)=>formatDate(value);
 function Status({value}:{value:string}){return <span className={`ci-status ${['reviewed','accepted','approved'].includes(value)?'ci-confirmed':'ci-pending'}`}>{value.replaceAll('_',' ')}</span>;}
 function useAction(){const [busy,setBusy]=useState(false),[message,setMessage]=useState(''),[error,setError]=useState('');return {busy,message,error,run:async(fn:()=>Promise<void>)=>{setBusy(true);setMessage('');setError('');try{await fn();setMessage(previous=>previous||'Done.');}catch(e){setError((e as Error).message);}finally{setBusy(false);}},setMessage};}
 function Feedback({state}:{state:ReturnType<typeof useAction>}){return <>{state.error&&<p role="alert" className="ci-error">{state.error}</p>}{state.message&&<p role="status">{state.message}</p>}</>;}

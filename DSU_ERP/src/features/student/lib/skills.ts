@@ -4,6 +4,7 @@
 // (docs/STUDENT-INTELLIGENCE.md section 4). Validation mirrors the backend's
 // platforms.js so students see the same rule before a round trip; the backend
 // remains the authority.
+import { formatDate, formatDateTime } from "../../../shared/dates/format";
 
 export const PLATFORMS = ["github", "leetcode", "hackerrank", "linkedin", "huggingface", "kaggle"] as const;
 export type Platform = (typeof PLATFORMS)[number];
@@ -310,7 +311,7 @@ export function dateText(value: string | null | undefined, withTime = false): st
   if (!value) return "Never";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Unavailable";
-  return date.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", ...(withTime ? { timeStyle: "short" } : {}) });
+  return withTime ? formatDateTime(date) : formatDate(date);
 }
 export function waitText(seconds: number | null | undefined): string {
   if (!seconds || seconds <= 0) return "in a moment";

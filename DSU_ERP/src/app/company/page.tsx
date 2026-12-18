@@ -5,6 +5,7 @@ import { initialNotifications } from "@/shared/notifications/server";
 import { NotificationsPanel } from "@/shared/notifications/Notifications";
 import { STATUS_LABEL } from "@/features/placement/lib/company-types";
 import { DRIVE_STATUS } from "@/features/company/lib/types";
+import { formatDate } from "@/shared/dates/format";
 
 export default async function CompanyDashboard() {
   const [session, requests, drives, notices] = await Promise.all([companySession(), companyRequests(), companyDrives(), initialNotifications()]);
@@ -87,7 +88,7 @@ export default async function CompanyDashboard() {
                         <span className="erp-muted">
                           {[
                             `${drive.packageLpa} LPA`,
-                            drive.registrationDeadline ? `Applications close ${drive.registrationDeadline}` : null,
+                            drive.registrationDeadline ? `Applications close ${formatDate(drive.registrationDeadline)}` : null,
                             drive.released ? `${drive.applicants} applicant${drive.applicants === 1 ? "" : "s"} shared` : "Applicants not shared yet",
                           ]
                             .filter(Boolean)

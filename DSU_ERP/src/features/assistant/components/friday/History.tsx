@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Pencil, Plus, Trash2, X } from "lucide-react";
 import type { Row } from "@/features/placement/lib/types";
 import { groupConversations } from "@/features/assistant/lib/view";
+import { formatDate } from "@/shared/dates/format";
 
 function when(raw: unknown): string {
   const at = typeof raw === "string" ? new Date(raw) : null;
@@ -13,7 +14,7 @@ function when(raw: unknown): string {
   y.setDate(today.getDate() - 1);
   if (sameDay || at.toDateString() === y.toDateString())
     return at.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" });
-  return at.toLocaleDateString("en-IN", { day: "numeric", month: "short" });
+  return formatDate(at);
 }
 
 export function History({

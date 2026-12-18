@@ -3,6 +3,13 @@ import { ExpandableRow } from "./ExpandableRow";
 import Link from "next/link";
 import type { Query, Row, Report } from "@/features/placement/lib/types";
 import { label, number, text, href } from "@/features/placement/lib/types";
+import { formatDate, formatDateTime } from "@/shared/dates/format";
+/** A cell or fact value as text; dates (yyyy-mm-dd or timestamps) as dd/mm/yyyy. */
+export function shown(value: unknown) {
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value);
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/.test(value)) return formatDateTime(value);
+  return text(value);
+}
 export type Column = {
   key: string;
   title?: string;
@@ -57,7 +64,7 @@ export function Table({
                 ) : c.numeric ? (
                   number(r[c.key], c.precision ?? 2)
                 ) : (
-                  text(r[c.key])
+                  shown(r[c.key])
                 )}
               </td>
             ));
@@ -130,7 +137,7 @@ export function Facts({ data }: { data: Row }) {
                     typeof v === "object" ? JSON.stringify(v) : String(v),
                   )
                   .join(", ") || "—"
-              : text(value)}
+              : shown(value)}
           </dd>
         </div>
       ))}

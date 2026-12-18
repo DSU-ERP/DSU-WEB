@@ -1,6 +1,7 @@
 import { officerSession, placementImportHistory } from "@/features/placement/lib/server";
 import { ImportForm } from "./ImportForm";
 import type { ImportSummary } from "./actions";
+import { formatDate } from "@/shared/dates/format";
 type Run = {
   id: string;
   source_batch: string;
@@ -51,9 +52,7 @@ export default async function ImportsPage() {
                   <tr key={run.id}>
                     <td>{run.source_batch}</td>
                     <td>
-                      {new Date(run.created_at).toLocaleDateString("en-IN", {
-                        timeZone: "Asia/Kolkata",
-                      })}
+                      {formatDate(run.created_at)}
                     </td>
                     <td>{run.summary.inserted}</td>
                     <td>{run.summary.updated}</td>

@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Check, LoaderCircle, Plus, Sparkles, X } from "lucide-react";
 import { addNewsOpening, readNewsText } from "@/app/placement/news/actions";
 import type { NewsDraft } from "@/features/placement/lib/server";
+import { DateField } from "@/shared/dates/DateField";
 
 const CATEGORIES: [string, string][] = [
   ["job", "Job"], ["internship", "Internship"], ["hackathon", "Hackathon"], ["coding_contest", "Coding contest"],
@@ -142,7 +143,7 @@ function DraftForm({ initial, onCancel, onSaved }: { initial: NewsDraft; onCance
       </label>
       <label className="po-news-field">
         <span>Deadline</span>
-        <input type="date" value={d.deadline ?? ""} onChange={(e) => text("deadline", e.currentTarget.value)} />
+        <DateField value={d.deadline ?? ""} onValueChange={(v) => text("deadline", v)} />
       </label>
       <label className="po-news-field">
         <span>Mode</span>

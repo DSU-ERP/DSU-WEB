@@ -8,6 +8,7 @@ import { SkillsDashboard } from "./TechnicalProfile";
 import { NotificationsPanel } from "@/shared/notifications/Notifications";
 import type { NotificationList } from "@/shared/notifications/types";
 import { academicStanding, activitySeries, deadlineLabel, readinessChecklist, statusText, type ActivityDay } from "../lib/progress";
+import { formatDate } from "@/shared/dates/format";
 export type DashboardData = {
   official: OfficialStudent;
   profile: { fullName?: string };
@@ -88,12 +89,7 @@ function ActivityStrip({ activity }: { activity: ActivityDay[] }) {
   const days = activitySeries(activity);
   const total = days.reduce((sum, day) => sum + day.count, 0);
   const peak = Math.max(1, ...days.map((day) => day.count));
-  const label = (day: string) =>
-    new Date(day + "T00:00:00Z").toLocaleDateString("en-IN", {
-      timeZone: "UTC",
-      day: "numeric",
-      month: "short",
-    });
+  const label = (day: string) => formatDate(day);
   return (
     <div className="st-spark-wrap">
       <div className="st-spark-head">
@@ -164,7 +160,7 @@ export function Dashboard({ data, skills, skillsError, notices = null, careerInt
     <div className="st-home st-home--compact">
       <header className="st-home-welcome">
         <div>
-          <p className="st-home-date">{now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", month: "long", day: "numeric" })}</p>
+          <p className="st-home-date">{now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long" })}, {formatDate(now)}</p>
           <h1>{greeting}, {name}.</h1>
         </div>
         <nav className="st-home-launcher" aria-label="Start preparing">
@@ -295,7 +291,7 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
     <div className="st-home st-dash">
       <header className="st-dash-head st-home-welcome">
         <div>
-          <p className="st-dash-date">{now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long", month: "long", day: "numeric" })}</p>
+          <p className="st-dash-date">{now.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", weekday: "long" })}, {formatDate(now)}</p>
           <h1>{greeting}, {name}.</h1>
           {identity.length > 0 && <p className="st-dash-identity">{identity.map((item) => <span key={item}>{item}</span>)}</p>}
         </div>

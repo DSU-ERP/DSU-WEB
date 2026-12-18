@@ -10,6 +10,7 @@ import { INTEGRITY_LABELS, isScoredFeedback, questionLabels } from "../lib/inter
 import { DimensionBars, FeedbackSummary, RetryComparison, StarCoverage } from "./InterviewInsights";
 import { PageTitle, Panel, Metric, Empty, ErrorNote, DateLabel } from "./UI";
 import type { Coaching, InterviewSession } from "../lib/interview-types";
+import { formatDateTime } from "@/shared/dates/format";
 const COACHING_ACTIONS = [
   "Ideal Answer",
   "Improve My Answer",
@@ -172,7 +173,7 @@ export function InterviewResults({ initial }: { initial: InterviewSession }) {
                 [
                   "Completed",
                   initial.ended_at
-                    ? new Date(initial.ended_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })
+                    ? formatDateTime(initial.ended_at)
                     : "Not recorded",
                 ],
               ].map(([key, value]) => (

@@ -20,6 +20,7 @@ import { PlacementActivity } from "./PlacementActivity";
 import { formatCount, formatPercent, roundedPercents, type OverviewCharts, type StatusSegment } from "../lib/intelligence";
 import { label, text, type Report, type Query, type Row } from "../lib/types";
 import { driveDateWarning } from "../lib/overview";
+import { formatDate } from "@/shared/dates/format";
 
 const records = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
 const UPCOMING_LIMIT = 5;
@@ -136,11 +137,11 @@ export function PlacementOverview({ data, charts, chartError, query, environment
                       </span>
                       <div className="gw-transaction-name">
                         <strong><Link href={`/placement/drives/${d.id}`}>{text(d.title)}</Link></strong>
-                        <span>{text(d.company)} · Deadline <time>{text(d.registration_deadline)}</time></span>
+                        <span>{text(d.company)} · Deadline <time>{formatDate(d.registration_deadline)}</time></span>
                         {warning && <span className="po-date-warning">{warning}</span>}
                       </div>
                       <span className="gw-transaction-status">{label(String(d.status))}</span>
-                      <time className="po-glass-date">{text(d.drive_date)}</time>
+                      <time className="po-glass-date">{formatDate(d.drive_date)}</time>
                     </li>
                   );
                 })}

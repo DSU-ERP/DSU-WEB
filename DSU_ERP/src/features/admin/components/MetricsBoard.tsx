@@ -11,6 +11,7 @@ import {
   type MetricsRange,
   type MetricsSnapshot,
 } from "../lib/metrics";
+import { formatDate, formatDateTime } from "@/shared/dates/format";
 
 const REFRESH_MS = 30000;
 const SECTIONS = ["Traffic", "Server", "Containers", "Database"];
@@ -150,7 +151,7 @@ function niceMax(v: number) {
 function timeLabel(t: number, range: MetricsRange) {
   const d = new Date(t * 1000);
   return range === "7d"
-    ? d.toLocaleDateString("en-IN", { day: "numeric", month: "short" })
+    ? formatDate(d)
     : d.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
@@ -257,7 +258,7 @@ function LineChart({ chart, start, end, step, range }: { chart: MetricChart; sta
         )}
         {at !== null && at !== undefined && !empty && (
           <div className="mx-tip" style={{ left: Math.min(Math.max(x(at) + 12, 0), width - 190) }} role="status">
-            <strong>{new Date(at * 1000).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" })}</strong>
+            <strong>{formatDateTime(new Date(at * 1000))}</strong>
             {series.map((s, i) => (
               <span key={s.name}>
                 <i className="mx-swatch" style={{ background: `var(--mx-${i + 1})` }} aria-hidden="true" />

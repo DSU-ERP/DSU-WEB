@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { ArrowDown, ArrowUp, Plus, Trash2, Upload } from "lucide-react";
 import { companyFetch, readBase64 } from "../lib/client";
 import type { CompanyRequest } from "../lib/types";
+import { DateField } from "@/shared/dates/DateField";
 
 type Form = {
   title: string;
@@ -303,7 +304,7 @@ export function RequestForm({ request, driveTitle }: { request: CompanyRequest |
           </label>
           <label>
             Expected joining date
-            <input type="date" value={form.joining_date} onChange={(e) => set("joining_date", e.target.value)} />
+            <DateField value={form.joining_date} onValueChange={(v) => set("joining_date", v)} />
           </label>
         </div>
       </fieldset>
@@ -336,11 +337,11 @@ export function RequestForm({ request, driveTitle }: { request: CompanyRequest |
         <div className="cp-grid" style={{ marginTop: "1rem" }}>
           <label>
             Applications close on
-            <input type="date" value={form.registration_deadline} onChange={(e) => set("registration_deadline", e.target.value)} />
+            <DateField value={form.registration_deadline} onValueChange={(v) => set("registration_deadline", v)} />
           </label>
           <label>
             Drive date
-            <input type="date" value={form.drive_date} onChange={(e) => set("drive_date", e.target.value)} />
+            <DateField value={form.drive_date} onValueChange={(v) => set("drive_date", v)} />
           </label>
           <label className="cp-wide">
             Documents students should bring

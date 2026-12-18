@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { label, text, type Report, type Row } from "../lib/types";
 import { DriveEditor } from "./DriveEditor";
+import { formatDate } from "@/shared/dates/format";
 
 const blank = (value: unknown) => value === null || value === undefined || value === "";
 const list = (value: unknown) =>
@@ -81,8 +82,8 @@ export function DriveDetails({
   const schedule: [string, React.ReactNode][] = [
     ["Passing-out batch", text(drive.batch)],
     ["Academic year", text(drive.academic_year)],
-    ["Drive date", text(drive.drive_date)],
-    ["Registration deadline", text(drive.registration_deadline)],
+    ["Drive date", formatDate(drive.drive_date)],
+    ["Registration deadline", formatDate(drive.registration_deadline)],
     ["Status", blank(drive.status) ? "—" : label(String(drive.status))],
     ["Visible to students", drive.published ? "Published" : "Not published"],
   ];

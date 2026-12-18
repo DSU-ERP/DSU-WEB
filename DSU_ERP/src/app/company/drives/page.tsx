@@ -2,9 +2,10 @@ import Link from "next/link";
 import { companyDrives, companyRequests } from "@/features/company/lib/server";
 import { EMPLOYMENT_LABEL, STATUS_LABEL } from "@/features/placement/lib/company-types";
 import { DRIVE_STATUS } from "@/features/company/lib/types";
+import { formatDate } from "@/shared/dates/format";
 
 const day = (value: string | null) =>
-  value ? new Date(value).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : null;
+  value ? formatDate(value) : null;
 
 export default async function CompanyDrivesPage() {
   const [drives, requests] = await Promise.all([companyDrives(), companyRequests()]);

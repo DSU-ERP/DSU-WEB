@@ -9,6 +9,7 @@ import type { ProfileDetails, ProfileState } from "../lib/types";
 import { ErrorNote, PageTitle, Panel } from "./UI";
 import { DocumentUpload, type UploadedDocument } from "./DocumentUpload";
 import { enhanceCertifications } from "../lib/enhance-actions";
+import { formatDate } from "@/shared/dates/format";
 
 type SavedDocument = Pick<UploadedDocument, "id" | "filename"> & {
   kind: "resume" | "jd" | "attachment";
@@ -486,7 +487,7 @@ export function ProfileForm({
                           <span>
                             {document.kind === "resume" ? "Resume" : document.kind === "attachment" ? "Certificate" : "Job description"}
                             {" · "}
-                            {new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date(document.created_at))}
+                            {formatDate(document.created_at)}
                           </span>
                         </li>
                       ))}

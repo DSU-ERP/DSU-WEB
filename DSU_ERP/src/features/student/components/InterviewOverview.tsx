@@ -3,6 +3,7 @@ import { Plus, ArrowUpRight, Mic, Clock3, MessageSquare, Layers } from "lucide-r
 import type { InterviewPlan, InterviewStats } from "../lib/interview-types";
 import { interviewActivity } from "../lib/interview-activity";
 import { DateLabel } from "./UI";
+import { formatDate } from "@/shared/dates/format";
 
 function ActivityChart({ days, metric, title }: { days: ReturnType<typeof interviewActivity>; metric: "sessions" | "minutes" | "answers"; title: string }) {
   const max = Math.max(3, Math.ceil(Math.max(0, ...days.map((day) => day[metric])) / 3) * 3);
@@ -10,8 +11,8 @@ function ActivityChart({ days, metric, title }: { days: ReturnType<typeof interv
   return <section className="iw-chart-card"><header><div><h2>{title}</h2><p>Last 30 days · campus time</p></div><span>{Math.round(total * 10) / 10}<small>{metric === "minutes" ? "minutes" : metric}</small></span></header>
     <svg className="iw-activity-chart" viewBox="0 0 600 190" role="img" aria-label={`${title}: ${Math.round(total * 10) / 10} ${metric} over the last 30 days`}>
       {[0, 1, 2, 3].map((tick) => <g key={tick}><line x1="30" x2="595" y1={155 - tick * 45} y2={155 - tick * 45} /><text x="22" y={159 - tick * 45} textAnchor="end">{Math.round(max * tick / 3 * 10) / 10}</text></g>)}
-      {days.map((day, index) => <rect key={day.day} x={34 + index * 18.6} y={155 - day[metric] / max * 135} width="11" height={day[metric] / max * 135} rx="3"><title>{`${day.day}: ${day[metric]} ${metric}`}</title></rect>)}
-      {[0, 7, 14, 21, 29].map((index) => <text key={index} x={38 + index * 18.6} y="182" textAnchor={index === 29 ? "end" : "start"}>{new Date(days[index].day + "T00:00:00Z").toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" })}</text>)}
+      {days.map((day, index) => <rect key={day.day} x={34 + index * 18.6} y={155 - day[metric] / max * 135} width="11" height={day[metric] / max * 135} rx="3"><title>{`${formatDate(day.day)}: ${day[metric]} ${metric}`}</title></rect>)}
+      {[0, 7, 14, 21, 29].map((index) => <text key={index} x={38 + index * 18.6} y="182" textAnchor={index === 29 ? "end" : "start"}>{formatDate(days[index].day)}</text>)}
     </svg>
     {!total && <p className="iw-chart-empty">Your first completed activity will appear here.</p>}
     <table className="st-visually-hidden"><caption>{title}</caption><thead><tr><th>Date</th><th>{metric}</th></tr></thead><tbody>{days.map((day) => <tr key={day.day}><td>{day.day}</td><td>{day[metric]}</td></tr>)}</tbody></table>

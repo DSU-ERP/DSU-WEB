@@ -63,7 +63,7 @@ test("labels for levels, difficulty, portions and answer release", () => {
   assert.deepEqual(portionChips("Ratios, series;\nRatios\n • Data tables ,"), ["Ratios", "series", "Data tables"]);
   assert.deepEqual(portionChips(""), []);
   assert.equal(portionChips(Array.from({ length: 20 }, (_, i) => "Topic " + i).join(",")).length, 12);
-  assert.equal(releaseLabel("2026-10-20T10:30:00.000Z"), "Answers release after 20 Oct 2026, 4:00 pm.");
+  assert.equal(releaseLabel("2026-10-20T10:30:00.000Z"), "Answers release after 20/10/2026, 4:00 pm.");
   assert.equal(releaseLabel(null), "Answers are released after the test closes.");
   const prompt = insightPrompt("Assigned reasoning check", "Practise parity rules", ["Reasoning", "Reasoning"]);
   assert.match(prompt, /Practise parity rules \(sections: Reasoning\)/);

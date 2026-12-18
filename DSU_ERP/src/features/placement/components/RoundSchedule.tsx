@@ -1,8 +1,9 @@
 "use client";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarClock, MapPin, Video } from "lucide-react";
-import { scheduleRound } from "@/app/placement/company-actions";
+import { CalendarClock, CheckCircle2, MapPin, Video } from "lucide-react";
+import { completeRound, scheduleRound } from "@/app/placement/company-actions";
+import { DateField } from "@/shared/dates/DateField";
 import { ShortlistForm } from "./ShortlistForm";
 import { formFor, roundFormProblems, scheduleBody, type RoundForm, type RoundPlanRow } from "@/features/placement/lib/rounds";
 
@@ -15,6 +16,11 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
   const router = useRouter();
   const [editing, setEditing] = useState<number | null>(null);
   const [listing, setListing] = useState<number | null>(null);
+  // "Complete round": the shortlist form in its completing mode.
+  const [completing, setCompleting] = useState(false);
+  // Round 1 extras: register everyone marked interested; tell eligible students who have not applied.
+  const [registerInterested, setRegisterInterested] = useState(true);
+  const [notifyUnapplied, setNotifyUnapplied] = useState(false);
   const [form, setForm] = useState<RoundForm>(formFor(null));
   const [problems, setProblems] = useState<ReturnType<typeof roundFormProblems>>({});
   const [busy, setBusy] = useState(false);
@@ -33,14 +39,14 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
     setForm((current) => ({ ...current, [key]: value }));
     setProblems((current) => ({ ...current, [key]: undefined }));
   };
-  const run = async (row: RoundPlanRow, body: Parameters<typeof scheduleRound>[2], done: (notified: number) => string) => {
+  const run = async (row: RoundPlanRow, body: Parameters<typeof scheduleRound>[2], done: (notified: number, toldUnapplied: number) => string) => {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
       const result = await scheduleRound(driveId, row.round, body);
       if (!result.ok) return setError(result.error);
-      setMessage(done(result.data.notified));
+      setMessage(done(result.data.notified, result.data.told_unapplied ?? 0));
       setEditing(null);
       router.refresh();
     } catch {
@@ -53,8 +59,28 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
     const found = roundFormProblems(form);
     setProblems(found);
     if (Object.keys(found).length) return setError("Fix the highlighted fields.");
-    void run(row, scheduleBody(form, row.schedule?.revision), (n) =>
-      `${row.name} ${row.schedule ? "updated" : "scheduled"}. ${n ? `${plural(n, "student")} awaiting it ${n === 1 ? "was" : "were"} notified.` : "Nobody is awaiting this round yet; students who reach it will be told."}`);
+    const extras = row.round === 1 && !row.schedule
+      ? { register_interested: registerInterested && !!row.interestedWaiting, notify_unapplied: notifyUnapplied }
+      : {};
+    void run(row, { ...scheduleBody(form, row.schedule?.revision), ...extras }, (n, told) =>
+      `${row.name} ${row.schedule ? "updated" : "scheduled"}. ${n ? `${plural(n, "student")} awaiting it ${n === 1 ? "was" : "were"} notified.` : "Nobody is awaiting this round yet; students who reach it will be told."}` +
+      (told ? ` ${plural(told, "eligible student")} who had not applied ${told === 1 ? "was" : "were"} told about the drive.` : ""));
+  };
+  // Every student who reached the round already has a result: just mark it complete.
+  const markComplete = async (row: RoundPlanRow) => {
+    if (busy || !window.confirm(`Mark ${row.name} complete? The next round can then be scheduled.`)) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await completeRound(driveId, row.round);
+      if (!result.ok) return setError(result.error);
+      setMessage(`${row.name} is complete.`);
+      router.refresh();
+    } catch {
+      setError(FAILED);
+    } finally {
+      setBusy(false);
+    }
   };
   const cancel = (row: RoundPlanRow) => {
     if (!row.schedule) return;
@@ -79,6 +105,9 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
               <span className="po-round-number" aria-hidden="true">{row.round}</span>
               <div className="po-round-title">
                 <strong>{row.name}</strong>
+                {row.completed && (
+                  <span className="po-round-done"><CheckCircle2 size={13} aria-hidden="true" /> Complete</span>
+                )}
                 <span className="po-round-counts">
                   {plural(row.awaiting, "student")} awaiting · {row.cleared} cleared · {row.notCleared} not cleared
                   {row.absent ? ` · ${row.absent} absent` : ""}
@@ -95,27 +124,56 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
                 <><CalendarClock size={15} aria-hidden="true" />Not scheduled yet</>
               )}
             </p>
-            {!closed && (
-              <div className="po-round-buttons">
-                <button type="button" className="erp-secondary" aria-pressed={editing === row.round} onClick={() => (editing === row.round ? setEditing(null) : open(row))}>
-                  {row.schedule ? "Edit schedule" : "Schedule"}
-                </button>
-                {row.awaiting > 0 && (
-                  <button type="button" className="erp-secondary" aria-pressed={listing === row.round}
-                    onClick={() => { setEditing(null); setListing(listing === row.round ? null : row.round); setMessage(""); }}>
-                    Apply shortlist
-                  </button>
-                )}
-              </div>
-            )}
+            {!closed && (() => {
+              // Older backends send none of these: nothing is blocked then.
+              const draft = row.published === false;
+              const blocked = !row.schedule && (draft || row.previousComplete === false);
+              const previous = rounds.find((r) => r.round === row.round - 1);
+              return (
+                <>
+                  <div className="po-round-buttons">
+                    <button type="button" className="erp-secondary" aria-pressed={editing === row.round} disabled={blocked}
+                      onClick={() => (editing === row.round ? setEditing(null) : open(row))}>
+                      {row.schedule ? "Edit schedule" : "Schedule"}
+                    </button>
+                    {row.awaiting > 0 && !row.completed && row.previousComplete !== false && (
+                      <button type="button" className="erp-primary" aria-pressed={listing === row.round && completing}
+                        onClick={() => { setEditing(null); setCompleting(true); setListing(listing === row.round && completing ? null : row.round); setMessage(""); }}>
+                        Complete round
+                      </button>
+                    )}
+                    {row.awaiting > 0 && (
+                      <button type="button" className="erp-secondary" aria-pressed={listing === row.round && !completing}
+                        onClick={() => { setEditing(null); setCompleting(false); setListing(listing === row.round && !completing ? null : row.round); setMessage(""); }}>
+                        Apply shortlist
+                      </button>
+                    )}
+                    {row.completed === false && row.awaiting === 0 && row.cleared + row.notCleared + row.absent > 0 && row.previousComplete !== false && (
+                      <button type="button" className="erp-secondary" disabled={busy} onClick={() => void markComplete(row)}>
+                        Mark complete
+                      </button>
+                    )}
+                  </div>
+                  {blocked && (
+                    <p className="po-round-blocked">
+                      {draft ? "Publish the drive to schedule rounds." : `Complete ${previous?.name ?? "the previous round"} first.`}
+                    </p>
+                  )}
+                </>
+              );
+            })()}
           </li>
         ))}
       </ol>
       {/* The round being worked on opens full width under the queue. */}
       {rounds.filter((row) => row.round === editing || row.round === listing).map((row) => (
         <div key={row.round} className="po-round-workspace" aria-labelledby={`po-round-workspace-${row.round}`}>
-          <h3 id={`po-round-workspace-${row.round}`}>Round {row.round} · {row.name}: {editing === row.round ? (row.schedule ? "edit schedule" : "schedule") : "shortlist"}</h3>
-          {listing === row.round && <ShortlistForm driveId={driveId} row={row} onClose={() => setListing(null)} />}
+          <h3 id={`po-round-workspace-${row.round}`}>
+            Round {row.round} · {row.name}: {editing === row.round ? (row.schedule ? "edit schedule" : "schedule") : completing ? "complete the round" : "shortlist"}
+          </h3>
+          {listing === row.round && (
+            <ShortlistForm key={completing ? "complete" : "shortlist"} driveId={driveId} row={row} complete={completing} onClose={() => setListing(null)} />
+          )}
           {editing === row.round && (
           <form
             className="po-round-form"
@@ -127,7 +185,7 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
           >
             <label>
               Date
-              <input type="date" value={form.date} onChange={(e) => set("date", e.target.value)}
+              <DateField value={form.date} onValueChange={(v) => set("date", v)}
                 aria-invalid={!!problems.date} aria-describedby={problems.date ? "round-date-error" : undefined} />
               {error_("date")}
             </label>
@@ -173,6 +231,24 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
                 onChange={(e) => set("instructions", e.target.value)} />
               {error_("instructions")}
             </label>
+            {row.round === 1 && !row.schedule && (
+              <fieldset className="po-round-wide po-round-extras">
+                <legend>When you schedule {row.name}</legend>
+                {!!row.interestedWaiting && (
+                  <label className="po-checkbox">
+                    <input type="checkbox" checked={registerInterested} onChange={(e) => setRegisterInterested(e.target.checked)} />
+                    Shortlist all interested students for {row.name}: register the {plural(row.interestedWaiting, "student")} marked
+                    interested who {row.interestedWaiting === 1 ? "is" : "are"} not registered yet, so {row.interestedWaiting === 1 ? "it gets" : "they get"} this schedule.
+                  </label>
+                )}
+                <label className="po-checkbox">
+                  <input type="checkbox" checked={notifyUnapplied} onChange={(e) => setNotifyUnapplied(e.target.checked)} />
+                  Also tell eligible students who have not applied
+                  {row.eligibleUnapplied !== undefined ? ` (${plural(row.eligibleUnapplied, "student")})` : ""} that they were eligible,
+                  with the drive date and the {row.name} details, and that they can still apply while registration is open.
+                </label>
+              </fieldset>
+            )}
             <p className="po-round-note po-round-wide">
               {row.awaiting
                 ? `${plural(row.awaiting, "student")} awaiting this round will be notified and get it in their calendar.`

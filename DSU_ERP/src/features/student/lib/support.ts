@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../../shared/dates/format";
 /** Student support requests: topics, validation and the email sent to the placement inbox. */
 
 export const SUPPORT_TOPICS = [
@@ -36,7 +37,7 @@ export function supportEmail({
   student: { name: string; usn: string; department: string; email: string; phone: string };
   at: Date;
 }) {
-  const when = at.toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+  const when = formatDateTime(at);
   return {
     subject: oneLine(`Student support: ${request.topic} - ${student.name} (${student.usn})`).slice(0, 200),
     text: [

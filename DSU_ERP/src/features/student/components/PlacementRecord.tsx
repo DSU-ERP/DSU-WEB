@@ -2,6 +2,7 @@ import { Check, CircleCheck, ClipboardList, Trophy, Users, X } from "lucide-reac
 import { applicationStage, statusText } from "../lib/progress";
 import { OFFER_STATUS } from "../lib/offers";
 import { OfferResponse } from "./OfferResponse";
+import { formatDate } from "@/shared/dates/format";
 
 export type PlacementRecordData = {
   registrations: {
@@ -139,7 +140,7 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                         <li
                           key={index}
                           data-result={result ? tone(result.result) : "pending"}
-                          title={result ? `Recorded ${new Date(result.recorded_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })}` : "Not yet held"}
+                          title={result ? `Recorded ${formatDate(result.recorded_at)}` : "Not yet held"}
                         >
                           <span aria-hidden="true">{result?.result === "pass" ? <Check size={11} strokeWidth={3} /> : result?.result === "fail" ? <X size={11} strokeWidth={3} /> : index + 1}</span>
                           <small>{round}</small>
@@ -170,10 +171,7 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                     <span>{offer.title}</span>
                     <small>
                       {pay(offer)} · {offer.employment_type === "internship" ? "Internship" : statusText(offer.category)} ·{" "}
-                      {new Date(offer.created_at).toLocaleDateString("en-IN", {
-                        timeZone: "Asia/Kolkata",
-                        dateStyle: "medium",
-                      })}
+                      {formatDate(offer.created_at)}
                     </small>
                   </div>
                   <span className={`st-chip st-chip-${tone(offer.status)}`}>{OFFER_STATUS[offer.status] ?? statusText(offer.status)}</span>

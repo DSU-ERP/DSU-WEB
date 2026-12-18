@@ -9,6 +9,7 @@ import {
   type AssistantTool,
 } from "./assistantRules";
 import { text, number, type Row, type Report, type Query } from "./types";
+import { formatDate } from "../../../shared/dates/format";
 
 export const diagnostics = () => ({
   database: "Connected to Supabase",
@@ -186,7 +187,7 @@ export async function answer(
         ? data.rows
             .map(
               (d) =>
-                `${d.company} — ${d.title}\n${d.package_lpa} LPA · ${d.status} · ${text(d.drive_date)} · Batch ${d.batch}`,
+                `${d.company} — ${d.title}\n${d.package_lpa} LPA · ${d.status} · ${formatDate(d.drive_date)} · Batch ${d.batch}`,
             )
             .join("\n\n")
         : "No drives have been recorded for this selection.",

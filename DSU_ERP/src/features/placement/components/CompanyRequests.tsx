@@ -5,6 +5,7 @@ import { Check, Copy, Mail, Send, Undo2, X } from "lucide-react";
 import { AudienceBuilder, initialSpec } from "./AudienceBuilder";
 import { inviteContact, releaseApplicants, reviewRequest, revokeInvite, revokeMember, saveAudience } from "@/app/placement/company-actions";
 import type { AudiencePreview, AudienceSpec, AudienceState, CompanyAccess, DriveRequest } from "@/features/placement/lib/company-types";
+import { formatDate, formatDateTime } from "@/shared/dates/format";
 
 const FAILED = "The change could not be saved. Check your connection and try again.";
 
@@ -177,7 +178,7 @@ export function DriveAudiencePanel({ driveId, state }: { driveId: string; state:
           <dt>Applicants shared with the company</dt>
           <dd>
             {state.released
-              ? `Yes, since ${new Date(state.releasedAt!).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" })}`
+              ? `Yes, since ${formatDateTime(state.releasedAt)}`
               : "Not yet"}
             {` · ${state.consenting} applicant${state.consenting === 1 ? "" : "s"} consented to sharing`}
           </dd>
@@ -301,7 +302,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
             {invite.emailed
               ? `Invitation emailed to ${invite.email}. You can also share this link directly.`
               : invite.emailError || `Share this link with ${invite.email}. Email sending is not configured on this server.`}{" "}
-            It works once and expires on {new Date(invite.expiresAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })}.
+            It works once and expires on {formatDate(invite.expiresAt)}.
             This is the only time the link is shown.
           </p>
           <div className="cp-copy">
@@ -319,7 +320,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
             <li key={member.userId}>
               <div>
                 <strong>{member.name || member.email}</strong>
-                <span>{member.email} · since {member.since.slice(0, 10)}</span>
+                <span>{member.email} · since {formatDate(member.since)}</span>
               </div>
               <button
                 type="button"
@@ -345,7 +346,7 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
                   <strong>{item.email}</strong>
                   <span>
                     {item.state === "pending" ? "Waiting to be accepted" : item.state[0].toUpperCase() + item.state.slice(1)} · sent{" "}
-                    {item.createdAt.slice(0, 10)}
+                    {formatDate(item.createdAt)}
                   </span>
                 </div>
                 {item.state === "pending" && (

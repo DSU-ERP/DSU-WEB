@@ -1,5 +1,6 @@
 // One shape for every role. The backend lists only unread items; marking one
 // as read removes it from the list (the record is kept with its read time).
+import { formatDate } from "../dates/format";
 export type NotificationItem = {
   id: string;
   source: "personal" | "broadcast";
@@ -26,5 +27,5 @@ export function noticeTime(value: string, now = Date.now()) {
   if (minutes < 1) return "Just now";
   if (minutes < 60) return `${minutes} min ago`;
   if (minutes < 24 * 60) return `${Math.round(minutes / 60)} h ago`;
-  return date.toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" });
+  return formatDate(date);
 }

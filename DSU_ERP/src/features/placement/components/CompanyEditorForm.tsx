@@ -13,6 +13,7 @@ import {
   type DriveDefaults,
   type DriveImportResult,
 } from "../lib/driveImport";
+import { formatDate } from "@/shared/dates/format";
 
 // Short name, industry, headquarters and the roles they hire for are no longer
 // asked for; values saved earlier are kept (fields left out are not changed).
@@ -99,7 +100,7 @@ export function CompanyEditorForm({
   const pdfName = found?.pdfCompany.name;
   const nameDiffers = !newRecord && !!pdfName && !!values.name && pdfName.trim().toLowerCase() !== String(values.name).trim().toLowerCase();
   const categories = [...new Set([...JOB_CATEGORIES, ...(values.job_categories as string[])])];
-  const dates = result ? [result.fields.drive_date && `drive date ${result.fields.drive_date}`, result.fields.registration_deadline && `registration deadline ${result.fields.registration_deadline}`].filter(Boolean) : [];
+  const dates = result ? [result.fields.drive_date && `drive date ${formatDate(result.fields.drive_date)}`, result.fields.registration_deadline && `registration deadline ${formatDate(result.fields.registration_deadline)}`].filter(Boolean) : [];
 
   return (
     <>

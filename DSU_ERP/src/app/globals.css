@@ -56,3 +56,13 @@
   font-size: 0.92rem;
 }
 .landing-legal{display:flex;flex-wrap:wrap;justify-content:center;gap:12px 28px;padding:26px var(--gutter);border-top:1px solid var(--line);font:10px/1.5 var(--mono);letter-spacing:.06em;text-transform:uppercase;color:#5f625b}.landing-legal a{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--line)}.landing-legal a:hover{color:var(--ink);text-decoration-color:var(--accent)}
+
+/* dd/mm/yyyy date field (shared/dates/DateField): text box + calendar button. */
+.erp-date-field { position: relative; display: flex; flex-wrap: wrap; align-items: stretch; gap: 0; width: 100%; }
+.erp-date-field > input[type="text"] { flex: 1 1 8rem; min-width: 0; font-variant-numeric: tabular-nums; border-top-right-radius: 0; border-bottom-right-radius: 0; }
+.erp-date-button { display: inline-grid; place-items: center; min-width: 2.5rem; padding: 0 0.625rem; border: 1px solid var(--erp-border, #cfcac0); border-left: 0; border-radius: 0 0.3125rem 0.3125rem 0; background: transparent; color: inherit; cursor: pointer; }
+.erp-date-button:hover:not(:disabled) { background: color-mix(in srgb, currentColor 8%, transparent); }
+.erp-date-button:focus-visible { outline: 2px solid currentColor; outline-offset: 1px; }
+/* The browser calendar stays in the layout (so it can open) but is invisible. */
+.erp-date-picker { position: absolute; right: 0; bottom: 0; width: 2.5rem; height: 100%; opacity: 0; pointer-events: none; border: 0; padding: 0; }
+.erp-date-problem { flex-basis: 100%; margin-top: 0.25rem; font-size: 0.75rem; color: #9e3030; }

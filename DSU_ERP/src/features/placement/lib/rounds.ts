@@ -19,6 +19,15 @@ export type RoundPlanRow = {
   notCleared: number;
   absent: number;
   schedule: RoundSchedule | null;
+  /** Marked complete: who passed is recorded and everyone else was not selected. Older backends omit these. */
+  completed?: boolean;
+  /** Round 1, or the round before is complete: only then can this round be scheduled. */
+  previousComplete?: boolean;
+  published?: boolean;
+  /** Round 1 only: eligible students marked interested but not registered yet. */
+  interestedWaiting?: number;
+  /** Round 1 only: eligible students who have not applied. */
+  eligibleUnapplied?: number;
 };
 export type RoundForm = {
   date: string; // YYYY-MM-DD
@@ -90,4 +99,5 @@ export type ShortlistMatch = {
   notAwaiting: { usn: string; status: string; round: number }[];
   unknown: string[];
   applied: boolean;
+  completed?: boolean;
 };

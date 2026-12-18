@@ -4,6 +4,7 @@ import type { Row } from "@/features/placement/lib/types";
 import { number, text } from "@/features/placement/lib/types";
 import { Table } from "./UI";
 import { ChangeForm, DateInput } from "./Controls";
+import { RemoveStudentButton } from "./RemoveStudentButton";
 import {
   actionAllowed,
   campusToday,
@@ -76,11 +77,14 @@ export function DriveCandidates({
   drive,
   rows,
   pagination,
+  canRemove = false,
 }: {
   drive: Row;
   rows: Row[];
   /** Page links, shown directly under the table. */
   pagination?: React.ReactNode;
+  /** The officer who posted the drive, or the Chief: each registered student gets Remove. */
+  canRemove?: boolean;
 }) {
   const [selected, setSelected] = useState<string[]>([]),
     [action, setAction] = useState<CandidateAction>("interest.record");
@@ -154,6 +158,17 @@ export function DriveCandidates({
             title: "Selection restrictions",
             render: (r) => candidateNote(r),
           },
+          ...(canRemove
+            ? [{
+                key: "remove",
+                title: "Actions",
+                render: (r: Row) =>
+                  r.registration_id ? (
+                    <RemoveStudentButton registrationId={String(r.registration_id)} driveId={String(drive.id)}
+                      name={String(r.name ?? r.usn ?? "this student")} status={String(r.status ?? "")} />
+                  ) : null,
+              }]
+            : []),
         ]}
       />
       </div>

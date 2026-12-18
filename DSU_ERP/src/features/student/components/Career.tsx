@@ -6,6 +6,7 @@ import { DocumentUpload } from "./DocumentUpload";
 import { studentFetch } from "../lib/client";
 import { useElapsed } from "../lib/useElapsed";
 import { PageTitle, Panel, Empty, ErrorNote, Metric, Progress } from "./UI";
+import { formatDate, formatDateTime } from "@/shared/dates/format";
 export type CareerContent = {
   summary: string;
   advice: string;
@@ -168,12 +169,7 @@ const Items = ({ items }: { items: string[] }) =>
   ) : (
     <p className="st-muted">No findings recorded.</p>
   );
-const reportDate = (value: string) =>
-  new Date(value).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+const reportDate = (value: string) => formatDateTime(value);
 const PROFILE_GROUPS = [
   ["academics", "Academics"],
   ["skills", "Skills"],
@@ -273,7 +269,7 @@ export function CareerReport({
     <>
       <PageTitle
         title="A clearer picture of your possibilities."
-        description={`Prepared for ${data.report.target} · ${new Date(data.report.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })}`}
+        description={`Prepared for ${data.report.target} · ${formatDate(data.report.created_at)}`}
         action={
           <div className="st-actions st-no-print">
             <HistorySelect history={history} current={data.report.id} />

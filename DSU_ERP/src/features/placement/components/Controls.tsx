@@ -1,6 +1,7 @@
 "use client";
 import { createContext, startTransition, useActionState, useContext, useEffect, useId, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { DateField } from "@/shared/dates/DateField";
 import { changePlacement, type MutationState } from "@/app/placement/actions";
 import { submitDriveChange } from "@/app/placement/approvals/actions";
 import type { Row } from "@/features/placement/lib/types";
@@ -231,22 +232,9 @@ export function ChangeForm({
 }
 
 /** A date field whose whole box (and its label) opens the calendar, not only the small icon. */
-export function DateInput(props: Omit<React.InputHTMLAttributes<HTMLInputElement>, "type">) {
-  return (
-    <input
-      {...props}
-      type="date"
-      className={`po-date-input ${props.className ?? ""}`.trim()}
-      onClick={(event) => {
-        props.onClick?.(event);
-        try {
-          event.currentTarget.showPicker?.();
-        } catch {
-          // Browsers without showPicker, or a click it refuses: typing still works.
-        }
-      }}
-    />
-  );
+/** A form date, typed or picked as dd/mm/yyyy; the form sends yyyy-mm-dd. */
+export function DateInput(props: { name: string; defaultValue?: string; min?: string; max?: string; required?: boolean }) {
+  return <DateField {...props} className="po-date-input" />;
 }
 
 /** A live drive's edit that needs the company owner's approval. */

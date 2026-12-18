@@ -7,9 +7,10 @@ import { EMPLOYMENT_LABEL, STATUS_LABEL, WORK_MODE_LABEL } from "@/features/plac
 import { ApplicantsPanel } from "@/features/company/components/Applicants";
 import { RequestChangeButton } from "@/features/company/components/RequestActions";
 import { FileButton } from "@/shared/files/FileButton";
+import { formatDate } from "@/shared/dates/format";
 
 const day = (value: string | null) =>
-  value ? new Date(value).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "long", year: "numeric" }) : null;
+  value ? formatDate(value) : null;
 
 export default async function CompanyDrivePage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;

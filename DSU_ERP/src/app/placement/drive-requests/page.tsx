@@ -2,6 +2,7 @@ import { LiveFilterForm } from "@/features/placement/components/LiveFilterForm";
 import Link from "next/link";
 import { driveRequests } from "@/features/placement/lib/company";
 import { EMPLOYMENT_LABEL, STATUS_LABEL, type RequestStatus } from "@/features/placement/lib/company-types";
+import { formatDate } from "@/shared/dates/format";
 
 const TABS: [RequestStatus, string][] = [
   ["submitted", "Awaiting review"],
@@ -10,7 +11,7 @@ const TABS: [RequestStatus, string][] = [
   ["rejected", "Not approved"],
 ];
 const date = (value: string | null) =>
-  value ? new Date(value).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : "";
+  formatDate(value, "");
 
 export default async function DriveRequestsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const raw = await searchParams;

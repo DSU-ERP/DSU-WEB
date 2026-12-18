@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { formatDate } from "@/shared/dates/format";
 import { notFound } from "next/navigation";
 import { insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
 import { label, queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
@@ -87,7 +88,7 @@ export default async function DrivePage({
   const counts = report.counts as Row;
   const count = (key: string) => Number(counts[key]) || 0;
   const roundNames = Array.isArray(drive.rounds) ? (drive.rounds as unknown[]).map(String) : [];
-  const day = (value: unknown) => (typeof value === "string" && value ? value.slice(0, 10) : null);
+  const day = (value: unknown) => (typeof value === "string" && value ? formatDate(value.slice(0, 10)) : null);
   const steps: WalkthroughStep[] = [
     {
       key: "role",
@@ -304,6 +305,7 @@ export default async function DrivePage({
           drive={drive}
           rows={report.rows}
           pagination={<Pagination report={report} path={`drives/${id}`} query={query} />}
+          canRemove={canDelete}
         />
       </StudentsList>
       {/* Last on the page. Only the officer who posted the drive, or the Chief, may delete it (the database enforces this too). */}

@@ -8,6 +8,7 @@ import { LoaderCircle, RefreshCw } from "lucide-react";
 import { buildReport } from "@/app/placement/team/actions";
 import type { Metrics, ReportListItem, ReportOfficer, TeamReport } from "@/features/placement/lib/performance";
 import { MetricStrip, STATUS, fmtDay, fmtDayYear, ratioText } from "./PerformanceParts";
+import { formatDateTime } from "@/shared/dates/format";
 
 const weekTitle = (from: string) => {
   const to = new Date(Date.parse(`${from}T00:00:00Z`) + 6 * 86400000).toISOString().slice(0, 10);
@@ -106,7 +107,7 @@ function ReportView({ report, onRebuild, busy }: { report: TeamReport; onRebuild
           <h2>Week of {weekTitle(d.weekStart)}</h2>
           <button type="button" className="pf-link" onClick={onRebuild} disabled={busy}>Rebuild</button>
         </div>
-        <p className="pf-small erp-muted">Built {report.finishedAt ? new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(report.finishedAt)) : ""} from the outreach log and drive records.</p>
+        <p className="pf-small erp-muted">Built {formatDateTime(report.finishedAt, "")} from the outreach log and drive records.</p>
         <MetricStrip m={d.department} prev={d.previousDepartment} ratio={d.department.ratio} prevLabel="the week before" minCohort={d.minCohort} />
       </section>
       <OfficersTable officers={d.officers} minCohort={d.minCohort} />

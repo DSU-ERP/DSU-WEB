@@ -1,5 +1,6 @@
 // Pure helpers for assessment screens. No browser or server APIs, so they
 // render identically on the server and the client and are unit tested.
+import { formatDateTime } from "../../../shared/dates/format";
 
 export const LEVEL_LABELS = [
   "Foundation",
@@ -138,7 +139,7 @@ export function difficultyLabel(value: string | null | undefined): string {
 
 export function releaseLabel(releaseAt: string | null | undefined): string {
   if (!releaseAt) return "Answers are released after the test closes.";
-  const date = new Date(releaseAt).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" });
+  const date = formatDateTime(releaseAt);
   return `Answers release after ${date}.`;
 }
 

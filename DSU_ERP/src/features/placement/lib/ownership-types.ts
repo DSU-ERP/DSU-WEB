@@ -1,4 +1,5 @@
 // Shapes returned by the backend's ownership and approval endpoints.
+import { formatDate } from "../../../shared/dates/format";
 
 export type ApprovalStatus = "pending" | "changes_requested" | "approved" | "rejected" | "withdrawn" | "superseded";
 export type ApprovalKind = "drive" | "drive_change" | "company_update";
@@ -173,7 +174,7 @@ export function eventText(e: { kind: string; actor?: string | null; officer?: st
 }
 
 export const shortDate = (value: string | null | undefined) =>
-  value ? new Date(value).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric" }) : "";
+  formatDate(value, "");
 
 export const cohortLabel = (cohort: number | null | undefined) =>
   cohort ? `${cohort}-${String(cohort + 1).slice(2)} (${cohort + 1} batch)` : "";

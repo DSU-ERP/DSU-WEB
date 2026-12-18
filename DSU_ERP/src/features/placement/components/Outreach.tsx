@@ -3,6 +3,7 @@
 // what is coming up. Only this officer's records are ever shown here.
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { DateField } from "@/shared/dates/DateField";
 import { LoaderCircle, Plus, X } from "lucide-react";
 import { addOutreach } from "@/app/placement/outreach/actions";
 import type { Channel, CompanyChoice, OutreachState } from "@/features/placement/lib/performance";
@@ -167,13 +168,13 @@ export function AddApproach({ companies, cohort, cohortLabel, today, onClose, of
           </select>
         </label>
         <label className="pf-field">Approached on
-          <input type="date" value={approachedOn} max={today} onChange={(e) => setApproachedOn(e.target.value)} required />
+          <DateField value={approachedOn} max={today} onValueChange={setApproachedOn} required />
         </label>
         <label className="pf-field">Next follow-up
-          <input type="date" value={followUpOn} min={today} onChange={(e) => setFollowUpOn(e.target.value)} />
+          <DateField value={followUpOn} min={today} onValueChange={setFollowUpOn} />
         </label>
         <label className="pf-field">Expected hiring date
-          <input type="date" value={hiring} onChange={(e) => setHiring(e.target.value)} />
+          <DateField value={hiring} onValueChange={setHiring} />
         </label>
         <RecruiterFields value={rec} onChange={setRec} />
         <label className="pf-field pf-wide">Notes

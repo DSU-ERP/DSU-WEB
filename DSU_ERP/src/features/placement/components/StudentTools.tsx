@@ -1,12 +1,14 @@
 "use client";
 import { useState } from "react";
 import { Sparkles } from "lucide-react";
+import { DateTimeField } from "@/shared/dates/DateTimeField";
 import {
   highRiskOf,
   minutesOf,
   resultsCsv,
   type ResultRow,
 } from "../lib/assessment-results";
+import { formatDateTime } from "@/shared/dates/format";
 export type AssignedTest = {
   id: string;
   title: string;
@@ -49,12 +51,7 @@ type Question = {
 };
 type Result = ResultRow & { id: string };
 // A fixed zone renders the same text on the server and in the browser.
-const ist = (value: string) =>
-  new Date(value).toLocaleString("en-IN", {
-    timeZone: "Asia/Kolkata",
-    dateStyle: "medium",
-    timeStyle: "short",
-  });
+const ist = (value: string) => formatDateTime(value);
 const blank = (): Question => ({
   section: "Placement preparation",
   type: "mcq",
@@ -383,11 +380,11 @@ export function StudentTools({
               </label>
               <label>
                 Opens at · local time
-                <input name="opensAt" type="datetime-local" required />
+                <DateTimeField name="opensAt" required aria-label="Opens at" />
               </label>
               <label>
                 Closes at · local time
-                <input name="closesAt" type="datetime-local" required />
+                <DateTimeField name="closesAt" required aria-label="Closes at" />
               </label>
               <label>
                 Difficulty
@@ -745,11 +742,11 @@ export function StudentTools({
               </label>
               <label>
                 Starts at · local time
-                <input name="startsAt" type="datetime-local" required />
+                <DateTimeField name="startsAt" required aria-label="Starts at" />
               </label>
               <label>
                 Ends at · local time
-                <input name="endsAt" type="datetime-local" required />
+                <DateTimeField name="endsAt" required aria-label="Ends at" />
               </label>
             </div>
             <label>
@@ -772,7 +769,7 @@ export function StudentTools({
                   <h3>{e.title}</h3>
                   <p>
                     Batch {e.batch} · {e.kind} ·{" "}
-                    {new Date(e.starts_at).toLocaleString("en-IN")} ·{" "}
+                    {formatDateTime(e.starts_at)} ·{" "}
                     {e.location}
                   </p>
                 </div>
@@ -830,7 +827,7 @@ export function StudentTools({
                   <p>{n.body}</p>
                   <small>
                     Batch {n.batch} ·{" "}
-                    {new Date(n.created_at).toLocaleString("en-IN")}
+                    {formatDateTime(n.created_at)}
                   </small>
                 </div>
               </article>

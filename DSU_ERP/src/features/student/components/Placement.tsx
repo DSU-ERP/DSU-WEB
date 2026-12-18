@@ -4,6 +4,7 @@ import { ArrowUpRight, BriefcaseBusiness, CalendarClock, CalendarDays, CircleChe
 import { studentFetch } from "../lib/client";
 import { PageTitle, Metric, Empty, ErrorNote } from "./UI";
 import { applicationStage, deadlineLabel, statusText } from "../lib/progress";
+import { formatDate } from "@/shared/dates/format";
 type Filter = "all" | "eligible" | "open" | "applied" | "closing" | "selected";
 const FILTERS: [Filter, string][] = [
   ["all", "All"],
@@ -89,9 +90,8 @@ const companyInitials = (name: string) => {
   if (second) return (first.charAt(0) + second.charAt(0)).toUpperCase();
   return (first === first.toUpperCase() ? first.slice(0, 2) : first.charAt(0)).toUpperCase();
 };
-/** "2026-12-18" as "18 Dec", read as a calendar date (no time zone shift). */
-const shortDate = (value: string) =>
-  new Date(String(value).slice(0, 10) + "T00:00:00Z").toLocaleDateString("en-IN", { timeZone: "UTC", day: "numeric", month: "short" });
+/** "2026-12-18" as "18/12/2026", read as a calendar date (no time zone shift). */
+const shortDate = (value: string) => formatDate(String(value).slice(0, 10));
 // The fields a student shares by applying, shown before they confirm.
 export const SHARED_FIELDS =
   "your name, USN, branch, batch, CGPA, current backlogs, application status, college email and phone number";
@@ -127,7 +127,7 @@ function offerFacts(drive: Opportunity): [string, string | null | undefined][] {
       `${rupees(drive.stipend_monthly)} per month${drive.internship_months ? ` for ${drive.internship_months} month${drive.internship_months === 1 ? "" : "s"}` : ""}`,
     ]);
   facts.push(["Work mode", drive.work_mode ? WORK_MODE[drive.work_mode] || drive.work_mode : null]);
-  facts.push(["Joining", drive.joining_date?.slice(0, 10)]);
+  facts.push(["Joining", drive.joining_date ? formatDate(drive.joining_date.slice(0, 10)) : null]);
   facts.push([
     "Service agreement",
     drive.bond_months === null || drive.bond_months === undefined
@@ -586,11 +586,11 @@ export function PlacementBoard({
               <dl className="st-details">
                 {[
                   ["Location", selected.location],
-                  ["Drive date", selected.drive_date?.slice(0, 10)],
+                  ["Drive date", selected.drive_date ? formatDate(selected.drive_date.slice(0, 10)) : null],
                   [
                     "Registration closes",
                     selected.registration_deadline
-                      ? `${selected.registration_deadline.slice(0, 10)} · ${deadlineLabel(selected.registration_deadline).text}`
+                      ? `${formatDate(selected.registration_deadline.slice(0, 10))} · ${deadlineLabel(selected.registration_deadline).text}`
                       : null,
                   ],
                   ...(selected.audience_mode
@@ -711,7 +711,7 @@ export function PlacementBoard({
                         {!resumeRequired && <option value="">Do not attach a resume</option>}
                         {resumes.rows.map((resume, index) => (
                           <option key={resume.id} value={resume.id}>
-                            {resume.filename}, uploaded {resume.created_at.slice(0, 10)}
+                            {resume.filename}, uploaded {formatDate(resume.created_at)}
                             {index === 0 ? " (latest)" : ""}
                           </option>
                         ))}

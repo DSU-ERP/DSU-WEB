@@ -5,6 +5,7 @@ import { driveRequest } from "@/features/placement/lib/company";
 import { STATUS_LABEL } from "@/features/placement/lib/company-types";
 import { RequestSummary } from "@/features/placement/components/RequestSummary";
 import { RequestReview } from "@/features/placement/components/CompanyRequests";
+import { formatDateTime } from "@/shared/dates/format";
 
 export default async function DriveRequestPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -16,7 +17,7 @@ export default async function DriveRequestPage({ params }: { params: Promise<{ i
     throw error;
   }
   const when = (value: string | null) =>
-    value ? new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "";
+    formatDateTime(value, "");
   return (
     <>
       <Link className="erp-back" href="/placement/drive-requests">

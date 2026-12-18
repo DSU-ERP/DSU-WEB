@@ -1,6 +1,7 @@
 "use client";
 import { useRef, useState } from "react";
 import { studentFetch } from "../lib/client";
+import { DateTimeField } from "@/shared/dates/DateTimeField";
 import { PageTitle, Panel, Empty, ErrorNote, DateLabel } from "./UI";
 export type CalendarEvent = {
   id: string;
@@ -13,6 +14,7 @@ export type CalendarEvent = {
   user_id: string | null;
 };
 import { weekStart } from "../lib/calendar";
+import { formatDate } from "@/shared/dates/format";
 export function Timetable({ initial }: { initial: CalendarEvent[] }) {
   const [events, setEvents] = useState(initial),
     [offset, setOffset] = useState(0),
@@ -161,11 +163,11 @@ export function Timetable({ initial }: { initial: CalendarEvent[] }) {
               </label>
               <label>
                 Starts
-                <input name="startsAt" type="datetime-local" required />
+                <DateTimeField name="startsAt" required aria-label="Starts" />
               </label>
               <label>
                 Ends
-                <input name="endsAt" type="datetime-local" required />
+                <DateTimeField name="endsAt" required aria-label="Ends" />
               </label>
               <label>
                 Location
@@ -221,11 +223,7 @@ export function Timetable({ initial }: { initial: CalendarEvent[] }) {
         </div>
         <p className="st-muted" style={{ marginBottom: 20 }}>
           Week of{" "}
-          {start.toLocaleDateString("en-IN", {
-            month: "long",
-            day: "numeric",
-            timeZone: "Asia/Kolkata",
-          })}{" "}
+          {formatDate(start)}{" "}
           · Event times are displayed in Asia/Kolkata.
         </p>
         {!events.length && (
@@ -249,11 +247,7 @@ export function Timetable({ initial }: { initial: CalendarEvent[] }) {
                       })}
                     </strong>
                     <small>
-                      {day.toLocaleDateString("en-IN", {
-                        day: "numeric",
-                        month: "short",
-                        timeZone: "Asia/Kolkata",
-                      })}
+                      {formatDate(day)}
                     </small>
                   </div>
                   <div>

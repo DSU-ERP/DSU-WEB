@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Copy, Mail } from "lucide-react";
 import { inviteNewCompany } from "@/app/placement/company-actions";
+import { formatDate } from "@/shared/dates/format";
 
 type Sent = { link: string; email: string; expiresAt: string; emailed: boolean; emailError?: string; companyId: string; company: string };
 
@@ -83,7 +84,7 @@ export function InviteCompanyForm() {
             {sent.emailed
               ? `The invitation was emailed to ${sent.email}. You can also share this link directly.`
               : sent.emailError || `Share this link with ${sent.email}. Email sending is not configured on this server.`}{" "}
-            It works once and expires on {new Date(sent.expiresAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium" })}.
+            It works once and expires on {formatDate(sent.expiresAt)}.
             This is the only time the link is shown.
           </p>
           <div className="cp-copy">

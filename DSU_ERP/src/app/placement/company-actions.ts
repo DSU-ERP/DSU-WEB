@@ -10,6 +10,7 @@ import { officerSession, placementMutate, placementRead } from "@/features/place
 import type { Report } from "@/features/placement/lib/types";
 import type { AudiencePreview, AudienceSpec, AudienceStudent } from "@/features/placement/lib/company-types";
 import type { scheduleBody, ShortlistMatch } from "@/features/placement/lib/rounds";
+import { formatDate } from "@/shared/dates/format";
 
 // Officer actions for company drive requests, audiences and portal access.
 // The backend re-checks the officer for every call.
@@ -78,21 +79,54 @@ export async function saveAudience(driveId: string, spec: AudienceSpec) {
 export async function scheduleRound(
   driveId: string,
   round: number,
-  body: ReturnType<typeof scheduleBody> | { cancel: true; revision: number },
+  body: (ReturnType<typeof scheduleBody> & { register_interested?: boolean; notify_unapplied?: boolean }) | { cancel: true; revision: number },
 ) {
   if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
-  const result = await post<{ notified: number; cancelled?: boolean }>(`/placement/drives/${driveId}/rounds/${round}`, body);
+  const result = await post<{ notified: number; cancelled?: boolean; told_unapplied?: number }>(`/placement/drives/${driveId}/rounds/${round}`, body);
   if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
   return result;
 }
 
 // Match (apply=false) or record (apply=true) a company's shortlist for one round.
-export async function shortlistRound(driveId: string, round: number, usns: string[], rest: "fail" | "absent" | "keep", apply: boolean) {
+export async function shortlistRound(
+  driveId: string,
+  round: number,
+  usns: string[],
+  rest: "fail" | "absent" | "keep",
+  apply: boolean,
+  options: { complete?: boolean; notifyVia?: "app" | "email" | "both" } = {},
+) {
   if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
-  if (!usns.length) return { ok: false, error: "No USNs were found in the list." } as const;
-  const result = await post<ShortlistMatch>(`/placement/drives/${driveId}/rounds/${round}/shortlist`, { usns: usns.slice(0, 5000), rest, apply });
+  if (!usns.length && !options.complete) return { ok: false, error: "No USNs were found in the list." } as const;
+  const result = await post<ShortlistMatch>(`/placement/drives/${driveId}/rounds/${round}/shortlist`, {
+    usns: usns.slice(0, 5000), rest, apply,
+    ...(options.complete ? { complete: true } : {}),
+    ...(options.notifyVia ? { notify_via: options.notifyVia } : {}),
+  });
   if (result.ok && apply) revalidatePath(`/placement/drives/${driveId}`);
   return result;
+}
+
+// Marks a round complete when every student who reached it already has a result.
+export async function completeRound(driveId: string, round: number) {
+  if (!uuid.test(driveId) || !Number.isInteger(round) || round < 1 || round > 20) return { ok: false, error: "Invalid round." } as const;
+  const result = await post<{ completed: boolean }>(`/placement/drives/${driveId}/rounds/${round}/complete`, {});
+  if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
+  return result;
+}
+
+// Removes a student from a drive (the poster or the Chief): erases their application.
+export async function removeRegistration(registrationId: string, driveId: string) {
+  if (!uuid.test(registrationId) || !uuid.test(driveId)) return { ok: false, error: "Invalid application." } as const;
+  const result = await post<{ removed: boolean }>(`/placement/registrations/${registrationId}/remove`, {});
+  if (result.ok) revalidatePath(`/placement/drives/${driveId}`);
+  return result;
+}
+
+// The cell text of an Excel shortlist (.xlsx), read by the backend.
+export async function readSheet(name: string, base64: string) {
+  if (base64.length > 2_800_000) return { ok: false, error: "The file is larger than 2 MB." } as const;
+  return post<{ text: string }>("/placement/sheets/read", { name: name.slice(0, 200), data: base64 });
 }
 
 export async function releaseApplicants(driveId: string, release: boolean) {
@@ -128,7 +162,7 @@ export async function inviteContact(
     try {
       const smtp = smtpSettings()!;
       const transport = nodemailer.createTransport(smtp.transport);
-      const expires = new Date(result.data.expiresAt).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "long" });
+      const expires = formatDate(result.data.expiresAt);
       const info = await transport.sendMail({
         from: smtp.from,
         to: result.data.email,

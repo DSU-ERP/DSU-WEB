@@ -1,6 +1,7 @@
 // Students Ranking: response types and pure display helpers. Scores and ranks
 // always come from the backend (placement.ranking_* functions); nothing here
 // calculates a score.
+import { formatDateTime } from "../../../shared/dates/format";
 
 export type RankingKind = "academic" | "dsa" | "github" | "developer" | "topic";
 export type EvidenceState = "complete" | "partial" | "pending";
@@ -163,7 +164,7 @@ export function formatWhen(value: string | null | undefined) {
   if (!value) return "Never";
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return "Unknown";
-  return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Kolkata" }).format(date);
+  return formatDateTime(date);
 }
 
 export const departmentLabel = (code: string | null, name?: string | null) =>

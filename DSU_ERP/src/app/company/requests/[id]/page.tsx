@@ -6,6 +6,7 @@ import { STATUS_LABEL } from "@/features/placement/lib/company-types";
 import { RequestForm } from "@/features/company/components/RequestForm";
 import { RequestActions } from "@/features/company/components/RequestActions";
 import { RequestSummary } from "@/features/placement/components/RequestSummary";
+import { formatDateTime } from "@/shared/dates/format";
 
 export default async function CompanyRequestPage({
   params,
@@ -25,7 +26,7 @@ export default async function CompanyRequestPage({
   }
   const editable = request.status === "draft" || request.status === "returned";
   const when = (value: string | null) =>
-    value ? new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", dateStyle: "medium", timeStyle: "short" }) : "";
+    formatDateTime(value, "");
   return (
     <>
       <Link className="erp-back" href="/company/drives">

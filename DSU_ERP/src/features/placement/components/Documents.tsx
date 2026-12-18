@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { Download, FileSpreadsheet, FileText, Presentation, ShieldAlert, Sparkles, Trash2 } from "lucide-react";
 import { deleteDocument } from "@/app/placement/documents/actions";
 import type { DocumentItem } from "@/features/placement/lib/documents";
+import { formatDateTime } from "@/shared/dates/format";
 
 const FORMAT = {
   pdf: { label: "PDF", Icon: FileText },
@@ -16,8 +17,7 @@ const FORMAT = {
 
 const size = (bytes: number) =>
   bytes < 1024 * 1024 ? `${Math.max(1, Math.round(bytes / 1024))} KB` : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-const when = (iso: string) =>
-  new Date(iso).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+const when = (iso: string) => formatDateTime(iso);
 
 /** Scheduled files come in sets (one period, several formats): one row per set. */
 function groupScheduled(items: DocumentItem[]) {

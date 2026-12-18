@@ -2,6 +2,7 @@
 // No server-only imports, so pages, client-rendered harnesses and unit tests
 // can all use these. Shapes follow DSU-Backend docs/STUDENT-INTELLIGENCE.md
 // (sections 5 and 6) and src/modules/intelligence/profile-service.js.
+import { formatDate as formatDay } from "../../../shared/dates/format";
 
 export const CATEGORY_IDS = ["advanced", "medium", "needs-improvement"] as const;
 export type CategoryId = (typeof CATEGORY_IDS)[number];
@@ -305,11 +306,9 @@ export function monthLabel(month: string) {
   if (!match) return month;
   return `${MONTHS[Number(match[2]) - 1] ?? match[2]} ${match[1]}`;
 }
+/** dd/mm/yyyy, or "Not available". */
 export function formatDate(value: unknown) {
-  if (typeof value !== "string" || !value) return "Not available";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Not available";
-  return date.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric", timeZone: "Asia/Kolkata" });
+  return typeof value === "string" ? formatDay(value, "Not available") : "Not available";
 }
 export function initials(name: unknown) {
   const parts = String(name ?? "").trim().split(/\s+/).filter(Boolean);

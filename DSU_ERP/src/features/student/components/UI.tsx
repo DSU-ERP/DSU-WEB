@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { formatDateTime } from "@/shared/dates/format";
 export function PageTitle({
   eyebrow = "DSU / STUDENT",
   title,
@@ -99,11 +100,7 @@ export function ErrorNote({ message }: { message?: string }) {
 export function DateLabel({ value }: { value: string }) {
   return (
     <time dateTime={value}>
-      {new Date(value).toLocaleString("en-IN", {
-        timeZone: "Asia/Kolkata",
-        dateStyle: "medium",
-        timeStyle: "short",
-      })}
+      {formatDateTime(value)}
     </time>
   );
 }

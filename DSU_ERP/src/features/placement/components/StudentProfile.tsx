@@ -1,5 +1,6 @@
 import { Facts, Metrics, Table, offerColumns } from "@/features/placement/components/UI";
 import { text, type Row } from "@/features/placement/lib/types";
+import { formatDateTime } from "@/shared/dates/format";
 
 // Missing values are said in words rather than shown as a dash.
 const filled = (data: Row): Row =>
@@ -190,9 +191,7 @@ export function StudentProfile({
             {timeline.map((event, i) => (
               <li key={i}>
                 <time>
-                  {new Date(String(event.created_at)).toLocaleString("en-IN", {
-                    timeZone: "Asia/Kolkata",
-                  })}
+                  {formatDateTime(event.created_at)}
                 </time>
                 <strong>{text(event.action).replaceAll(".", " · ")}</strong>
                 <Facts data={event.details as Row} />

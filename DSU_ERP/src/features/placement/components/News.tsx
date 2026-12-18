@@ -6,6 +6,7 @@ import { refreshNews, reviewNewsOpening, setNewsOpeningHidden } from "@/app/plac
 import { NewsAdd } from "./NewsAdd";
 import { recentReports, REPORT_DAYS } from "@/features/placement/lib/news-history";
 import type { NewsItem, NewsOpening, NewsSource, NewsState } from "@/features/placement/lib/server";
+import { formatDate, formatDateTime } from "@/shared/dates/format";
 
 const CATEGORY: Record<string, string> = {
   job: "Job", internship: "Internship", hackathon: "Hackathon", coding_contest: "Coding contest",
@@ -21,10 +22,8 @@ const VIA: Partial<Record<NewsSource, string>> = {
   codeforces: "Codeforces", clist: "Contest calendar", adzuna: "Adzuna job ads", officer: "Added by an officer", email: "Company email",
 };
 
-const when = (iso: string) =>
-  new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" }).format(new Date(iso));
-const day = (date: string) =>
-  new Intl.DateTimeFormat("en-IN", { timeZone: "UTC", day: "numeric", month: "short", year: "numeric" }).format(new Date(`${date}T00:00:00Z`));
+const when = (iso: string) => formatDateTime(iso);
+const day = (date: string) => formatDate(date);
 const host = (url: string) => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return url; } };
 const daysLeft = (date: string) => {
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(new Date());

@@ -1,3 +1,4 @@
+import { formatDateTime } from "../../../shared/dates/format";
 // Agent workflow shapes shared by the Admin portal pages and components.
 export type Assistant = "student" | "officer" | "company";
 export type NodeKind = "input" | "auth" | "guard" | "limit" | "context" | "route" | "retrieval" | "tool" | "model" | "validate" | "persist" | "output" | "terminal";
@@ -88,4 +89,4 @@ export const clock = (value: string | null | undefined) =>
       `.${String(new Date(value).getMilliseconds()).padStart(3, "0")}`
     : "Not available";
 export const when = (value: string | null | undefined) =>
-  value ? new Date(value).toLocaleString("en-IN", { timeZone: "Asia/Kolkata", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", hour12: false }) : "Not available";
+  formatDateTime(value, "Not available");
