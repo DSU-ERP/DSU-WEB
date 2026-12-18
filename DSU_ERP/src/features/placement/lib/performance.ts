@@ -15,7 +15,9 @@ export type Metrics = {
   leadsGiven?: number;
 };
 export type Ratio = { value: number; converted: number; approached: number; ranked: boolean } | null;
-export type Target = { companies: number; offers: number; placed: number; updatedAt?: string } | null;
+export type TargetMeasures = { companies: number; offers: number; placed: number };
+/** The year's targets, plus the same measures for every month and every week of it (0 = not tracked). Older backends omit month and week. */
+export type Target = (TargetMeasures & { month?: TargetMeasures; week?: TargetMeasures; updatedAt?: string }) | null;
 export type Achievement = { percent: number; raw: number } | null;
 
 export type OutreachEntry = {
@@ -42,7 +44,7 @@ export type Upcoming = {
   hiring: { outreachId: string; officerId: string; company: string; date: string; status: OutreachStatus }[];
   drives: { driveId: string; officerId: string; company: string; title: string; date: string | null; registrationDeadline: string | null; status: string }[];
 };
-export type PeriodSummary = { from: string; to: string; label: string; metrics: Metrics; previous: Metrics; ratio: Ratio };
+export type PeriodSummary = { from: string; to: string; label: string; metrics: Metrics; previous: Metrics; ratio: Ratio; achievement?: Achievement };
 export type CompanyChoice = {
   id: string; name: string; mine: boolean; taken: boolean; hasDrive: boolean;
   /** Permanently owned (by anyone); ownedByMe when it is the signed-in officer. Older backends omit both. */
@@ -59,6 +61,8 @@ export type OutreachState = {
 export type TeamOfficer = {
   id: string; name: string; email: string | null; access: "full" | "standard"; active: boolean;
   metrics: Metrics; previous: Metrics; ratio: Ratio; yearMetrics: Metrics; target: Target; achievement: Achievement;
+  /** In a week or month view: that period's numbers against the weekly / monthly target. */
+  periodAchievement?: Achievement;
 };
 export type RankRow = { officerId: string; name: string; value: number; rank: number };
 export type Leaderboard = { best: RankRow[]; ratio: RankRow[]; converted: RankRow[]; placed: RankRow[]; target: RankRow[] };

@@ -8,7 +8,18 @@ import { deleteFromList } from "@/app/placement/actions";
  * Delete button for a row of the Companies or Drives list. Opens a
  * confirmation dialog; the record is deleted only after "Delete" is pressed.
  */
-export function DeleteRowButton({ kind, id, name }: { kind: "company" | "drive"; id: string; name: string }) {
+export function DeleteRowButton({
+  kind,
+  id,
+  name,
+  students = 0,
+}: {
+  kind: "company" | "drive";
+  id: string;
+  name: string;
+  /** Registered students on a drive: their records are erased and they are told. */
+  students?: number;
+}) {
   const dialog = useRef<HTMLDialogElement>(null);
   const router = useRouter();
   const [error, setError] = useState("");
@@ -47,6 +58,12 @@ export function DeleteRowButton({ kind, id, name }: { kind: "company" | "drive";
         <p>
           <strong>{name}</strong> will be permanently deleted, together with {linked}. This cannot be undone.
         </p>
+        {students > 0 && (
+          <p className="po-delete-warning" role="note">
+            {students === 1 ? "1 student is" : `${students} students are`} registered for this drive. Their applications, round
+            results and offers will be erased, and each is told the drive was removed. To keep their records, cancel the drive instead.
+          </p>
+        )}
         {error && (
           <p className="erp-form-error" role="alert">
             {error}

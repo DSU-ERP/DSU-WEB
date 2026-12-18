@@ -1,12 +1,12 @@
 "use client";
 // The Chief Placement Officer's team pages: every officer's performance,
 // the private leaderboard and one officer's drill-down.
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, Plus, Trophy } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, LoaderCircle, Plus, Trophy, X } from "lucide-react";
 import { saveTarget } from "@/app/placement/team/actions";
-import type { OfficerDetail, PeriodKind, RankRow, TeamOfficer, TeamState, Target } from "@/features/placement/lib/performance";
+import type { OfficerDetail, PeriodKind, RankRow, TargetMeasures, TeamOfficer, TeamState, Target } from "@/features/placement/lib/performance";
 import { AddApproach } from "./Outreach";
 import { ActivityLog, HiringList, MetricStrip, OutreachTable, TargetBars, UpcomingList, fmtDay, fmtDayYear, ratioDetail, ratioText } from "./PerformanceParts";
 
@@ -84,7 +84,7 @@ export function TeamPerformance({ state }: { state: TeamState }) {
                 </tr>
               </thead>
               <tbody>
-                {state.officers.map((o) => <OfficerRow key={o.id} o={o} cohort={p.cohort} minCohort={state.minCohort} />)}
+                {state.officers.map((o) => <OfficerRow key={o.id} o={o} cohort={p.cohort} kind={p.kind} minCohort={state.minCohort} />)}
               </tbody>
             </table>
           </div>
@@ -105,9 +105,9 @@ export function TeamPerformance({ state }: { state: TeamState }) {
   );
 }
 
-function OfficerRow({ o, cohort, minCohort }: { o: TeamOfficer; cohort: number; minCohort: number }) {
-  const [editing, setEditing] = useState(false);
+function OfficerRow({ o, cohort, kind, minCohort }: { o: TeamOfficer; cohort: number; kind: PeriodKind; minCohort: number }) {
   const m = o.metrics;
+  const period = kind === "week" ? "This week" : kind === "month" ? "This month" : null;
   return (
     <>
       <tr>
@@ -127,44 +127,90 @@ function OfficerRow({ o, cohort, minCohort }: { o: TeamOfficer; cohort: number; 
         <td className="pf-num">{m.placed}</td>
         <td className={`pf-num${m.followUpsOverdue ? " pf-late" : ""}`}>{m.followUpsOverdue}</td>
         <td className={`pf-num${m.followUpsMissed ? " pf-late" : ""}`}>{m.followUpsDue ? `${m.followUpsMissed} / ${m.followUpsDue}` : "—"}</td>
-        <td className="pf-num">{o.achievement ? `${o.achievement.percent}%` : "—"}</td>
-        <td><button type="button" className="pf-link" aria-expanded={editing} onClick={() => setEditing(!editing)}>{o.target ? "Edit target" : "Set target"}</button></td>
+        <td className="pf-num">
+          {o.achievement ? `${o.achievement.percent}%` : "—"}
+          {period && o.periodAchievement ? <div className="pf-small erp-muted">{period}: {o.periodAchievement.percent}%</div> : null}
+        </td>
+        <td><TargetDialog officerId={o.id} name={o.name} cohort={cohort} target={o.target} /></td>
       </tr>
-      {editing ? (
-        <tr className="pf-editor-row">
-          <td colSpan={15}><TargetForm officerId={o.id} name={o.name} cohort={cohort} target={o.target} onDone={() => setEditing(false)} /></td>
-        </tr>
-      ) : null}
     </>
   );
 }
+
+/** "Set target" opens the targets form in a window in the middle of the screen. */
+function TargetDialog({ officerId, name, cohort, target }: { officerId: string; name: string; cohort: number; target: Target }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  // A new key each time it opens, so the form starts from the saved numbers.
+  const [opened, setOpened] = useState(0);
+  const close = () => dialog.current?.close();
+  return (
+    <>
+      <button type="button" className="pf-link" aria-haspopup="dialog" onClick={() => { setOpened((n) => n + 1); dialog.current?.showModal(); }}>
+        {target ? "Edit target" : "Set target"}
+      </button>
+      <dialog ref={dialog} className="po-confirm pf-target-dialog" aria-labelledby={`pf-target-${officerId}`}>
+        <div className="pf-target-dialog-head">
+          <h2 id={`pf-target-${officerId}`}>Targets for {name}</h2>
+          <button type="button" className="pf-icon" aria-label="Close" onClick={close}><X size={18} aria-hidden /></button>
+        </div>
+        {opened ? <TargetForm key={opened} officerId={officerId} name={name} cohort={cohort} target={target} onDone={close} /> : null}
+      </dialog>
+    </>
+  );
+}
+
+type Scope = "year" | "month" | "week";
+const SCOPES: [Scope, string, string][] = [
+  ["year", "Yearly", "for the whole academic year"],
+  ["month", "Monthly", "for every month of the year"],
+  ["week", "Weekly", "for every week of the year (Monday to Sunday)"],
+];
+const ZERO: TargetMeasures = { companies: 0, offers: 0, placed: 0 };
+const pick = (t: TargetMeasures | undefined | null): TargetMeasures => ({ companies: t?.companies ?? 0, offers: t?.offers ?? 0, placed: t?.placed ?? 0 });
+const setCount = (t: TargetMeasures) => [t.companies, t.offers, t.placed].filter((n) => n > 0).length;
 
 export function TargetForm({ officerId, name, cohort, target, onDone }: { officerId: string; name: string; cohort: number; target: Target; onDone?: () => void }) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
-  const [t, setT] = useState({ companies: target?.companies ?? 0, offers: target?.offers ?? 0, placed: target?.placed ?? 0 });
+  const [scope, setScope] = useState<Scope>("year");
+  const [t, setT] = useState<Record<Scope, TargetMeasures>>({
+    year: pick(target), month: pick(target?.month ?? ZERO), week: pick(target?.week ?? ZERO),
+  });
   const label = `${cohort}-${String((cohort + 1) % 100).padStart(2, "0")}`;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(""); setSaved(false);
     start(async () => {
-      const result = await saveTarget(officerId, cohort, t);
+      const result = await saveTarget(officerId, cohort, { ...t.year, month: t.month, week: t.week });
       if (result.error) return setError(result.error);
       setSaved(true);
       router.refresh();
       onDone?.();
     });
   };
-  const field = (key: keyof typeof t, text: string) => (
+  const field = (key: keyof TargetMeasures, text: string) => (
     <label className="pf-field">{text}
-      <input type="number" min={0} max={100000} inputMode="numeric" value={t[key]} onChange={(e) => setT({ ...t, [key]: Number(e.target.value) })} />
+      <input
+        type="number" min={0} max={key === "companies" ? 10000 : 100000} inputMode="numeric" value={t[scope][key]}
+        onChange={(e) => setT({ ...t, [scope]: { ...t[scope], [key]: Number(e.target.value) } })}
+      />
     </label>
   );
+  const [, , scopeText] = SCOPES.find(([k]) => k === scope)!;
   return (
-    <form className="pf-editor" onSubmit={submit} aria-label={`Target for ${name}`}>
-      <p className="pf-small erp-muted">{name}&apos;s targets for {label}. Leave a number at 0 to not track it.</p>
+    <form className="pf-editor" onSubmit={submit} aria-label={`Targets for ${name}`}>
+      <div className="pf-filters pf-target-scopes" role="group" aria-label="Target period">
+        {SCOPES.map(([k, text]) => (
+          <button key={k} type="button" aria-pressed={scope === k} onClick={() => setScope(k)}>
+            {text}{setCount(t[k]) ? <span className="pf-small"> · {setCount(t[k])} set</span> : null}
+          </button>
+        ))}
+      </div>
+      <p className="pf-small erp-muted">
+        {name}&apos;s targets {scopeText}, in {label}. Leave a number at 0 to not track it.
+      </p>
       <div className="pf-form">
         {field("companies", "Companies converted")}
         {field("offers", "Offers")}
@@ -173,7 +219,7 @@ export function TargetForm({ officerId, name, cohort, target, onDone }: { office
       {error ? <p className="pf-error" role="alert">{error}</p> : null}
       {saved && !onDone ? <p className="pf-small" role="status">Saved.</p> : null}
       <div className="pf-editor-actions">
-        <button type="submit" className="erp-primary pf-button" disabled={pending}>{pending ? <LoaderCircle size={14} className="pf-spin" aria-hidden /> : null} Save target</button>
+        <button type="submit" className="erp-primary pf-button" disabled={pending}>{pending ? <LoaderCircle size={14} className="pf-spin" aria-hidden /> : null} Save targets</button>
         {onDone ? <button type="button" className="erp-secondary" onClick={onDone} disabled={pending}>Cancel</button> : null}
       </div>
     </form>

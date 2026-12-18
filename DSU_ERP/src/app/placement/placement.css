@@ -3897,3 +3897,16 @@ html:has(.po-shell) {
 
 /* Confirmation dialogs sit in the middle of the screen. */
 dialog.po-confirm[open] { position: fixed; inset: 0; margin: auto; height: fit-content; max-height: calc(100dvh - 2rem); }
+
+/* Deleting a drive with registered students: the cost is spelled out. */
+.po-delete-warning {
+  margin: 0.75rem 0;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid color-mix(in oklab, #9e3030 45%, transparent);
+  border-radius: 0.3125rem;
+  background: color-mix(in oklab, #9e3030 8%, transparent);
+  color: #7a2424;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.po-dark .po-delete-warning { color: #f2b8b8; }

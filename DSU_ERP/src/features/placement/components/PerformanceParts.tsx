@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronUp, LoaderCircle } from "lucide-react";
 import { loadOutreach, removeOutreach, updateOutreach } from "@/app/placement/outreach/actions";
 import type {
-  Achievement, ActivityItem, Channel, HiringItem, Metrics, OutreachEntry, OutreachStatus, Ratio, Target, Upcoming,
+  Achievement, ActivityItem, Channel, HiringItem, Metrics, OutreachEntry, OutreachStatus, Ratio, TargetMeasures, Upcoming,
 } from "@/features/placement/lib/performance";
 
 export const STATUS: Record<OutreachStatus, string> = {
@@ -105,9 +105,11 @@ export function HiringList({ items, names }: { items: HiringItem[]; names?: Map<
   );
 }
 
-export function TargetBars({ target, year, achievement }: { target: Target; year: Metrics; achievement: Achievement }) {
+export function TargetBars({
+  target, year, achievement, empty = "No target set for this academic year yet.",
+}: { target: TargetMeasures | null | undefined; year: Metrics; achievement: Achievement | undefined; empty?: string }) {
   if (!target || (!target.companies && !target.offers && !target.placed))
-    return <p className="erp-muted pf-small">No target set for this academic year yet.</p>;
+    return <p className="erp-muted pf-small">{empty}</p>;
   const rows: [string, number, number][] = [
     ["Companies converted", year.converted, target.companies],
     ["Offers", year.offers, target.offers],

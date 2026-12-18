@@ -260,15 +260,7 @@ export default async function DrivePage({
       </section>
       {/* Only the officer who posted the drive, or the Chief, may delete it (the database enforces this too). */}
       {(drive.submitted_by ? drive.submitted_by === session.id : false) || (await insightsAllowed()) ? (
-        // A drive with registrations keeps its history; it is cancelled, not deleted.
-        count("registered") > 0 ? (
-          <p className="po-note" role="note">
-            This drive has {count("registered")} registered {count("registered") === 1 ? "student" : "students"}, so it cannot be
-            deleted. To stop it, set its status to Cancelled under Role details.
-          </p>
-        ) : (
-          <DeleteRecord kind="drive" record={drive} back="/placement/drives" />
-        )
+        <DeleteRecord kind="drive" record={drive} back="/placement/drives" students={count("registered")} />
       ) : null}
       {/* The full list sits last, closed until opened (or while a search, filter or page is chosen). */}
       <StudentsList

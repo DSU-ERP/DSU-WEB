@@ -23,11 +23,14 @@ async function chiefPost<T>(path: string, body: unknown): Promise<{ data?: T; er
 
 const count = (v: unknown, max: number) => Math.max(0, Math.min(max, Math.trunc(Number(v) || 0)));
 
-/** Sets one officer's targets for an academic year. */
-export async function saveTarget(officerId: string, cohort: number, t: { companies: number; offers: number; placed: number }) {
+type Measures = { companies: number; offers: number; placed: number };
+const measures = (t: Measures) => ({ companies: count(t.companies, 10000), offers: count(t.offers, 100000), placed: count(t.placed, 100000) });
+
+/** Sets one officer's targets for an academic year: the year's, and every month's and week's. */
+export async function saveTarget(officerId: string, cohort: number, t: Measures & { month: Measures; week: Measures }) {
   if (!UUID.test(officerId) || !Number.isInteger(cohort)) return { error: "That officer does not exist." };
   return chiefPost(`/placement/team/targets/${officerId}`, {
-    cohort, companies: count(t.companies, 10000), offers: count(t.offers, 100000), placed: count(t.placed, 100000),
+    cohort, ...measures(t), month: measures(t.month), week: measures(t.week),
   });
 }
 

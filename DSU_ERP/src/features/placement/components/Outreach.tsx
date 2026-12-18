@@ -62,6 +62,18 @@ export function PlacementOutreach({ state }: { state: OutreachState }) {
         <section className="erp-panel" aria-labelledby="pf-target">
           <h2 id="pf-target">My target for {summary.cohortLabel}</h2>
           <TargetBars target={summary.target} year={summary.year.metrics} achievement={summary.achievement} />
+          {summary.target?.month ? (
+            <>
+              <h3 className="pf-target-period">This month</h3>
+              <TargetBars target={summary.target.month} year={summary.month.metrics} achievement={summary.month.achievement} empty="No monthly target set." />
+            </>
+          ) : null}
+          {summary.target?.week ? (
+            <>
+              <h3 className="pf-target-period">This week</h3>
+              <TargetBars target={summary.target.week} year={summary.week.metrics} achievement={summary.week.achievement} empty="No weekly target set." />
+            </>
+          ) : null}
         </section>
         <section className="erp-panel" aria-labelledby="pf-next">
           <h2 id="pf-next">Coming up</h2>

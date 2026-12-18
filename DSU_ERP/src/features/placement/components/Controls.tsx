@@ -374,10 +374,13 @@ export function DeleteRecord({
   kind,
   record,
   back,
+  students = 0,
 }: {
   kind: "company" | "drive";
   record: Row;
   back: string;
+  /** Registered students on a drive: their records are erased and they are told. */
+  students?: number;
 }) {
   const name = String(record.name || record.title);
   return (
@@ -388,6 +391,12 @@ export function DeleteRecord({
         registrations, round results and offers. Type <strong>{name}</strong> to
         confirm.
       </p>
+      {students > 0 && (
+        <p className="po-delete-warning" role="note">
+          {students === 1 ? "1 student is" : `${students} students are`} registered for this drive. Their applications, round results
+          and offers will be erased, and each is told the drive was removed. To keep their records, cancel the drive instead.
+        </p>
+      )}
       <ChangeForm
         action={`${kind}.delete`}
         base={{ id: record.id, revision: record.revision }}
