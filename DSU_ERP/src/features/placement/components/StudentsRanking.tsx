@@ -127,9 +127,7 @@ export function RankingFilters({ overview, query }: { overview: RankingOverview;
       </label>
       {select("batch", "Batch", overview.options.batches.map((b) => [b, b]), "All batches")}
       {select("department", "Department", overview.options.departments.map((d) => [d.code, departmentLabel(d.code, d.name)]), "All departments")}
-      {select("semester", "Semester", overview.options.semesters.map((s) => [s, s]), "All semesters")}
       {select("evidence", "Evidence", [["complete", "Complete"], ["partial", "Partial"], ["pending", "Pending"]], "Any evidence")}
-      {select("updated", "Evidence updated", [["7", "Within 7 days"], ["30", "Within 30 days"], ["older", "Older or never"]], "Any time")}
       {select("show", "Students shown", [["all", "Include not ranked"]], "Ranked only")}
       <Link className="erp-secondary" href={rankingHref({ kind, topic: query.topic })}>Reset filters</Link>
     </LiveFilterForm>

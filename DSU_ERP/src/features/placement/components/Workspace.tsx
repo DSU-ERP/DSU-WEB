@@ -40,11 +40,6 @@ const ICONS: Record<string, LucideIcon> = {
   tools: Wrench,
 };
 
-const WIDTH = { min: 200, max: 380, initial: 246, step: 16 };
-const clampWidth = (w: number) =>
-  Math.min(WIDTH.max, Math.max(WIDTH.min, Math.round(w)));
-const uiScale = () =>
-  parseFloat(getComputedStyle(document.documentElement).fontSize) / 16 || 1;
 
 /** "Asha Rao" -> "AR"; a single word gives its first letter. */
 const initials = (name: string) =>
@@ -88,13 +83,7 @@ export function Workspace({
 
   const [collapsed, setCollapsed] = useState(false),
     [theme, setTheme] = useState("light"),
-    [width, setWidth] = useState(WIDTH.initial),
-    [resizing, setResizing] = useState(false),
     [isMobile, setIsMobile] = useState(false);
-
-  const drag = useRef<{ x: number; w: number; scale: number } | null>(null);
-  const latest = useRef(width);
-  useEffect(() => { latest.current = width; }, [width]);
 
   // Preferences are read after mount so the server and first client render
   // agree; stored values are validated before use.
@@ -104,9 +93,6 @@ export function Workspace({
         localStorage.getItem("dsu-placement-theme") === "dark" ? "dark" : "light",
       );
       setCollapsed(localStorage.getItem("dsu-placement-collapsed") === "true");
-      const stored = Number(localStorage.getItem("dsu-placement-sidebar-width"));
-      if (Number.isFinite(stored) && stored >= WIDTH.min && stored <= WIDTH.max)
-        setWidth(stored);
     } catch {}
   }, []);
 
@@ -123,9 +109,6 @@ export function Workspace({
   }, []);
 
 
-  const saveWidth = (w: number) => {
-    try { localStorage.setItem("dsu-placement-sidebar-width", String(w)); } catch {}
-  };
   const toggleTheme = () => {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
@@ -139,12 +122,6 @@ export function Workspace({
     const next = !collapsed;
     setCollapsed(next);
     try { localStorage.setItem("dsu-placement-collapsed", String(next)); } catch {}
-  };
-
-  const resizeTo = (w: number) => {
-    const next = clampWidth(w);
-    setWidth(next);
-    saveWidth(next);
   };
 
   const navigation = (mobile = false) => (
@@ -196,8 +173,7 @@ export function Workspace({
 
   return (
     <div
-      className={`erp-shell po-shell po-${theme}${collapsed && !isMobile ? " po-collapsed" : ""}${resizing ? " po-resizing" : ""}${mobileOpen ? " po-mobile-open" : ""}`}
-      style={{ "--po-sidebar-w": `${width / 16}rem` } as React.CSSProperties}
+      className={`erp-shell po-shell po-${theme}${collapsed && !isMobile ? " po-collapsed" : ""}${mobileOpen ? " po-mobile-open" : ""}`}
     >
       <a href="#placement-content" className="po-skip">
         Skip to content
@@ -227,57 +203,6 @@ export function Workspace({
             </button>
           </form>
         </div>
-        {!collapsed && !isMobile && (
-          <div
-            className="po-resize"
-            role="separator"
-            aria-orientation="vertical"
-            aria-label="Resize sidebar"
-            aria-controls="placement-sidebar"
-            aria-valuemin={WIDTH.min}
-            aria-valuemax={WIDTH.max}
-            aria-valuenow={width}
-            tabIndex={0}
-            title="Drag to resize the sidebar. Double-click to reset."
-            onPointerDown={(e) => {
-              if (e.button !== 0) return;
-              e.preventDefault();
-              drag.current = { x: e.clientX, w: width, scale: uiScale() };
-              e.currentTarget.setPointerCapture(e.pointerId);
-              setResizing(true);
-            }}
-            onPointerMove={(e) => {
-              const d = drag.current;
-              if (d) setWidth(clampWidth(d.w + (e.clientX - d.x) / d.scale));
-            }}
-            onPointerUp={(e) => {
-              if (!drag.current) return;
-              drag.current = null;
-              setResizing(false);
-              if (e.currentTarget.hasPointerCapture(e.pointerId))
-                e.currentTarget.releasePointerCapture(e.pointerId);
-              saveWidth(latest.current);
-            }}
-            onPointerCancel={() => {
-              drag.current = null;
-              setResizing(false);
-              saveWidth(latest.current);
-            }}
-            onDoubleClick={() => resizeTo(WIDTH.initial)}
-            onKeyDown={(e) => {
-              const moves: Record<string, number> = {
-                ArrowLeft: width - WIDTH.step,
-                ArrowRight: width + WIDTH.step,
-                Home: WIDTH.min,
-                End: WIDTH.max,
-              };
-              if (e.key in moves) {
-                e.preventDefault();
-                resizeTo(moves[e.key]);
-              }
-            }}
-          />
-        )}
       </aside>
       {/* Mobile/tablet overlay drawer (dialog) */}
       <dialog
