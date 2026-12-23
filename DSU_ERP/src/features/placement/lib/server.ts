@@ -4,7 +4,7 @@ import { backendApi } from "@/shared/http/backend";
 import { CampusError } from "@/shared/http/errors";
 import { signInAgain, userSession } from "@/shared/auth/session";
 import { workspaceAccess } from "@/shared/auth/workspace";
-import type { Json, OfficerSession, Query } from "./types";
+import type { Json, OfficerSession, Query, Report } from "./types";
 import type {
   CategoriesResponse,
   CategoryId,
@@ -31,6 +31,15 @@ export async function placementRead<T>(
       signInAgain(error);
     throw error;
   }
+}
+/** Every active company: the first page tells how many there are, the rest load together. */
+export async function activeCompanies(): Promise<Report> {
+  const page = (n: number) => placementRead<Report>("companies", { active: "true", limit: "100", ...(n > 1 ? { page: String(n) } : {}) });
+  const first = await page(1);
+  const rest = await Promise.all(
+    Array.from({ length: Math.max(0, Math.ceil(first.pagination.total / 100) - 1) }, (_, i) => page(i + 2)),
+  );
+  return { ...first, rows: [first, ...rest].flatMap((r) => r.rows) };
 }
 /** Placement-Officer ('full') accounts see Insights; Placement ('standard') ones do not. The API enforces it too. */
 export async function insightsAllowed() {

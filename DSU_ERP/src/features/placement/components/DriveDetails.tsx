@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { label, text, type Report, type Row } from "../lib/types";
 import { DriveEditor } from "./DriveEditor";
+import { companyChoices } from "@/app/placement/actions";
 import { formatDate } from "@/shared/dates/format";
 
 const blank = (value: unknown) => value === null || value === undefined || value === "";
@@ -30,9 +31,27 @@ export function DriveDetails({
 }: {
   drive: Row;
   company: unknown;
-  editor?: { companies: Row[]; options: Report["options"]; note?: string };
+  editor?: { options: Report["options"]; note?: string };
 }) {
   const [editing, setEditing] = useState(false);
+  // The other companies load when the editor opens; until then (or if that
+  // fails) the drive's own company is the choice, so saving always works.
+  const [choices, setChoices] = useState<Row[] | null>(null);
+  const [choicesError, setChoicesError] = useState("");
+  useEffect(() => {
+    if (!editing || choices) return;
+    let open = true;
+    const failed = () => { if (open) setChoicesError("The other companies could not be loaded. This drive's company is kept; close and choose Edit again to change it."); };
+    companyChoices().then((result) => {
+      if (!open) return;
+      if (result.error) return failed();
+      setChoicesError("");
+      setChoices(result.companies);
+    }, failed);
+    return () => { open = false; };
+  }, [editing, choices]);
+  const own = { id: drive.company_id, name: choices ? `${text(company)} (inactive)` : text(company) } as Row;
+  const companies = choices?.some((c) => c.id === drive.company_id) ? choices : [own, ...(choices ?? [])];
   const section = useRef<HTMLElement>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const opened = useRef(false);
@@ -113,7 +132,8 @@ export function DriveDetails({
       {editor && editing ? (
         <>
           {editor.note && <p className="erp-muted">{editor.note}</p>}
-          <DriveEditor drive={drive} companies={editor.companies} options={editor.options} onSaved={() => setEditing(false)} />
+          {choicesError && <p className="erp-muted" role="status">{choicesError}</p>}
+          <DriveEditor drive={drive} companies={companies} options={editor.options} onSaved={() => setEditing(false)} />
         </>
       ) : (
       <>

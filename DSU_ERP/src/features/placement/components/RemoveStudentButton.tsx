@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { UserMinus } from "lucide-react";
 import { removeStudent } from "@/app/placement/company-actions";
 
@@ -13,7 +12,6 @@ export function RemoveStudentButton({ studentId, driveId, name, status, applied 
   studentId: string; driveId: string; name: string; status: string; applied: boolean;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const router = useRouter();
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const close = () => {
@@ -51,7 +49,6 @@ export function RemoveStudentButton({ studentId, driveId, name, status, applied 
               const result = await removeStudent(driveId, studentId);
               if (!result.ok) return setError(result.error);
               dialog.current?.close();
-              router.refresh();
             })}>
             {pending ? "Removing…" : "Remove"}
           </button>

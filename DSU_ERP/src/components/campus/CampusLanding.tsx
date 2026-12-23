@@ -38,7 +38,7 @@ export function CampusLanding() {
         <div className="cp-hero-media" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img className="cp-hero-photo" src="/assets/landing/photos/campus-twilight.webp"
-            srcSet="/assets/landing/photos/campus-twilight-900.webp 900w, /assets/landing/photos/campus-twilight-1672.webp 1672w, /assets/landing/photos/campus-twilight.webp 2508w"
+            srcSet="/assets/landing/photos/campus-twilight-900.webp 900w, /assets/landing/photos/campus-twilight-1280.webp 1280w, /assets/landing/photos/campus-twilight-1672.webp 1672w, /assets/landing/photos/campus-twilight.webp 2508w"
             sizes="100vw" width="2508" height="1411" fetchPriority="high" decoding="async" alt=""/>
           <div className="cp-hero-scrim"/>
         </div>
@@ -71,7 +71,7 @@ export function CampusLanding() {
             <figure className="cp-steps-photo">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src="/assets/landing/photos/internship-900.webp" srcSet="/assets/landing/photos/internship-900.webp 900w, /assets/landing/photos/internship.webp 1750w"
-                sizes="(max-width: 60rem) 100vw, 36vw" width="1750" height="1394" loading="lazy" decoding="async"
+                sizes="(max-width: 40rem) 75vw, (max-width: 60rem) 100vw, 36vw" width="1750" height="1394" loading="lazy" decoding="async"
                 alt="A mentor guiding students through work on a laptop"/>
             </figure>
           </header>
@@ -122,7 +122,7 @@ export function CampusLanding() {
           <div className="cp-close-media" aria-hidden="true">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/landing/photos/campus-twilight-1672.webp"
-              srcSet="/assets/landing/photos/campus-twilight-900.webp 900w, /assets/landing/photos/campus-twilight-1672.webp 1672w, /assets/landing/photos/campus-twilight.webp 2508w"
+              srcSet="/assets/landing/photos/campus-twilight-900.webp 900w, /assets/landing/photos/campus-twilight-1280.webp 1280w, /assets/landing/photos/campus-twilight-1672.webp 1672w, /assets/landing/photos/campus-twilight.webp 2508w"
               sizes="100vw" width="1672" height="941" loading="lazy" decoding="async" alt=""/>
           </div>
           <div className="cp-container cp-hero-wide cp-close-body">
@@ -131,7 +131,7 @@ export function CampusLanding() {
               <p className="cp-lede">Access DSU&rsquo;s intelligent placement ecosystem, where talent meets opportunity. Powered by AI Factory DSU.</p>
             </div>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img className="cp-seal" src="/assets/college/dsu-seal-crest.png" alt="Seal of Dayananda Sagar University" width="192" height="192" loading="lazy" decoding="async"/>
+            <img className="cp-seal" src="/assets/college/dsu-seal-crest.webp" alt="Seal of Dayananda Sagar University" width="192" height="192" loading="lazy" decoding="async"/>
           </div>
         </div>
       </section>
@@ -141,7 +141,7 @@ export function CampusLanding() {
       <div className="cp-container cp-hero-wide cp-footer-grid">
         <div className="cp-footer-brand">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/assets/college/dsu-official-logo.png" alt="Dayananda Sagar University" width="2579" height="828" loading="lazy"/>
+          <img src="/assets/college/dsu-official-logo-480.webp" alt="Dayananda Sagar University" width="2579" height="828" loading="lazy"/>
           <p className="cp-label">Bengaluru, India</p>
         </div>
         <p className="cp-colophon">© Dayananda Sagar University</p>

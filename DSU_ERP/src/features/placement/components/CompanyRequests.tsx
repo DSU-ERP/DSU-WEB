@@ -53,7 +53,6 @@ export function RequestReview({ request }: { request: DriveRequest }) {
       router.push(`/placement/drives/${result.data.driveId}`);
     } else {
       setDone(decision === "return" ? "Returned to the company with your comment." : "Request not approved. The company has been told why.");
-      router.refresh();
     }
   };
   // After a decision the refreshed request is no longer "submitted"; keep the
@@ -108,7 +107,6 @@ export function RequestReview({ request }: { request: DriveRequest }) {
 
 /** A live drive's audience and whether applicants are shared with the company. */
 export function DriveAudiencePanel({ driveId, state }: { driveId: string; state: AudienceState }) {
-  const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [spec, setSpec] = useState<AudienceSpec>(() =>
     initialSpec(state.rules, state.changes),
@@ -132,7 +130,6 @@ export function DriveAudiencePanel({ driveId, state }: { driveId: string; state:
     if (!result.ok) return setError(result.error);
     setMessage(`Audience saved: ${result.data.audience} students. ${result.data.notified} newly reached student account${result.data.notified === 1 ? " was" : "s were"} notified.`);
     setEditing(false);
-    router.refresh();
   };
   const release = async (value: boolean) => {
     if (value && !window.confirm(`Share ${state.consenting} consenting applicant${state.consenting === 1 ? "" : "s"} with the company? They will see name, USN, branch, batch, CGPA, backlogs, status, college email, phone and resume.`)) return;
@@ -149,7 +146,6 @@ export function DriveAudiencePanel({ driveId, state }: { driveId: string; state:
     }
     if (!result.ok) return setError(result.error);
     setMessage(value ? `Shared ${result.data.shared} applicant${result.data.shared === 1 ? "" : "s"} with the company.` : "The company can no longer see applicants for this drive.");
-    router.refresh();
   };
   return (
     <section className="erp-panel cp-drive-audience" aria-labelledby="cp-drive-audience-title">
@@ -226,7 +222,6 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
   /** False on an existing company's page: invitations are only for new companies (Companies → Invite a company). */
   canInvite?: boolean;
 }) {
-  const router = useRouter();
   const [email, setEmail] = useState(defaultEmail || "");
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
@@ -249,7 +244,6 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
     }
     if (!result.ok) return setError(result.error);
     setInvite(result.data);
-    router.refresh();
   };
   const copy = async () => {
     if (!invite) return;
@@ -267,7 +261,6 @@ export function CompanyAccessPanel({ companyId, companyName, defaultEmail, acces
     try {
       const result = await fn();
       if (!result.ok) setError(result.error || "The change could not be saved.");
-      else router.refresh();
     } catch {
       setError(FAILED);
     } finally {

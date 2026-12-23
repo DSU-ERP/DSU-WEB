@@ -18,7 +18,6 @@ const FAILED = "That could not be saved. Check your connection and try again.";
 
 /** The owner's decision on a publish request. Only the owner sees it. */
 export function ApprovalDecision({ id, revision, kind }: { id: string; revision: number; kind: ApprovalRow["kind"] }) {
-  const router = useRouter();
   const [comment, setComment] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -37,7 +36,6 @@ export function ApprovalDecision({ id, revision, kind }: { id: string; revision:
             ? "The details changed after this was sent, so nothing was published. The officer has been asked to send it again."
             : decision === "changes" ? "Sent back with your comment." : "Rejected. The officer has been told why.",
       );
-      router.refresh();
     } catch {
       setError(FAILED);
     } finally {
@@ -75,7 +73,6 @@ export function ApprovalDecision({ id, revision, kind }: { id: string; revision:
 }
 
 export function WithdrawApproval({ id }: { id: string }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   return (
@@ -91,7 +88,6 @@ export function WithdrawApproval({ id }: { id: string }) {
           try {
             const result = await withdrawApproval(id);
             if (!result.ok) setError(result.error);
-            else router.refresh();
           } catch {
             setError(FAILED);
           } finally {
@@ -155,7 +151,6 @@ export function SubmitDriveForApproval({ driveId, owner, pendingId }: { driveId:
 }
 
 function Handover({ data, officers }: { data: CompanyOwnership; officers: { id: string; name: string }[] }) {
-  const router = useRouter();
   const [to, setTo] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState("");
@@ -166,7 +161,6 @@ function Handover({ data, officers }: { data: CompanyOwnership; officers: { id: 
     try {
       const result = await fn();
       if (!result.ok) setError(result.error || FAILED);
-      else router.refresh();
     } catch {
       setError(FAILED);
     } finally {

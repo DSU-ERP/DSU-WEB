@@ -119,8 +119,10 @@ export function ChangeForm({
     if (state.success) {
       // A saved form starts fresh, as before; a failed one keeps every entry.
       formRef.current?.reset();
-      if (destination) router.push(destination.replace(":id", state.id || ""));
-      else router.refresh();
+      // The save's answer already carries this page refreshed (the action
+      // revalidates it), so only navigate when the record lives elsewhere.
+      const to = destination?.replace(":id", state.id || "");
+      if (to && to !== window.location.pathname) router.push(to);
       saved.current?.();
     }
   }, [state, destination, router]);

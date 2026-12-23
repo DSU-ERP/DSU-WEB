@@ -1,7 +1,6 @@
 "use client";
 import { useRef, useState } from "react";
 import { FileText, RefreshCw, X } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { readSheet, shortlistRound } from "@/app/placement/company-actions";
 import { usnsFrom, type RoundPlanRow, type ShortlistMatch } from "@/features/placement/lib/rounds";
 
@@ -17,7 +16,6 @@ const CHANNELS = { drive: "As set on this drive", both: "Dashboard and email", a
  * round can then be scheduled.
  */
 export function ShortlistForm({ driveId, row, onClose, complete = false }: { driveId: string; row: RoundPlanRow; onClose: () => void; complete?: boolean }) {
-  const router = useRouter();
   const [text, setText] = useState("");
   const [restChoice, setRest] = useState<keyof typeof REST>("keep");
   const rest: keyof typeof REST = complete ? "fail" : restChoice;
@@ -47,7 +45,6 @@ export function ShortlistForm({ driveId, row, onClose, complete = false }: { dri
       if (!result.ok) return setError(result.error);
       if (apply) {
         setDone(`${row.name}: ${plural(result.data.pass.length, "student")} cleared${rest === "keep" ? "" : `, ${result.data.rest.length} ${rest === "fail" ? "not selected" : "absent"}`}. Students have been notified.${complete ? (result.data.closed ? ` Nobody passed ${row.name}, so the drive is now closed.` : ` ${row.name} is complete.`) : ""}`);
-        router.refresh();
       } else setMatch(result.data);
     } catch {
       setError("The shortlist could not be checked. Try again.");

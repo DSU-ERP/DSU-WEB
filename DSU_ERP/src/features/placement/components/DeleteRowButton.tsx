@@ -1,6 +1,5 @@
 "use client";
 import { useRef, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { Trash2 } from "lucide-react";
 import { deleteFromList } from "@/app/placement/actions";
 
@@ -21,7 +20,6 @@ export function DeleteRowButton({
   students?: number;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const router = useRouter();
   const [error, setError] = useState("");
   const [pending, start] = useTransition();
   const close = () => {
@@ -85,7 +83,6 @@ export function DeleteRowButton({
                   return;
                 }
                 dialog.current?.close();
-                router.refresh();
               })
             }
           >

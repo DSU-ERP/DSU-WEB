@@ -102,7 +102,6 @@ type Stage = "approached" | "responded" | "interested";
 export function AddApproach({ companies, cohort, cohortLabel, today, onClose, officerId, officerName }: {
   companies: CompanyChoice[]; cohort: number; cohortLabel: string; today: string; onClose: () => void; officerId?: string; officerName?: string;
 }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
@@ -128,7 +127,6 @@ export function AddApproach({ companies, cohort, cohortLabel, today, onClose, of
       const result = await addOutreach({ companyId, status, channel, approachedOn, followUpOn, expectedHiringOn: hiring, notes, cohortYear: cohort, officerId, ...rec });
       if (result.error) return setError(result.error);
       onClose();
-      router.refresh();
     });
   };
 

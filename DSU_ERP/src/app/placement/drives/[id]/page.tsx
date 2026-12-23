@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/shared/dates/format";
 import { notFound } from "next/navigation";
-import { insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
+import { activeCompanies, insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
 import { label, queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
 import { RecordHeader, RecordStatus } from "@/features/placement/components/RecordHeader";
 import { companyOwnership } from "@/features/placement/lib/ownership";
@@ -37,23 +37,8 @@ export default async function DrivePage({
   const raw = await searchParams;
   const query = queryFrom(raw);
   const preselected = typeof raw.company === "string" && /^[0-9a-f-]{36}$/i.test(raw.company) ? raw.company : undefined;
-  const companies = await placementRead<Report>("companies", {
-    active: "true",
-    limit: "100",
-  });
-  for (
-    let page = 2;
-    page <= Math.ceil(companies.pagination.total / 100);
-    page++
-  ) {
-    const more = await placementRead<Report>("companies", {
-      active: "true",
-      limit: "100",
-      page: String(page),
-    });
-    companies.rows.push(...more.rows);
-  }
-  if (id === "new")
+  if (id === "new") {
+    const companies = await activeCompanies();
     return (
       <>
         <Link className="erp-back" href="/placement/drives">
@@ -63,6 +48,7 @@ export default async function DrivePage({
         <DriveCreator companies={companies.rows} options={companies.options} defaultCompany={preselected} />
       </>
     );
+  }
   const [report, audience, rounds] = await Promise.all([
     placementRead<Report>("drive", { ...query, id }),
     // Older backends have no audience endpoint; the drive page still works.
@@ -76,11 +62,6 @@ export default async function DrivePage({
   const pending = driveRequests.find((r) => r.status === "pending") ?? null;
   const approvedBy = driveRequests.find((r) => r.status === "approved" && r.kind === "drive") ?? null;
   const needsOwner = !!ownership?.owned && !ownership.mine && drive.published !== true && drive.status !== "cancelled";
-  if (!companies.rows.some((c) => c.id === drive.company_id))
-    companies.rows.unshift({
-      id: drive.company_id,
-      name: `${report.company} (inactive)`,
-    });
   // The walkthrough's steps, each from the drive's live figures.
   const counts = report.counts as Row;
   const count = (key: string) => Number(counts[key]) || 0;
@@ -188,7 +169,6 @@ export default async function DrivePage({
         drive={drive}
         company={report.company}
         editor={{
-          companies: companies.rows,
           options: report.options,
           note: audience?.audienceMode
             ? "This drive has a chosen audience. The CGPA, backlog and branch fields are shown to students for reference; who can apply is decided by the audience."

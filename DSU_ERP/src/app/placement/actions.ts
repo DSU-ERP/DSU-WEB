@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { randomUUID } from "node:crypto";
-import { placementMutate, placementRead, officerSession } from "@/features/placement/lib/server";
+import { activeCompanies, placementMutate, placementRead, officerSession } from "@/features/placement/lib/server";
 import { CampusError } from "@/shared/http/errors";
 import type { Row } from "@/features/placement/lib/types";
 export type MutationState = {
@@ -67,6 +67,18 @@ export async function changePlacement(
   }
   if (safeLeave) redirect(safeLeave);
   return state;
+}
+
+/** The company choices for the drive editor, read when an officer opens it. */
+export async function companyChoices(): Promise<{ companies: { id: string; name: string }[]; error: string }> {
+  await officerSession();
+  try {
+    const { rows } = await activeCompanies();
+    return { companies: rows.map((c) => ({ id: String(c.id), name: String(c.name ?? "") })), error: "" };
+  } catch (error) {
+    if (error instanceof CampusError) return { companies: [], error: error.message };
+    throw error;
+  }
 }
 
 /**

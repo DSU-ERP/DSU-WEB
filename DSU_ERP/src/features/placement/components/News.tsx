@@ -76,7 +76,6 @@ export function PlacementNews({ state, view = "open" }: { state: NewsState; view
       if (result.error) setError(result.error);
       // New openings join the list when the run is ready; reports stay in the list.
       if (!showOpen) open(null);
-      else router.refresh();
     });
 
   return (
@@ -101,7 +100,7 @@ export function PlacementNews({ state, view = "open" }: { state: NewsState; view
         </div>
       </div>
 
-      {adding && <NewsAdd inbox={state.inbox} onClose={() => setAdding(false)} onSaved={() => router.refresh()} />}
+      {adding && <NewsAdd inbox={state.inbox} onClose={() => setAdding(false)} />}
 
       <div className="po-news-status" role="status" aria-live="polite">
         {running ? (

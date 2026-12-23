@@ -20,10 +20,9 @@ const LINK_ONLY = /^\s*https?:\/\/\S+\s*$/i;
  * fills in the details, or type them in. Every draft is checked by the
  * officer before it is saved.
  */
-export function NewsAdd({ inbox, onClose, onSaved }: {
+export function NewsAdd({ inbox, onClose }: {
   inbox: { address: string; lastRunAt: string | null; lastError: string | null } | null | undefined;
   onClose: () => void;
-  onSaved: () => void;
 }) {
   const [input, setInput] = useState("");
   const [reading, setReading] = useState(false);
@@ -99,7 +98,6 @@ export function NewsAdd({ inbox, onClose, onSaved }: {
             onCancel={() => setDrafts((d) => d.filter((x) => x.key !== key))}
             onSaved={(final) => {
               setDrafts((d) => d.map((x) => (x.key === key ? { ...x, draft: final, saved: true } : x)));
-              onSaved();
             }}
           />
         ),

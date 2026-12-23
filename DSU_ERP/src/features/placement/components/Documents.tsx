@@ -57,8 +57,11 @@ export function Documents({ items }: { items: DocumentItem[] }) {
       setError("");
       const result = await deleteDocument(d.id);
       setBusy(null);
-      if (result.error) setError(result.error);
-      router.refresh();
+      if (result.error) {
+        setError(result.error);
+        // A failed delete refreshes nothing by itself; the file may already be gone.
+        router.refresh();
+      }
     });
 
   return (

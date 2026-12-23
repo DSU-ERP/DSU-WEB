@@ -167,7 +167,6 @@ const pick = (t: TargetMeasures | undefined | null): TargetMeasures => ({ compan
 const setCount = (t: TargetMeasures) => [t.companies, t.offers, t.placed].filter((n) => n > 0).length;
 
 export function TargetForm({ officerId, name, cohort, target, onDone }: { officerId: string; name: string; cohort: number; target: Target; onDone?: () => void }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -183,7 +182,6 @@ export function TargetForm({ officerId, name, cohort, target, onDone }: { office
       const result = await saveTarget(officerId, cohort, { ...t.year, month: t.month, week: t.week });
       if (result.error) return setError(result.error);
       setSaved(true);
-      router.refresh();
       onDone?.();
     });
   };

@@ -35,7 +35,6 @@ export function TeamReports({ reports, lastWeek, configured, report, thisWeek }:
       const result = await buildReport(weekStart);
       if (result.error) return setError(result.error);
       if (result.data) router.push(`/placement/team/reports?id=${result.data.id}`, { scroll: false });
-      router.refresh();
     });
   const hasLast = reports.some((r) => r.weekStart === lastWeek);
 

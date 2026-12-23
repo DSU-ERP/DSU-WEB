@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { useRouter } from "next/navigation";
 import { CalendarClock, CheckCircle2, MapPin, Video } from "lucide-react";
 import { completeRound, scheduleRound, selectRegisteredForRound1 } from "@/app/placement/company-actions";
 import { DateField } from "@/shared/dates/DateField";
@@ -13,7 +12,6 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
 // Each round of the drive: its schedule, who is waiting for it and how it went.
 // Saving tells the students awaiting the round and puts it in their calendar.
 export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: string; rounds: RoundPlanRow[]; closed: boolean }) {
-  const router = useRouter();
   const [editing, setEditing] = useState<number | null>(null);
   const [listing, setListing] = useState<number | null>(null);
   // "Complete round": the shortlist form in its completing mode.
@@ -47,7 +45,6 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
       if (!result.ok) return setError(result.error);
       setMessage(done(result.data.notified, result.data.told_unapplied ?? 0));
       setEditing(null);
-      router.refresh();
     } catch {
       setError(FAILED);
     } finally {
@@ -75,7 +72,6 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
       const result = await selectRegisteredForRound1(driveId);
       if (!result.ok) return setError(result.error);
       setMessage(`${plural(result.data.selected, "student")} selected for ${row.name} and told.`);
-      router.refresh();
     } catch {
       setError(FAILED);
     } finally {
@@ -91,7 +87,6 @@ export function RoundSchedulePanel({ driveId, rounds, closed }: { driveId: strin
       const result = await completeRound(driveId, row.round);
       if (!result.ok) return setError(result.error);
       setMessage(result.data.closed ? `${row.name} is complete. Nobody passed it, so the drive is now closed.` : `${row.name} is complete.`);
-      router.refresh();
     } catch {
       setError(FAILED);
     } finally {

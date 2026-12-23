@@ -8,9 +8,9 @@ export function CampusNav() {
         <Link href="/" className="cp-mark" aria-label="Dayananda Sagar University, home">
           {/* Official lockup, light variant for the night photograph. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="cp-mark-light" src="/assets/college/dsu-official-logo.png" alt="" width="2579" height="828"/>
+          <img className="cp-mark-light" src="/assets/college/dsu-official-logo-480.webp" alt="" width="2579" height="828"/>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="cp-mark-dark" src="/assets/college/dsu-official-logo-dark.png" alt="" width="2579" height="828"/>
+          <img className="cp-mark-dark" src="/assets/college/dsu-official-logo-dark-480.webp" alt="" width="2579" height="828"/>
         </Link>
       </div>
       <p className="cp-cobrand"><b>NVIDIA</b> AI Factory</p>

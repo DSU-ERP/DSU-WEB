@@ -1,7 +1,6 @@
 "use client";
 // Shared pieces of the outreach log and the Chief's team pages.
 import { Fragment, useMemo, useState, useTransition } from "react";
-import { useRouter } from "next/navigation";
 import { DateField } from "@/shared/dates/DateField";
 import { formatDate } from "@/shared/dates/format";
 import { ChevronDown, ChevronUp, LoaderCircle } from "lucide-react";
@@ -264,7 +263,6 @@ export function OutreachTable({ entries, today, officers, canDeleteAny = false }
 function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
   entry: OutreachEntry; today: string; officers?: { id: string; name: string }[]; canDelete: boolean; onDone: () => void;
 }) {
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState("");
   const [status, setStatus] = useState<OutreachStatus>(entry.recordedStatus);
@@ -300,7 +298,6 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
       });
       if (result.error) return setError(result.error);
       onDone();
-      router.refresh();
     });
   };
   const remove = () => {
@@ -309,7 +306,6 @@ function OutreachEditor({ entry, today, officers, canDelete, onDone }: {
       const result = await removeOutreach(entry.id);
       if (result.error) return setError(result.error);
       onDone();
-      router.refresh();
     });
   };
   const showHistory = () =>

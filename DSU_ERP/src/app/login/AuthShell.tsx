@@ -16,13 +16,13 @@ export function AuthShell({ children, headline }: { children: React.ReactNode; h
       <section className="ax-stage" aria-label="DSU and NVIDIA AI Factory">
         <div className="ax-scene-wrap" aria-hidden="true">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img className="ax-art" src="/assets/landing/photos/campus-twilight-1672.webp" srcSet="/assets/landing/photos/campus-twilight-900.webp 900w, /assets/landing/photos/campus-twilight-1672.webp 1672w, /assets/landing/photos/campus-twilight.webp 2508w" sizes="(max-width: 960px) 100vw, 55vw" alt="" fetchPriority="high" />
+          <img className="ax-art" src="/assets/landing/photos/campus-twilight-1672.webp" srcSet="/assets/landing/photos/campus-twilight-900.webp 900w, /assets/landing/photos/campus-twilight-1280.webp 1280w, /assets/landing/photos/campus-twilight-1672.webp 1672w, /assets/landing/photos/campus-twilight.webp 2508w" sizes="(max-width: 960px) 100vw, 55vw" alt="" fetchPriority="high" />
           <div className="ax-scene-shade" />
         </div>
         <div className="ax-stage-top">
           <Link href="/" className="ax-logo" aria-label="Dayananda Sagar University home">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/college/dsu-official-logo.png" alt="" width={2579} height={828} />
+            <img src="/assets/college/dsu-official-logo-480.webp" alt="" width={2579} height={828} />
           </Link>
           <FactoryLockup />
         </div>
