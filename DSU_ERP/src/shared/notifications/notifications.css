@@ -197,8 +197,8 @@
   font-size: 0.75rem;
 }
 /* The placement top bar strips button borders and, on phones, hides labels; the bell keeps its own. */
-.dsu-bell .dsu-notice-read,
-.dsu-bell .dsu-notices-all {
+.dsu-bell .dsu-bell-popover .dsu-notice-read,
+.dsu-bell .dsu-bell-popover .dsu-notices-all {
   border: 1px solid var(--n-line);
 }
 .dsu-bell .dsu-notice-read span {
