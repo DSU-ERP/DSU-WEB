@@ -33,9 +33,13 @@ import {
   metricName,
   metricText,
   normalizeHandle,
+  ownershipLabel,
   provenanceLabel,
   safeGitHubUrl,
+  sharingBlocks,
+  sharingBlockText,
   submittedSummary,
+  typedFigures,
   waitText,
   type LeetCodeFigures,
   type Platform,
@@ -60,7 +64,7 @@ const ICONS: Record<Platform, typeof CodeXml> = {
 };
 const DESCRIPTIONS: Record<Platform, string> = {
   github: "Public repositories, languages and contribution activity, read through a verified connection. Private repositories are never accessed.",
-  leetcode: "Your profile link. You can also add the problem counts and contest figures shown on your profile.",
+  leetcode: "Your profile link. Problem counts are read from your public LeetCode profile; until the first sync you can add them yourself.",
   hackerrank: "Your profile link. You can also list the badges and certificates shown on your profile.",
   linkedin: "A link to your public LinkedIn profile.",
   huggingface: "Public model, dataset and Space counts, read from the Hugging Face Hub for the username you enter.",
@@ -76,11 +80,11 @@ export function NameMatchBadge({ value }: { value: PlatformAccount["nameMatch"] 
   if (!value) return null;
   return value === "verified" ? (
     <Badge tone="good" title="Your LeetCode username or LeetCode profile name matches your name in the university record.">
-      <BadgeCheck size={11} aria-hidden="true" /> Verified
+      <BadgeCheck size={11} aria-hidden="true" /> Name matches
     </Badge>
   ) : (
     <Badge tone="warn" title="Your LeetCode username and profile name do not match your name in the university record. Add your name to your LeetCode profile; it is checked again at the next sync.">
-      <CircleHelp size={11} aria-hidden="true" /> Unverified
+      <CircleHelp size={11} aria-hidden="true" /> Name does not match
     </Badge>
   );
 }
@@ -135,7 +139,8 @@ function CardFrame({
 
 function LinkedFacts({ account }: { account: PlatformAccount }) {
   const profileUrl = safeHttps(account.profileUrl);
-  const figures = submittedSummary(account.platform, account.submitted);
+  const figures = submittedSummary(account.platform, typedFigures(account));
+  const name = PLATFORM_LABELS[account.platform];
   const metrics = account.metrics.map((m) => ({ m, text: metricText(m) })).filter((x) => x.text && !/\.top$/.test(x.m.metric));
   return (
     <dl className="st-si-facts">
@@ -158,7 +163,7 @@ function LinkedFacts({ account }: { account: PlatformAccount }) {
         <dt>Source</dt>
         <dd>
           {authMethodLabel(account)}
-          <span className="st-si-provenance">{provenanceLabel(account.ownership)}</span>
+          <span className="st-si-provenance">{ownershipLabel(account.ownership)}</span>
         </dd>
       </div>
       {figures.length > 0 && (
@@ -172,10 +177,10 @@ function LinkedFacts({ account }: { account: PlatformAccount }) {
       )}
       {metrics.length > 0 && (
         <div>
-          <dt>From the platform</dt>
+          <dt>Read from {name}</dt>
           <dd>
             {metrics.map(({ m, text }) => `${metricName(m)}: ${text}`).join(". ")}
-            <span className="st-si-provenance">{provenanceLabel(metrics[0].m.verification)}</span>
+            <span className="st-si-provenance">{provenanceLabel(metrics[0].m.verification)}, updated {dateText(metrics[0].m.collectedAt ?? account.lastSyncedAt, true)}</span>
           </dd>
         </div>
       )}
@@ -189,7 +194,47 @@ function LinkedFacts({ account }: { account: PlatformAccount }) {
   );
 }
 
-/** Refresh, officer visibility and disconnect, shared by every linked card. */
+/**
+ * Shown only while a setting keeps this platform from placement officers: says
+ * which one, and turns it on in one step. Without this a hidden account could
+ * never be shared again, and its score stays "Not shared".
+ */
+function SharingNotice({ platform, skills }: { platform: "github" | "leetcode"; skills: Skills }) {
+  const [error, setError] = useState("");
+  const blocks = sharingBlocks(skills.profile, platform);
+  if (!blocks.length) return null;
+  const name = PLATFORM_LABELS[platform];
+  return (
+    <div className="st-si-note st-si-note-warn" role="group" aria-label={`${name} is not shared`}>
+      <p>
+        <strong>Placement officers cannot see your {name}, so it does not count in your scores.</strong> {sharingBlockText(blocks, name).join(" ")}
+      </p>
+      <p>
+        {blocks.includes("consent")
+          ? "If you share, officers see your linked platforms with their figures, your projects and your coding activity."
+          : platform === "github"
+            ? "If you share, officers see your GitHub profile, its figures and your public projects."
+            : "If you share, officers see your LeetCode profile and its figures."}
+      </p>
+      <div className="st-actions">
+        <button
+          className="st-button"
+          disabled={skills.busy !== null}
+          onClick={async () => {
+            setError("");
+            const result = await skills.act(`${platform}-share`, () => skillsApi.share(platform));
+            if (!result.ok) setError(errorText(result.error));
+          }}
+        >
+          {skills.busy === `${platform}-share` ? "Sharing" : `Share ${name} with officers`}
+        </button>
+      </div>
+      <ErrorLine message={error} />
+    </div>
+  );
+}
+
+/** Refresh and disconnect, shared by every linked card. */
 function LinkedActions({
   account,
   skills,
@@ -362,7 +407,8 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
         )
       )}
       <div className="st-actions st-si-card-actions">
-        {!appUnavailable && !unavailable && (
+        {/* The skills profile offers the token only; onboarding also offers GitHub's own page. */}
+        {mode === "onboarding" && !appUnavailable && !unavailable && (
           <button className="st-button" disabled={busy} onClick={() => void connect()}>
             <FolderGit2 size={15} aria-hidden="true" />
             {skills.busy === "github-authorize" || navigating ? "Opening GitHub" : reconnect ? "Reconnect with GitHub" : "Connect with GitHub"}
@@ -370,7 +416,7 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
         )}
         {!unavailable && (
           <button
-            className="st-button st-button-secondary"
+            className={mode === "manage" ? "st-button" : "st-button st-button-secondary"}
             aria-expanded={tokenOpen}
             aria-controls="github-token-form"
             disabled={busy}
@@ -387,6 +433,7 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
   return (
     <CardFrame platform="github" account={account}>
       {linked && account && <LinkedFacts account={account} />}
+      {linked && mode === "manage" && <SharingNotice platform="github" skills={skills} />}
       {linked && account ? (
         <>
           {reconnect && options}
@@ -502,6 +549,7 @@ function LinkCard({ platform, skills, mode, account }: { platform: Exclude<Platf
       {linked && account && !editing && (
         <>
           <LinkedFacts account={account} />
+          {mode === "manage" && platform === "leetcode" && <SharingNotice platform="leetcode" skills={skills} />}
           <LinkedActions account={account} skills={skills} mode={mode} onEdit={() => setEditing(true)} setError={setError} />
         </>
       )}
@@ -762,7 +810,7 @@ export function PlatformStateList({ profile }: { profile: SkillsProfile }) {
               <strong>{PLATFORM_LABELS[platform]}</strong>
               {account?.state === "linked" && account.handle && <small>{account.handle}</small>}
               {account?.state === "linked" && platform === "leetcode" && <NameMatchBadge value={account.nameMatch} />}
-              {account?.state === "linked" && <small className="st-si-provenance">{provenanceLabel(account.ownership)}</small>}
+              {account?.state === "linked" && <small className="st-si-provenance">{ownershipLabel(account.ownership)}</small>}
             </span>
             <Badge tone={status.tone}>{status.label}</Badge>
           </li>

@@ -126,7 +126,16 @@ export type SkillsProfile = {
   onboarding: OnboardingStatus;
   visibility: Visibility;
   accounts: PlatformAccount[];
-  github: { repositories: Repository[]; featured: FeaturedProject[]; pinned: Repository[]; activity: SkillMetric[] };
+  github: {
+    /** At most 30, best first; repositoryCount is how many are synced. */
+    repositories: Repository[];
+    repositoryCount?: number;
+    featured: FeaturedProject[];
+    /** Repository ids the student saved, including any a GitHub pin replaces in `featured`. */
+    selected?: string[];
+    pinned: Repository[];
+    activity: SkillMetric[];
+  };
   summary: SkillSummary | null;
   readiness: { status: "descriptive"; items: ReadinessItem[] };
   revision: number;
@@ -356,7 +365,7 @@ const METRIC_NAMES: Record<string, string> = {
 export const metricName = (metric: Pick<SkillMetric, "metric" | "label">) => METRIC_NAMES[metric.metric] ?? metric.label ?? metric.metric;
 export const findMetric = (metrics: SkillMetric[] | undefined, key: string) => (metrics || []).find((m) => m.metric === key);
 
-export type ActivityRow = { key: string; label: string; value: string | null; note?: string; provenance: string };
+export type ActivityRow = { key: string; label: string; value: string | null; note?: string; provenance: string; updatedAt?: string | null };
 /**
  * Coding activity rows for the dashboard. Only values the backend stored are
  * shown; anything missing is "Unavailable", never an estimate.
@@ -367,11 +376,11 @@ export function activityRows(profile: Pick<SkillsProfile, "accounts" | "github">
   const fromActivity = (key: string, label: string, note?: string): ActivityRow => {
     const metric = findMetric(activity, key);
     const value = github ? metricText(metric) : null;
-    return { key, label, value, note: value ? note ?? metric?.note ?? undefined : undefined, provenance: value ? metric?.verification ?? "platform_verified" : "unavailable" };
+    return { key, label, value, note: value ? note ?? metric?.note ?? undefined : undefined, provenance: value ? metric?.verification ?? "platform_verified" : "unavailable", updatedAt: value ? metric?.collectedAt : null };
   };
   const repos = findMetric(github?.metrics, "repos.public");
   const rows: ActivityRow[] = [
-    { key: "repos.public", label: "Public repositories", value: github ? metricText(repos) : null, provenance: github && metricText(repos) ? repos!.verification : "unavailable" },
+    { key: "repos.public", label: "Public repositories", value: github ? metricText(repos) : null, provenance: github && metricText(repos) ? repos!.verification : "unavailable", updatedAt: github ? repos?.collectedAt : null },
     fromActivity("contributions.total_12m", "Contributions in the last 12 months"),
     fromActivity("activity.current_streak", "Current streak (days)", "Counted in UTC from the GitHub contribution calendar."),
     fromActivity("activity.longest_streak", "Longest streak (days)", "Counted in UTC from the GitHub contribution calendar."),
@@ -389,16 +398,45 @@ export function activityRows(profile: Pick<SkillsProfile, "accounts" | "github">
         : lines?.note ?? undefined
       : undefined,
     provenance: linesValue ? lines!.verification : "unavailable",
+    updatedAt: linesValue ? lines!.collectedAt : null,
   });
   const leetcode = profile.accounts.find((a) => a.platform === "leetcode" && a.state === "linked");
-  const solved = leetcode?.submitted && isCount((leetcode.submitted as LeetCodeFigures).solved) ? (leetcode.submitted as LeetCodeFigures).solved! : null;
+  // The count read from LeetCode wins; the one the student typed only stands in until a sync has it.
+  const synced = findMetric(leetcode?.metrics, "problems.solved");
+  const syncedText = metricText(synced);
+  const typed = leetcode?.submitted && isCount((leetcode.submitted as LeetCodeFigures).solved) ? (leetcode.submitted as LeetCodeFigures).solved! : null;
   rows.push({
     key: "leetcode.solved",
     label: "Coding problems solved (LeetCode)",
-    value: solved === null ? null : solved.toLocaleString("en-IN"),
-    provenance: solved === null ? "unavailable" : "student_submitted",
+    value: syncedText ?? (typed === null ? null : typed.toLocaleString("en-IN")),
+    provenance: syncedText ? synced!.verification : typed === null ? "unavailable" : "student_submitted",
+    updatedAt: syncedText ? synced!.collectedAt : null,
   });
   return rows;
+}
+
+// ---- Sharing with officers ------------------------------------------------------
+export type SharingBlock = "consent" | "account" | "platforms" | "projects";
+/** The settings that keep a linked platform from officers; same rule as the backend's ranking engine. */
+export function sharingBlocks(profile: Pick<SkillsProfile, "accounts" | "onboarding" | "visibility">, platform: Platform): SharingBlock[] {
+  const account = profile.accounts.find((a) => a.platform === platform && a.state === "linked");
+  if (!account) return [];
+  const blocks: SharingBlock[] = [];
+  if (!profile.onboarding?.consentedAt) blocks.push("consent");
+  if (!account.visible) blocks.push("account");
+  if (!profile.visibility.platforms) blocks.push("platforms");
+  if (platform === "github" && !profile.visibility.projects) blocks.push("projects");
+  return blocks;
+}
+/** Plain sentences naming what hides the platform. */
+export function sharingBlockText(blocks: readonly SharingBlock[], name: string): string[] {
+  const text: Record<SharingBlock, string> = {
+    consent: "You have not agreed to share your skills profile yet.",
+    account: `Your ${name} account is set to hidden.`,
+    platforms: "Your platform links and figures are set to hidden.",
+    projects: "Your projects are set to hidden.",
+  };
+  return blocks.map((block) => text[block]);
 }
 
 // ---- Officer preview ----------------------------------------------------------
@@ -508,14 +546,27 @@ export function placementPreview(profile: SkillsProfile): PlacementPreview {
 
 // ---- Featured projects ------------------------------------------------------
 export const FEATURED_LIMIT = 3;
-/** Toggle a repository in the student's selection, keeping order and the limit. */
-export function toggleFeatured(selected: string[], repoId: string, limit = FEATURED_LIMIT): { selected: string[]; full: boolean } {
+/**
+ * How the featured places are filled: GitHub pins first, then the student's
+ * choices that are not pinned already. `waiting` choices are saved but have no
+ * place while the pins hold it.
+ */
+export function featuredPlaces(selected: readonly string[], pinned: readonly string[], limit = FEATURED_LIMIT) {
+  const pins = Math.min(pinned.length, limit);
+  const extra = selected.filter((id) => !pinned.includes(id)).length;
+  const chosen = Math.min(extra, limit - pins);
+  return { pins, chosen, filled: pins + chosen, waiting: extra - chosen };
+}
+/** Toggle a repository in the student's selection, keeping order and the limit. Pinned repositories already use a place. */
+export function toggleFeatured(selected: string[], repoId: string, pinned: readonly string[] = [], limit = FEATURED_LIMIT): { selected: string[]; full: boolean } {
   if (selected.includes(repoId)) return { selected: selected.filter((id) => id !== repoId), full: false };
-  if (selected.length >= limit) return { selected, full: true };
+  if (selected.length >= limit || featuredPlaces(selected, pinned, limit).filled >= limit) return { selected, full: true };
   return { selected: [...selected, repoId], full: false };
 }
 export const studentSelected = (featured: FeaturedProject[]) =>
   featured.filter((f) => f.source === "student_selected").map((f) => String(f.repo.repoId));
+/** The student's saved choices. Older servers send only `featured`, where a pin can replace one. */
+export const savedSelection = (github: Pick<SkillsProfile["github"], "featured" | "selected">) => github.selected?.map(String) ?? studentSelected(github.featured);
 export const featuredSourceLabel = (source: FeaturedProject["source"]) => (source === "github_pinned" ? "Pinned on GitHub" : "Selected by you");
 
 // ---- Handles (mirror of backend normalizePlatformValue) ------------------------
@@ -677,6 +728,22 @@ export function checkFigures(
   return { ok: true, data: {} };
 }
 export const SUPPORTS_FIGURES: readonly Platform[] = ["leetcode", "hackerrank", "kaggle"];
+
+// Typed LeetCode figures and the synced metric that replaces each one.
+const SYNCED_FIGURES: Record<keyof LeetCodeFigures, string> = {
+  solved: "problems.solved", easy: "problems.easy", medium: "problems.medium", hard: "problems.hard",
+  contestRating: "contest.rating", contestsAttended: "contest.attended",
+};
+/** What the student typed, without figures the platform itself has since supplied. */
+export function typedFigures(account: Pick<PlatformAccount, "platform" | "submitted" | "metrics">): Submitted {
+  if (account.platform !== "leetcode") return account.submitted || {};
+  return Object.fromEntries(
+    Object.entries(account.submitted || {}).filter(([key]) => !metricText(findMetric(account.metrics, SYNCED_FIGURES[key as keyof LeetCodeFigures]))),
+  );
+}
+/** Who says this account is the student's. Kept apart from who supplied its figures. */
+export const ownershipLabel = (ownership: Provenance | string | null | undefined) =>
+  ownership === "student_submitted" ? "Username entered by you; ownership not checked" : ownership === "platform_verified" ? "Ownership confirmed by the platform" : provenanceLabel(ownership);
 
 /** Short human summary of what the student submitted, for cards and previews. */
 export function submittedSummary(platform: Platform, submitted: Submitted | null | undefined): string[] {

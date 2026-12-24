@@ -30,6 +30,8 @@ export const SECTIONS = {
 } as const;
 export type Section = keyof typeof SECTIONS;
 export const PACKAGES = ["regular", "dream", "super-dream", "mega"];
+/** Offers are filtered by package band, or as internships, which have a stipend and no band. */
+export const OFFER_CATEGORIES = [...PACKAGES, "internship"];
 // Suggested job categories; officers can also type their own.
 export const JOB_CATEGORIES = [
   "Software / IT",
@@ -46,7 +48,6 @@ export const JOB_CATEGORIES = [
   "Other",
 ];
 export const EMPLOYMENT_TYPES = ["full-time", "internship", "internship-ppo", "contract"];
-export const STATUSES = ["upcoming", "ongoing", "completed", "cancelled"];
 export const text = (value: unknown) =>
   value === null || value === undefined || value === ""
     ? "—"

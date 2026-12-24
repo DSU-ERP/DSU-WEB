@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, BriefcaseBusiness, CalendarClock, CalendarDays, CircleCheck, ClipboardList, FileText, Search, X } from "lucide-react";
 import { studentFetch } from "../lib/client";
+import { readBase64 } from "../lib/files";
 import { PageTitle, Metric, Empty, ErrorNote } from "./UI";
 import { applicationStage, deadlineLabel, statusText } from "../lib/progress";
 import { formatDate } from "@/shared/dates/format";
@@ -19,7 +20,7 @@ const filterFrom = (view?: string): Filter =>
   FILTERS.some(([value]) => value === view) ? (view as Filter) : "all";
 const closingSoon = (drive: Opportunity) => {
   const deadline = deadlineLabel(drive.registration_deadline);
-  return deadline.open && deadline.tone !== "neutral";
+  return !drive.held_at && deadline.open && deadline.tone !== "neutral";
 };
 const openForMe = (drive: Opportunity) =>
   !drive.application && drive.eligibility.eligible && deadlineLabel(drive.registration_deadline).open;
@@ -29,6 +30,8 @@ export type Opportunity = {
   title: string;
   description: string;
   status: string;
+  /** Set while the placement office has the drive on hold: visible, but closed to applications. */
+  held_at?: string | null;
   package_lpa: string | number;
   location: string | null;
   drive_date: string | null;
@@ -99,13 +102,6 @@ export async function openFile(id: string) {
   const { url } = await studentFetch<{ url: string }>(`files/${id}/link`);
   window.open(url, "_blank", "noopener,noreferrer");
 }
-const readBase64 = (file: File) =>
-  new Promise<string>((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
-    reader.onerror = () => reject(new Error("The file could not be read."));
-    reader.readAsDataURL(file);
-  });
 export type OpportunityList = {
   rows: Opportunity[];
   total: number;
@@ -169,7 +165,7 @@ export function PlacementBoard({
         : value === "closing"
           ? closingSoon(drive)
           : value === "open"
-            ? deadlineLabel(drive.registration_deadline).open
+            ? !drive.held_at && deadlineLabel(drive.registration_deadline).open
             : value === "selected"
               ? ["selected", "placed"].includes(String(drive.application?.status))
               : true;
@@ -370,7 +366,9 @@ export function PlacementBoard({
             const internship = drive.employment_type === "internship";
             const stage = drive.application ? applicationStage(drive.application, drive.rounds)?.label : null;
             const gaps = drive.eligibility.gaps.length;
-            const [state, status] = drive.application
+            const [state, status] = drive.held_at
+              ? ["blocked", drive.application ? `On hold · ${stage || "Applied"}` : "On hold"]
+              : drive.application
               ? ["applied", stage || "Applied"]
               : drive.eligibility.eligible && deadline.open
                 ? ["open", "Eligible"]
@@ -400,7 +398,8 @@ export function PlacementBoard({
                 </header>
                 <p className="st-co-role">{drive.title}</p>
                 {/* Not eligible: say why on the card itself, not only inside the drive. */}
-                {state === "blocked" && gaps > 0 && (
+                {drive.held_at && <p className="st-co-reason">The placement office has paused this drive.</p>}
+                {state === "blocked" && gaps > 0 && !drive.held_at && (
                   <p className="st-co-reason">
                     {drive.eligibility.gaps[0]}
                     {gaps > 1 ? ` (and ${gaps - 1} more reason${gaps === 2 ? "" : "s"})` : ""}
@@ -510,11 +509,19 @@ export function PlacementBoard({
                   label="Current stage"
                   value={
                     <span style={{ fontSize: 18 }}>
-                      {statusText(selected.application?.status || selected.status)}
+                      {selected.held_at && !selected.application ? "On hold" : statusText(selected.application?.status || selected.status)}
                     </span>
                   }
                 />
               </div>
+              {selected.held_at && (
+                <p className="st-hold-note" role="note">
+                  <strong>This drive is on hold.</strong>{" "}
+                  {selected.application
+                    ? "Your application is kept. You will be told when the drive resumes."
+                    : "You can apply once the placement office resumes it."}
+                </p>
+              )}
               {selected.application && (() => {
                 const stage = applicationStage(selected.application, selected.rounds);
                 return stage ? (
@@ -683,7 +690,7 @@ export function PlacementBoard({
                 <p className="st-muted">{selected.eligibility.basis}</p>
               </section>
               <div className="st-form">
-                {withdrawable && !selected.eligibility.eligible && selected.eligibility.gaps.length > 0 && (
+                {withdrawable && !selected.held_at && !selected.eligibility.eligible && selected.eligibility.gaps.length > 0 && (
                   // Still registered, but no longer meets the rules: the placement office decides.
                   <p className="st-muted st-withdrawn-note">
                     You no longer meet this drive&apos;s requirements ({selected.eligibility.gaps.join("; ")}). Your application stays

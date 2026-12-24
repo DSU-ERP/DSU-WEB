@@ -2,7 +2,7 @@ import Link from "next/link";
 import { formatDate } from "@/shared/dates/format";
 import { notFound } from "next/navigation";
 import { activeCompanies, insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
-import { label, queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
+import { label, number, queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
 import { RecordHeader, RecordStatus } from "@/features/placement/components/RecordHeader";
 import { companyOwnership } from "@/features/placement/lib/ownership";
 import { SubmitDriveForApproval } from "@/features/placement/components/Ownership";
@@ -16,6 +16,9 @@ import { AddDriveStudent } from "@/features/placement/components/AddDriveStudent
 import { driveAudience, driveRounds } from "@/features/placement/lib/company";
 import { RoundSchedulePanel } from "@/features/placement/components/RoundSchedule";
 import { StudentsList } from "@/features/placement/components/StudentsList";
+import { SelectedStudents } from "@/features/placement/components/SelectedStudents";
+import { DriveHold } from "@/features/placement/components/DriveHold";
+import { driveStatus, driveStatusLabel } from "@/features/placement/lib/drive-status";
 /** The students-list filter behind each drive figure. */
 const TILE_POOLS: Record<string, string> = {
   eligible: "all-eligible",
@@ -49,11 +52,13 @@ export default async function DrivePage({
       </>
     );
   }
-  const [report, audience, rounds] = await Promise.all([
+  const [report, audience, rounds, selected] = await Promise.all([
     placementRead<Report>("drive", { ...query, id }),
     // Older backends have no audience endpoint; the drive page still works.
     driveAudience(id).catch(() => null),
     driveRounds(id).catch(() => null),
+    // Empty until the drive is completed.
+    placementRead<Report>("selected-students", { id, limit: "100" }),
   ]);
   const drive = report.drive as Row;
   // Permanent ownership: an older backend has no endpoint, and the page still works.
@@ -116,7 +121,11 @@ export default async function DrivePage({
   ];
   // Opened from a company's page: go back there rather than to all drives.
   const fromCompany = raw.from === "company" && typeof drive.company_id === "string";
-  const canDelete = (drive.submitted_by ? drive.submitted_by === session.id : false) || (await insightsAllowed());
+  const chief = await insightsAllowed();
+  const running = ["in-progress", "on-hold"].includes(driveStatus(drive) ?? "");
+  // The company's owner or the Chief may pause a drive; anyone may when nobody owns the company.
+  const canHold = running && drive.published === true && (!ownership?.owned || ownership.mine || chief);
+  const canDelete = (drive.submitted_by ? drive.submitted_by === session.id : false) || chief;
   return (
     <>
       {fromCompany ? (
@@ -135,7 +144,7 @@ export default async function DrivePage({
         meta={[
           `Batch ${text(drive.batch)}`,
           `${text(drive.package_lpa)} LPA`,
-          ...(drive.status ? [<RecordStatus key="status">{label(String(drive.status))}</RecordStatus>] : []),
+          ...(drive.status ? [<RecordStatus key="status">{driveStatusLabel(drive)}</RecordStatus>] : []),
           ...(drive.job_category ? [text(drive.job_category)] : []),
           ...(drive.employment_type
             ? [drive.employment_type === "internship-ppo" ? "Internship + PPO" : label(String(drive.employment_type))]
@@ -164,6 +173,7 @@ export default async function DrivePage({
           tick &ldquo;Publish to students&rdquo; and save to notify every eligible student.
         </p>
       )}
+      {running && <DriveHold drive={drive} hold={(report.hold as Row | null) ?? null} canChange={canHold} />}
       <DriveWalkthrough steps={steps} />
       <DriveDetails
         drive={drive}
@@ -175,27 +185,12 @@ export default async function DrivePage({
             : undefined,
         }}
       />
-      {(() => {
-        const counts = report.counts as Row;
-        const openings = Number(counts.openings) || 0;
-        const hired = Number(counts.placed) || 0;
-        const rounds = Array.isArray(drive.rounds) ? drive.rounds.length : 0;
-        return (
-          <section className="erp-panel po-hiring">
-            <h2>Hiring progress</h2>
-            <p className="erp-muted">
-              {openings
-                ? `${hired} of ${openings} openings filled`
-                : `${hired} placed · no opening count recorded`}
-              {` · ${Number(counts.rounds_conducted) || 0} of ${rounds} rounds conducted`}
-              {` · ${Number(counts.selected) || 0} selected · ${Number(counts.active_offers) || 0} active offers`}
-            </p>
-            {openings > 0 && (
-              <progress max={openings} value={Math.min(hired, openings)} aria-label="Openings filled" />
-            )}
-          </section>
-        );
-      })()}
+      <section className="erp-panel po-hiring">
+        <h2>Hiring progress</h2>
+        <p className="erp-muted">
+          {`${count("placed")} placed · ${count("rounds_conducted")} of ${roundNames.length} rounds conducted · ${count("selected")} selected · ${count("active_offers")} active offers`}
+        </p>
+      </section>
       <Metrics
         data={report.counts as Row}
         // Each figure opens the students list filtered to exactly those students.
@@ -208,20 +203,35 @@ export default async function DrivePage({
           "registered",
           "selected",
           "placed",
-          "openings",
         ]}
       />
+      <SelectedStudents
+        rows={selected.rows}
+        empty={drive.status === "completed" ? "No students were selected in this drive." : "The students selected are listed here once the drive is completed."}
+      >
+        {selected.pagination.total > selected.rows.length && (
+          <p className="po-note">
+            Showing the first {selected.rows.length} of {number(selected.pagination.total)}.{" "}
+            <Link href={`/placement/drives/${id}?pool=selected#students-list`}>See all in the students list</Link>
+          </p>
+        )}
+      </SelectedStudents>
       {rounds && rounds.length > 0 && (
         <div id="rounds" className="po-anchor">
         <RoundSchedulePanel
           driveId={id}
           rounds={rounds}
-          closed={drive.status === "cancelled" || drive.status === "completed"}
+          closed={drive.status === "cancelled" || drive.status === "completed" || Boolean(drive.held_at)}
         />
         </div>
       )}
       <section id="add-student" className="erp-panel po-anchor" aria-label="Add a student">
-        {drive.published ? (
+        {drive.held_at ? (
+          <>
+            <h2>Add a student</h2>
+            <p className="po-note" role="note">This drive is on hold. Resume it before adding students.</p>
+          </>
+        ) : drive.published ? (
           <AddDriveStudent driveId={id} />
         ) : (
           <>

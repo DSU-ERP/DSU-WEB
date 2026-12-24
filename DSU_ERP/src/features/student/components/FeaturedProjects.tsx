@@ -6,7 +6,8 @@ import {
   FEATURED_LIMIT,
   dateText,
   featuredSourceLabel,
-  studentSelected,
+  featuredPlaces,
+  savedSelection,
   toggleFeatured,
   type FeaturedProject,
   type SkillsProfile,
@@ -56,8 +57,8 @@ const VISIBLE_REPOS = 3;
 export function FeaturedPicker({ skills }: { skills: Skills }) {
   const profile: SkillsProfile = skills.profile;
   const github = profile.accounts.find((a) => a.platform === "github" && a.state === "linked");
-  const serverSelection = studentSelected(profile.github.featured).join(",");
-  const [selected, setSelected] = useState<string[]>(() => studentSelected(profile.github.featured));
+  const serverSelection = savedSelection(profile.github).join(",");
+  const [selected, setSelected] = useState<string[]>(() => savedSelection(profile.github));
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
   const listRef = useRef<HTMLUListElement>(null);
@@ -87,7 +88,9 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
   const repos = profile.github.repositories;
   if (!repos.length)
     return <p className="st-si-hidden">Your public repositories appear here after GitHub finishes syncing. Syncing runs in the background.</p>;
-  const pinnedCount = repos.filter((r) => r.pinned).length;
+  const pinned = profile.github.pinned.map((r) => String(r.repoId));
+  const places = featuredPlaces(selected, pinned);
+  const total = Math.max(profile.github.repositoryCount ?? 0, repos.length);
   return (
     <form
       className="st-si-picker"
@@ -102,13 +105,14 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
     >
       <p className="st-si-fine">
         Projects pinned on GitHub appear first. Your selections fill the remaining places, up to {FEATURED_LIMIT} featured projects in total.
-        {pinnedCount >= FEATURED_LIMIT ? " You already have three pinned repositories, so selections are kept but only pinned ones are featured." : ""}
+        {places.pins >= FEATURED_LIMIT ? " You already have three or more pinned repositories, so they fill every place. Your saved choices are kept for when you unpin one." : ""}
       </p>
       <div className="st-si-picker-bar">
         <p className="st-si-count" aria-live="polite">
-          {selected.length} of {FEATURED_LIMIT} selected
+          {places.filled} of {FEATURED_LIMIT} featured
+          {places.filled > 0 && ` (${[places.pins ? `${places.pins} pinned on GitHub` : "", places.chosen ? `${places.chosen} chosen by you` : ""].filter(Boolean).join(", ")})`}
         </p>
-        <small>{repos.length} {repos.length === 1 ? "repository" : "repositories"}</small>
+        <small>{total > repos.length ? `Showing ${repos.length} of ${total} synced repositories` : `${total} synced ${total === 1 ? "repository" : "repositories"}`}</small>
       </div>
       <ul
         ref={listRef}
@@ -129,9 +133,9 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
                   type="checkbox"
                   checked={checked}
                   onChange={() => {
-                    const next = toggleFeatured(selected, repo.repoId);
+                    const next = toggleFeatured(selected, repo.repoId, pinned);
                     setSelected(next.selected);
-                    setMessage(next.full ? `You can choose up to ${FEATURED_LIMIT} projects. Clear one to choose another.` : "");
+                    setMessage(next.full ? places.pins ? `All ${FEATURED_LIMIT} places are used, counting your GitHub pins. Clear a choice or unpin a repository on GitHub first.` : `You can choose up to ${FEATURED_LIMIT} projects. Clear one to choose another.` : "");
                   }}
                 />
                 <span>
@@ -159,7 +163,7 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
           );
         })}
       </ul>
-      {listHeight && !atEnd && <p className="st-si-picker-more">Scroll to see all {repos.length} repositories</p>}
+      {listHeight && !atEnd && <p className="st-si-picker-more">Scroll to see {repos.length === total ? "all" : "the"} {repos.length} repositories</p>}
       {error && (
         <p className="st-error" role="alert">
           {error}

@@ -141,6 +141,7 @@ html:has(.ax), html:has(.ax) body { background: #fff; }
 @keyframes ax-scan { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
 @keyframes ax-spin { to { transform: rotate(360deg); } }
 
+.ax-lost { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; }
 @media (max-width: 960px) {
   .ax { grid-template-columns: 1fr; }
   .ax-stage { height: 38svh; min-height: 280px; padding: 20px 20px 24px; }

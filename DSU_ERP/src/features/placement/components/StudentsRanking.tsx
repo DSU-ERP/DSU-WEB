@@ -152,11 +152,11 @@ export function NameMatch({ value }: { value: string | null | undefined }) {
   if (value !== "verified" && value !== "unverified") return null;
   return value === "verified" ? (
     <span className="po-rank-namematch po-rank-namematch-verified" title="LeetCode username or profile name matches the student's official name">
-      <BadgeCheck size={12} aria-hidden="true" /> Verified
+      <BadgeCheck size={12} aria-hidden="true" /> Name matches
     </span>
   ) : (
     <span className="po-rank-namematch po-rank-namematch-unverified" title="LeetCode username and profile name do not match the student's official name">
-      <CircleHelp size={12} aria-hidden="true" /> Unverified
+      <CircleHelp size={12} aria-hidden="true" /> Name does not match
     </span>
   );
 }
@@ -206,6 +206,7 @@ export function RankingTable({ data, query, topicLabel }: { data: RankingList; q
                   <th scope="col">Batch</th>
                   <th scope="col" className="po-rank-primary">{valueHeader}</th>
                   {kind !== "academic" && kind !== "developer" && <th scope="col">CGPA</th>}
+                  <th scope="col">Backlogs</th>
                   {kind === "academic" && <th scope="col">Semester</th>}
                   {kind === "dsa" && <th scope="col">Contest rating</th>}
                   {kind === "topic" && <th scope="col">Evidence</th>}
@@ -218,7 +219,6 @@ export function RankingTable({ data, query, topicLabel }: { data: RankingList; q
                   )}
                   {kind !== "academic" && <th scope="col">Evidence</th>}
                   {kind !== "academic" && <th scope="col">Evidence updated</th>}
-                  <th scope="col">Details</th>
                 </tr>
               </thead>
               <tbody>
@@ -229,7 +229,7 @@ export function RankingTable({ data, query, topicLabel }: { data: RankingList; q
                     </td>
                     <td className="po-rank">{r.rank ?? <span className="po-rank-none">{unrankedReason(r, kind)}</span>}</td>
                     <td>
-                      <span className="po-rank-name">{r.name}</span>
+                      <Link className="po-rank-name" href={`/placement/students/${encodeURIComponent(r.id)}`}>{r.name}</Link>
                       <small className="erp-muted">{r.usn}</small>
                     </td>
                     <td title={r.departmentName ?? undefined}>{departmentLabel(r.department)}</td>
@@ -241,6 +241,7 @@ export function RankingTable({ data, query, topicLabel }: { data: RankingList; q
                       {kind === "dsa" && <NameMatch value={r.leetcodeNameMatch} />}
                     </td>
                     {kind !== "academic" && kind !== "developer" && <td>{r.cgpa ?? "Not recorded"}</td>}
+                    <td>{r.backlogs ?? "Not recorded"}</td>
                     {kind === "academic" && <td>{r.semester ?? "Not recorded"}</td>}
                     {kind === "dsa" && <td>{r.contestRating ?? "None"}</td>}
                     {kind === "topic" && <td className="po-rank-wrap">{topicSummary(r)}</td>}
@@ -253,9 +254,6 @@ export function RankingTable({ data, query, topicLabel }: { data: RankingList; q
                     )}
                     {kind !== "academic" && <td><span className={`po-status po-rank-evidence-${r.evidenceState}`}>{EVIDENCE_LABELS[r.evidenceState]}</span></td>}
                     {kind !== "academic" && <td>{r.evidenceSyncedAt ? formatWhen(r.evidenceSyncedAt) : "Never"}</td>}
-                    <td>
-                      <Link href={`/placement/students-ranking/${encodeURIComponent(r.id)}`} aria-label={`View ranking details for ${r.name}`}>View</Link>
-                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -333,24 +331,13 @@ function ProjectTable({ projects }: { projects: TopProject[] }) {
   );
 }
 
-export function RankingDetail({ data }: { data: RankingStudent }) {
+/** Ranking positions and what each score is made of. */
+export function RankingBreakdown({ data }: { data: RankingStudent }) {
   const s = data.student;
   const score = data.score;
   const pos = data.positions;
-  const groups = (["dsa", "software", "core-cs", "specialization"] as const).map((family) => ({ family, topics: data.topics.filter((t) => t.family === family) }));
   return (
     <>
-      <p className="erp-eyebrow">DSU / PLACEMENT OFFICER / STUDENTS RANKING</p>
-      <div className="po-heading">
-        <div>
-          <h1>{s.name}</h1>
-          <p className="erp-muted">{s.usn} · {departmentLabel(s.department, s.departmentName)} · Batch {s.batch}{s.semester ? ` · Semester ${s.semester}` : ""}</p>
-        </div>
-        <div className="po-actions">
-          <Link className="erp-secondary" href="/placement/students-ranking">Back to rankings</Link>
-          <Link className="erp-primary" href={`/placement/students/${encodeURIComponent(s.id)}`}>Full student profile</Link>
-        </div>
-      </div>
       {!score ? (
         <p className="erp-empty">This student has not been calculated yet. Scores appear after the next background pass.</p>
       ) : (
@@ -443,21 +430,32 @@ export function RankingDetail({ data }: { data: RankingStudent }) {
         </>
       )}
 
-      <section className="erp-panel" aria-labelledby="po-rank-topics">
-        <h2 id="po-rank-topics">Topic evidence</h2>
-        <p className="po-note">DSA topics come from LeetCode problems solved with that tag. Project areas come from the strongest classified repository. Core subjects are not assessed by v1 sources and wait for MSE, semester-end and lab results.</p>
-        {groups.map(({ family, topics }) => (
-          <div key={family} className="po-rank-topic-group">
-            <h3>{FAMILY_LABELS[family]}</h3>
-            <dl className="po-facts">
-              {topics.map((t) => fact(t.label,
-                t.score !== null ? `${formatScore(t.score)}${t.stale ? " (stale)" : ""}${t.evidence?.solved !== undefined ? `, ${t.evidence.solved} problems` : t.evidence?.repositories?.[0] ? `, ${t.evidence.repositories[0].name}` : ""}`
-                  : t.source ? "Insufficient verified evidence" : "Not yet assessed"))}
-            </dl>
-          </div>
-        ))}
-      </section>
     </>
+  );
+}
+
+/** Only the topics with verified evidence, strongest first. */
+export function VerifiedTopics({ topics, error }: { topics: RankingStudent["topics"] | null; error?: string }) {
+  const verified = (topics ?? []).filter((t) => t.score !== null).sort((a, b) => (b.score ?? 0) - (a.score ?? 0));
+  const proof = (t: (typeof verified)[number]) =>
+    t.evidence?.solved !== undefined ? `${count(t.evidence.solved)} LeetCode problems` : t.evidence?.repositories?.[0]?.name;
+  return (
+    <section id="verified-topics" className="erp-panel po-anchor" aria-labelledby="verified-topics-heading">
+      <h2 id="verified-topics-heading">Verified topics</h2>
+      {verified.length ? (
+        <ul className="po-topics">
+          {verified.map((t) => (
+            <li key={t.code}>
+              <BadgeCheck size={16} aria-hidden="true" />
+              <span><strong>{t.label}</strong>{proof(t) && <small>{proof(t)}</small>}</span>
+              <b>{formatScore(t.score!)}</b>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="erp-muted">{topics ? "No topics are verified yet. Topics appear once the student's LeetCode or GitHub work shows them." : error || "Verified topics could not be loaded. Try again."}</p>
+      )}
+    </section>
   );
 }
 
@@ -486,7 +484,7 @@ export function RankingComparison({ students }: { students: RankingStudent[] }) 
           <thead>
             <tr>
               <th scope="col">Measure</th>
-              {students.map((d) => <th scope="col" key={d.student.id}><Link href={`/placement/students-ranking/${encodeURIComponent(d.student.id)}`}>{d.student.name}</Link></th>)}
+              {students.map((d) => <th scope="col" key={d.student.id}><Link href={`/placement/students/${encodeURIComponent(d.student.id)}`}>{d.student.name}</Link></th>)}
             </tr>
           </thead>
           <tbody>

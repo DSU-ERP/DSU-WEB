@@ -4,6 +4,7 @@ import { Refresh } from "./Controls";
 import { OverviewFilters } from "./OverviewFilters";
 import { Table } from "./UI";
 import { formatCgpa, formatCount, formatPercent, type OverviewCharts } from "../lib/intelligence";
+import { range } from "../lib/drive-columns";
 import { href, label, number, type Report, type Query, type Row } from "../lib/types";
 
 const records = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
@@ -16,6 +17,7 @@ export function PlacementInsights({ data, charts, chartError, query, batchChoice
 }) {
   const k = charts?.kpis;
   const summary = data.summary;
+  const internships = data.internships as Row | undefined;
   const total = k?.totalStudents ?? summary?.students;
   const primary = [
     ["Total students", formatCount(total), "Students in the selected cohort"],
@@ -50,7 +52,7 @@ export function PlacementInsights({ data, charts, chartError, query, batchChoice
           {[
             ["Active offers", formatCount(k?.activeOffers ?? summary?.offers), "Offered or accepted"],
             ["Participating companies", formatCount(k?.companies ?? summary?.companies), "With drives in the selected batch"],
-            ["Active drives", formatCount(k?.activeDrives), "Recorded as upcoming or ongoing"],
+            ["Active drives", formatCount(k?.activeDrives), "In progress or on hold"],
             ["Average CGPA", formatCgpa(k?.averageCgpa), "Valid CGPAs in the selected cohort"],
           ].map(([title, value, detail]) => <article key={title}><div><h2>{title}</h2><p>{detail}</p></div><strong>{value}</strong></article>)}
         </section>
@@ -67,9 +69,19 @@ export function PlacementInsights({ data, charts, chartError, query, batchChoice
           <section className="erp-panel"><h3>Placement categories</h3><p className="po-scope-note">Active offers by package category</p><SummaryList rows={records(data.categories)} name="category" value="offers" /></section>
           <section className="erp-panel"><h3>Compensation summary</h3>
             {summary?.average == null ? <InsightsEmpty title="No compensation data" detail="Package statistics appear when active offers include a valid LPA value." /> : <dl className="po-summary-list">{["average","highest","median"].map(key=><div key={key}><dt>{label(key)}</dt><dd>{number(summary?.[key],2)} <small>LPA</small></dd></div>)}</dl>}
-            <p className="po-scope-note">Mean, maximum and median of recorded packages on active offered or accepted offers. Students can have multiple offers.</p>
+            <p className="po-scope-note">Mean, maximum and median of recorded packages on active offered or accepted offers. Internships are shown separately. Students can have multiple offers.</p>
           </section>
         </div>
+        <section className="erp-panel po-internships" aria-labelledby="internships-heading">
+          <h3 id="internships-heading">Internships</h3>
+          {Number(internships?.offers) > 0 ? <dl className="po-overview-figures">{[
+            ["Internship offers", formatCount(internships?.offers)],
+            ["Students", formatCount(internships?.students)],
+            ...["average", "median", "highest"].map((key) => [`${label(key)} stipend`, range(internships?.[key], internships?.[key], 0, "₹")]),
+          ].map(([title, value]) => <div key={title}><dt>{title}</dt><dd>{value}</dd></div>)}</dl>
+            : <p className="po-scope-note">No active internship offers in this selection.</p>}
+          <p className="po-scope-note">Stipends are per month. These offers count in the offer and placement totals above, but never in the compensation figures.</p>
+        </section>
         <div className="po-outcome-strip"><span>Accepted offers <strong>{formatCount(k?.acceptedOffers ?? summary?.accepted)}</strong></span><span>Unplaced students <strong>{formatCount(summary?.unplaced)}</strong></span><span>Placed of all students <strong>{formatPercent(k?.placementRate ?? summary?.overall_percentage,2)}</strong></span></div>
         <details className="erp-panel po-overview-disclosure"><summary>Department placement and compensation details</summary><Table caption="Department placement comparison" rows={records(data.departments)} columns={[
           {key:"department",title:"Branch",link:r=>href("batch",query,{department:String(r.department??"__missing__"),page:undefined})},

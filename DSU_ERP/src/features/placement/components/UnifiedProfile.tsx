@@ -177,8 +177,8 @@ function Identity({ profile }: { profile: StudentIntelligence }) {
         <MetricRow label="Passing-out batch" value={core.batch ?? "Not recorded"} provenance="institution_verified" />
         <MetricRow label="Official CGPA" value={exactCgpa(core.cgpa)} provenance={core.cgpa ? "institution_verified" : "unavailable"} />
         <MetricRow label="Category" value={core.categoryLabel || "Unclassified"} provenance={core.category ? "institution_verified" : "unavailable"} />
-        <MetricRow label="Category rank" value={rankText(ranking?.categoryRank, ranking?.categorySize, reason)} provenance={ranking?.categoryRank ? "institution_verified" : "unavailable"} />
-        <MetricRow label="Batch rank" value={rankText(ranking?.batchRank, ranking?.batchSize, reason)} provenance={ranking?.batchRank ? "institution_verified" : "unavailable"} />
+        <MetricRow label="Rank in CGPA category" value={rankText(ranking?.categoryRank, ranking?.categorySize, reason)} provenance={ranking?.categoryRank ? "institution_verified" : "unavailable"} />
+        <MetricRow label="Rank in batch (CGPA)" value={rankText(ranking?.batchRank, ranking?.batchSize, reason)} provenance={ranking?.batchRank ? "institution_verified" : "unavailable"} />
         <MetricRow label="Placement eligibility" value={eligibilityLabel(core.eligible)} provenance={core.eligible === null ? "unavailable" : "institution_verified"} />
         <MetricRow
           label="Skills onboarding"

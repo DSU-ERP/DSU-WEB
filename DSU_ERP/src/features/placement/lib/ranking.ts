@@ -35,7 +35,7 @@ export type RankingOverview = {
 
 export type RankingRow = {
   id: string; usn: string; name: string; department: string | null; departmentName: string | null; batch: string; semester: string | null;
-  cgpa: string | null; rank: number | null; value: string | null;
+  cgpa: string | null; backlogs?: number | null; rank: number | null; value: string | null;
   scores: { academic: number | null; dsa: number | null; github: number | null; developer: number | null };
   statuses: { academic: ComponentStatus; dsa: ComponentStatus; github: ComponentStatus; developer: ComponentStatus };
   contestRating: string | null;

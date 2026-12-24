@@ -1,207 +1,173 @@
-import { Facts, Metrics, Table, offerColumns } from "@/features/placement/components/UI";
-import { text, type Row } from "@/features/placement/lib/types";
-import { formatDateTime } from "@/shared/dates/format";
+import type { ReactNode } from "react";
+import { Facts, Metrics, Table, offerListColumns, shown } from "@/features/placement/components/UI";
+import { OfferControls } from "@/features/placement/components/OfferControls";
+import { offerPay } from "@/features/placement/lib/drive-columns";
+import { label, text, type Json, type Row } from "@/features/placement/lib/types";
+import { studentDetails } from "@/features/placement/lib/student-details";
+import { FileButton } from "@/shared/files/FileButton";
+import { formatDate, formatDateTime } from "@/shared/dates/format";
 
-// Missing values are said in words rather than shown as a dash.
-const filled = (data: Row): Row =>
-  Object.fromEntries(
-    Object.entries(data || {}).map(([key, value]) => [
-      key,
-      value === null || value === undefined || value === "" ? "Not recorded" : value,
-    ]),
-  );
+const results = (r: Row) => (Array.isArray(r.results) ? (r.results as Row[]) : []);
+const empty = (v: unknown) => v === null || v === undefined || v === "";
 
-// Full student record rendering, shared by the student journey route and the
-// Student analytics search so both always show the same profile. The unified
-// profile page passes the skills intelligence view as `intelligence`; it is
-// shown after the heading and before the recorded placement sections.
-export function StudentProfile({
-  student,
-  intelligence,
-}: {
-  student: Row;
-  intelligence?: React.ReactNode;
-}) {
-  const offers = student.offers as Row[],
-    registrations = student.registrations as Row[],
-    timeline = student.timeline as Row[];
-  const active = offers.filter((o) => o.active),
-    highest = offers.length
-      ? Math.max(...offers.map((o) => Number(o.package_lpa)))
-      : null;
-  const current = active.sort(
-    (a, b) => Number(b.package_lpa) - Number(a.package_lpa),
-  )[0];
-  const results = (r: Row) => (Array.isArray(r.results) ? (r.results as Row[]) : []);
-  const cleared = registrations.reduce(
-    (sum, r) => sum + results(r).filter((v) => v.result === "pass").length,
-    0,
+function Details({ title, entries }: { title: string; entries: [string, Json][] }) {
+  return (
+    <div>
+      <h3>{title}</h3>
+      <dl className="po-facts">
+        {entries.map(([name, value]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd>{empty(value) ? <span className="erp-muted">Not recorded</span> : Array.isArray(value) ? value.map(text).join(", ") : shown(value)}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
-  const attended = registrations.reduce(
-    (sum, r) => sum + results(r).filter((v) => v.result !== "absent").length,
-    0,
+}
+
+/** One offer: what was offered, the student's offer letter, and what an officer can do about it. */
+function OfferCard({ offer }: { offer: Row }) {
+  const letter = (offer.letter ?? {}) as Row;
+  return (
+    <li className="po-offer-card">
+      <Table
+        caption={`Offer from ${text(offer.company)}`}
+        rows={[offer]}
+        columns={offerListColumns.filter((c) => !["name", "usn", "department"].includes(c.key))}
+      />
+      <div className="po-offer-letter">
+        <strong>Offer letter</strong>
+        {typeof letter.file_id === "string" ? (
+          <>
+            <FileButton id={letter.file_id} label="Open offer letter" />
+            <span className="erp-muted">Uploaded {formatDate(String(letter.uploaded_at ?? "").slice(0, 10))}</span>
+          </>
+        ) : (
+          <span className="erp-muted">{letter.due ? "Not uploaded yet. The student is reminded on their dashboard." : "Not uploaded."}</span>
+        )}
+      </div>
+      <details className="po-offer-actions">
+        <summary>Record a decision or correct this offer</summary>
+        <OfferControls offer={offer} />
+      </details>
+    </li>
   );
-  const absences = registrations.reduce(
-    (sum, r) => sum + results(r).filter((v) => v.result === "absent").length,
-    0,
-  );
-  const interviews = new Set(
-    registrations
-      .filter((r) => results(r).some((v) => v.result !== "absent"))
-      .map((r) => String(r.company)),
-  ).size;
+}
+
+/**
+ * Everything the office holds on one student, in the order officers read it:
+ * recorded details, placement details, verified topics, then the rest
+ * (`more`) and the recruitment timeline, closed until opened.
+ */
+export function StudentProfile({ student, topics, more }: { student: Row; topics: ReactNode; more?: ReactNode }) {
+  const offers = (student.offers ?? []) as Row[],
+    registrations = (student.registrations ?? []) as Row[],
+    timeline = (student.timeline ?? []) as Row[];
+  // An internship pays a stipend, so a salary always ranks above it.
+  const salary = (o: Row) => (o.category === "internship" ? 0 : Number(o.package_lpa));
+  const active = offers.filter((o) => o.active).sort((a, b) => salary(b) - salary(a));
+  const salaried = offers.filter((o) => o.category !== "internship");
+  const count = (test: (v: Row) => boolean) => registrations.reduce((sum, r) => sum + results(r).filter(test).length, 0);
+  const { personal, academic } = studentDetails(student);
   return (
     <>
       <p className="erp-eyebrow">
-        {text(student.usn)} · {text(student.department)}
+        {text(student.usn)} · {text(student.department)} · Batch {text(student.batch)}
       </p>
       <h1>{text(student.name)}</h1>
-      <p className="erp-muted">
-        Current placement:{" "}
-        {current
-          ? `${text(current.category)} · ${text(current.package_lpa)} LPA`
-          : "No active offers"}
-      </p>
-      {intelligence}
-      {intelligence && <h2 className="po-record-heading">Placement record</h2>}
-      <Metrics
-        data={{
-          drives_applied: registrations.length,
-          companies_interviewed: interviews,
-          rounds_attended: attended,
-          rounds_cleared: cleared,
-          absences,
-          selected: registrations.filter((r) => ["selected", "placed"].includes(String(r.status))).length,
-          total_offers: offers.length,
-          active_offers: active.length,
-          accepted_offers: offers.filter((o) => o.status === "accepted").length,
-          highest_package: highest,
-        }}
-        links={Object.fromEntries([
-          ...["drives_applied", "companies_interviewed", "rounds_attended", "rounds_cleared", "absences", "selected"].map((k) => [k, "#participation"]),
-          ...["total_offers", "active_offers", "accepted_offers"].map((k) => [k, "#offers"]),
-        ])}
-        keys={[
-          "drives_applied",
-          "companies_interviewed",
-          "rounds_attended",
-          "rounds_cleared",
-          "absences",
-          "selected",
-          "total_offers",
-          "active_offers",
-          "accepted_offers",
-          "highest_package",
-        ]}
-      />
-      <div className="po-split">
-        <section className="erp-panel">
-          <h2>Academic &amp; admission profile</h2>
-          <Facts
-            data={filled({
-              ...Object.fromEntries(Object.entries((student.profile as Row)||{}).filter(([key])=>!["id","student_id","source_hash"].includes(key))),
-              ...Object.fromEntries(Object.entries((student.academic as Row)||{}).filter(([key])=>!["id","student_id"].includes(key))),
-              cgpa: student.cgpa,
-              sgpa: student.sgpa,
-              baseline_eligibility:
-                student.eligible === null
-                  ? "Unclassified"
-                  : student.eligible
-                    ? "Eligible"
-                    : "Not Eligible",
-            })}
-          />
-        </section>
-        <section className="erp-panel">
-          <h2>Contact &amp; family</h2>
-          {student.contact ? (
-            <Facts data={filled(student.contact as Row)} />
-          ) : (
-            <p>No contact information recorded.</p>
-          )}
-        </section>
-      </div>
-      <section id="participation" className="erp-panel po-anchor">
-        <h2>Drive participation &amp; round history</h2>
-        <Table
-          caption="Student registrations"
-          rows={registrations}
-          columns={[
-            { key: "drive", link: (r) => `/placement/drives/${r.drive_id}` },
-            { key: "company" },
-            { key: "status" },
-            {
-              key: "rounds_cleared",
-              title: "Rounds cleared",
-              render: (r) =>
-                `${results(r).filter((v) => v.result === "pass").length} / ${Array.isArray(r.rounds) ? r.rounds.length : "?"}`,
-            },
-            {
-              key: "results",
-              title: "Round results",
-              render: (r) =>
-                results(r).length
-                  ? results(r)
-                      .map((v) => `${text(v.round_name)}: ${text(v.result)}`)
-                      .join(" · ")
-                  : "Not started",
-            },
-            { key: "created_at", title: "Registered" },
-          ]}
-          details={(r) => (
-            <>
-              {results(r).length ? (
-                results(r).map((result, i) => <Facts key={i} data={result} />)
-              ) : (
-                <p>No round results recorded.</p>
-              )}
-            </>
-          )}
-        />
+
+      <section id="student-details" className="erp-panel po-anchor" aria-labelledby="student-details-heading">
+        <h2 id="student-details-heading">Student details</h2>
+        {!student.contact && <p className="po-note">No contact details are recorded for this student.</p>}
+        <div className="po-split">
+          <Details title="Personal and contact" entries={personal} />
+          <Details title="Academic and admission" entries={academic} />
+        </div>
       </section>
-      <section id="offers" className="erp-panel po-anchor">
-        <h2>All offers</h2>
-        <Table
-          caption="Student offer history"
-          rows={offers}
-          columns={offerColumns.filter(
-            (c) => !["name", "usn", "department"].includes(c.key),
-          )}
-        />
-      </section>
-      {student.prediction && (
-        <section className="erp-panel">
-          <h2>Existing career insight</h2>
-          <Facts data={filled(student.prediction as Row)} />
-        </section>
-      )}
-      {student.points && (
-        <section className="erp-panel">
-          <h2>Recorded points</h2>
-          <Facts data={filled(student.points as Row)} />
-        </section>
-      )}
-      <section className="erp-panel">
-        <h2>Recruitment timeline</h2>
-        <p className="po-note">
-          The most recent 200 recorded events are shown.
+
+      <section id="placement-details" className="po-anchor" aria-labelledby="placement-details-heading">
+        <h2 id="placement-details-heading" className="po-record-heading">Placement details</h2>
+        <p className="erp-muted">
+          Current placement:{" "}
+          {active[0] ? `${text(active[0].company)} · ${label(text(active[0].category))} · ${offerPay(active[0])}${active[0].category === "internship" ? "" : " LPA"}` : "No active offers"}
         </p>
+        <Metrics
+          data={{
+            drives_applied: registrations.length,
+            rounds_attended: count((v) => v.result !== "absent"),
+            rounds_cleared: count((v) => v.result === "pass"),
+            selected: registrations.filter((r) => ["selected", "placed"].includes(String(r.status))).length,
+            active_offers: active.length,
+            highest_package: salaried.length ? Math.max(...salaried.map(salary)) : null,
+          }}
+          titles={{ highest_package: "Highest package (LPA)" }}
+          links={{ ...Object.fromEntries(["drives_applied", "rounds_attended", "rounds_cleared", "selected"].map((k) => [k, "#participation"])), active_offers: "#offers" }}
+          keys={["drives_applied", "rounds_attended", "rounds_cleared", "selected", "active_offers", "highest_package"]}
+        />
+        <div id="offers" className="erp-panel po-anchor">
+          <h3>Offers</h3>
+          {offers.length ? (
+            <ul className="po-offer-list">{offers.map((o) => <OfferCard key={String(o.id)} offer={o} />)}</ul>
+          ) : (
+            <p className="erp-muted">No offers recorded.</p>
+          )}
+        </div>
+        <div id="participation" className="erp-panel po-dense po-anchor">
+          <h3>Drives and rounds</h3>
+          <Table
+            caption="Student registrations"
+            rows={registrations}
+            columns={[
+              { key: "company" },
+              { key: "drive", title: "Role", link: (r) => `/placement/drives/${r.drive_id}` },
+              { key: "status", title: "Application" },
+              {
+                key: "rounds_cleared",
+                title: "Rounds cleared",
+                render: (r) => `${results(r).filter((v) => v.result === "pass").length} / ${Array.isArray(r.rounds) ? r.rounds.length : "?"}`,
+              },
+              {
+                key: "results",
+                title: "Round results",
+                render: (r) => results(r).map((v) => `${text(v.round_name)}: ${text(v.result)}`).join(" · ") || "Not started",
+              },
+              { key: "created_at", title: "Registered" },
+            ]}
+          />
+        </div>
+      </section>
+
+      {topics}
+      {more}
+
+      {[["Career insight", student.prediction], ["Recorded points", student.points]].map(([title, value]) =>
+        value ? (
+          <details key={String(title)} className="erp-panel po-student-more">
+            <summary>{String(title)}</summary>
+            <Facts data={value as Row} />
+          </details>
+        ) : null,
+      )}
+      <details className="erp-panel po-student-more">
+        <summary>Recruitment timeline</summary>
         {timeline.length ? (
-          <ol className="po-timeline">
-            {timeline.map((event, i) => (
-              <li key={i}>
-                <time>
-                  {formatDateTime(event.created_at)}
-                </time>
-                <strong>{text(event.action).replaceAll(".", " · ")}</strong>
-                <Facts data={event.details as Row} />
-              </li>
-            ))}
-          </ol>
+          <>
+            <p className="po-note">The most recent 200 recorded events are shown.</p>
+            <ol className="po-timeline">
+              {timeline.map((event, i) => (
+                <li key={i}>
+                  <time>{formatDateTime(event.created_at)}</time>
+                  <strong>{text(event.action).replaceAll(".", " · ")}</strong>
+                  <Facts data={event.details as Row} />
+                </li>
+              ))}
+            </ol>
+          </>
         ) : (
           <p>No recruitment activity recorded.</p>
         )}
-      </section>
+      </details>
     </>
   );
 }

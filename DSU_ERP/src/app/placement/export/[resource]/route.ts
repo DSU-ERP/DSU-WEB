@@ -112,7 +112,9 @@ export async function GET(
         "department",
         "company",
         "title",
+        // An internship has a monthly stipend instead of a package.
         "package_lpa",
+        "stipend",
         "category",
         "status",
         "active",
@@ -147,7 +149,9 @@ export async function GET(
           keys.map((key) =>
             Array.isArray(row[key])
               ? (row[key] as unknown[]).join("; ")
-              : row[key],
+              : key === "package_lpa" && row.category === "internship"
+                ? ""
+                : row[key],
           ),
         ),
       ),

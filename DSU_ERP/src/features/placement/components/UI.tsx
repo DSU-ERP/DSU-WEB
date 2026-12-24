@@ -1,8 +1,10 @@
 import { LiveFilterForm } from "./LiveFilterForm";
 import { ExpandableRow } from "./ExpandableRow";
 import Link from "next/link";
+import { DriveStatusBadge } from "./DriveStatusBadge";
 import type { Query, Row, Report } from "@/features/placement/lib/types";
 import { label, number, text, href } from "@/features/placement/lib/types";
+import { offerPay } from "@/features/placement/lib/drive-columns";
 import { formatDate, formatDateTime } from "@/shared/dates/format";
 /** A cell or fact value as text; dates (yyyy-mm-dd or timestamps) as dd/mm/yyyy. */
 export function shown(value: unknown) {
@@ -276,11 +278,19 @@ export const offerColumns: Column[] = [
   { key: "department", title: "Branch" },
   { key: "company" },
   { key: "title", title: "Role" },
-  { key: "package_lpa", title: "Package (LPA)", numeric: true },
+  { key: "package_lpa", title: "Package (LPA) or stipend", render: offerPay },
   { key: "category" },
   { key: "status" },
   {
     key: "active",
     render: (r) => (r.active ? "Active" : "Previous / inactive"),
   },
+];
+/** Offers as listed for officers: the drive's status and the offer's own status side by side. */
+export const offerListColumns: Column[] = [
+  ...offerColumns
+    .filter((c) => !["status", "active"].includes(c.key))
+    .map((c) => (c.key === "name" ? { ...c, link: (r: Row) => `/placement/students/${r.student_id}` } : c)),
+  { key: "drive_status", title: "Drive status", render: (r) => <DriveStatusBadge value={r.drive_status} /> },
+  { key: "status", title: "Offer status", render: (r) => label(text(r.status)) },
 ];

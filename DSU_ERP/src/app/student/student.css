@@ -3897,10 +3897,6 @@
 .st-brand .st-brand-text strong { font: 700 22px/1 Georgia, "Times New Roman", serif; letter-spacing: 0.04em; color: var(--st-text); }
 .st-brand .st-brand-text small { margin: 0; font: 600 8px/1.2 var(--mono); letter-spacing: 0.2em; color: var(--st-muted); }
 
-/* AI tidy-up for case competitions and certifications (ProfileForm). */
-.st-tidy { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: -6px; }
-.st-tidy .st-muted { margin: 0; font-size: 12px; flex-basis: 100%; }
-.st-tidy-undo { background: none; border: 0; padding: 6px 2px; color: var(--st-gold); font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 /* Drive dialog: centred on any screen, the header stays in view and only the
    body scrolls; tiles, rounds, facts and actions reflow; a phone gets a full

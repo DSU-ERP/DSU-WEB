@@ -36,16 +36,17 @@ export type CandidateRow = {
   current_round?: unknown;
 };
 
-export type DriveState = { status?: unknown; registration_deadline?: unknown };
+export type DriveState = { status?: unknown; registration_deadline?: unknown; held_at?: unknown };
 
 /** Today's date in campus time (YYYY-MM-DD), as the database compares it. */
 export function campusToday(now = new Date()): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata" }).format(now);
 }
 
-/** Registration (and recording interest) is open: upcoming/ongoing and before the deadline. */
+/** Registration (and recording interest) is open: upcoming/ongoing, not on hold and before the deadline. */
 export function registrationOpen(drive: DriveState, today: string): boolean {
   if (drive.status !== "upcoming" && drive.status !== "ongoing") return false;
+  if (drive.held_at) return false;
   const deadline = typeof drive.registration_deadline === "string" ? drive.registration_deadline.slice(0, 10) : "";
   return !deadline || deadline >= today;
 }
@@ -60,7 +61,7 @@ export function actionAllowed(action: CandidateAction, row: CandidateRow, drive:
     case "registration.add":
       return registrationOpen(drive, today) && row.eligible === true && !registered;
     case "round.record":
-      return !cancelled && registered && (status === "registered" || status === "in-progress");
+      return !cancelled && !drive.held_at && registered && (status === "registered" || status === "in-progress");
     case "registration.withdraw":
       return registered && (status === "registered" || status === "in-progress" || status === "selected");
     case "offer.create":

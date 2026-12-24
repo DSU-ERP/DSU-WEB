@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { DeleteRowButton } from "./DeleteRowButton";
-import { ChangeForm } from "./Controls";
-import { offerDecisions } from "@/features/placement/lib/registration-actions";
+import { ArrivalBadge, DriveStatusBadge } from "./DriveStatusBadge";
 import {
   Facts,
   Filters,
@@ -9,6 +8,7 @@ import {
   Pagination,
   Table,
   offerColumns,
+  offerListColumns,
   type Column,
   type Filter,
 } from "./UI";
@@ -17,8 +17,8 @@ import {
   label,
   number,
   text,
+  OFFER_CATEGORIES,
   PACKAGES,
-  STATUSES,
   type Query,
   type Report,
   type Row,
@@ -31,7 +31,8 @@ import {
   formatPercent,
   isCategory,
 } from "@/features/placement/lib/intelligence";
-import { driveMonths, range } from "@/features/placement/lib/drive-columns";
+import { andMore, driveMonths, range } from "@/features/placement/lib/drive-columns";
+import { DRIVE_STATUSES, DRIVE_STATUS_LABELS } from "@/features/placement/lib/drive-status";
 const rows = (value: unknown): Row[] =>
   Array.isArray(value) ? (value as Row[]) : [];
 const numeric = (keys: string[]): Column[] =>
@@ -66,7 +67,7 @@ export function ReportFilters({
   if (section === "drives")
     fields.push(
       // The list opens on current drives; past ones are one choice away.
-      { key: "status", options: [...STATUSES, "all"], blankLabel: "Current (upcoming and ongoing)", optionLabels: { all: "All drives" } },
+      { key: "status", options: [...DRIVE_STATUSES, "all"], blankLabel: "Current (in progress and on hold)", optionLabels: { ...DRIVE_STATUS_LABELS, all: "All drives" } },
       { key: "package", title: "Package category", options: PACKAGES },
     );
   if (["offers", "departments"].includes(section))
@@ -76,7 +77,7 @@ export function ReportFilters({
         title: "Offer status",
         options: ["offered", "accepted", "declined", "revoked"],
       },
-      { key: "package", title: "Package category", options: PACKAGES },
+      { key: "package", title: "Package category", options: OFFER_CATEGORIES },
       {
         key: "inactive",
         title: "Include inactive offers",
@@ -85,7 +86,7 @@ export function ReportFilters({
       },
     );
   if (section === "multiple-offers")
-    fields.push({ key: "package", title: "Offer category", options: PACKAGES });
+    fields.push({ key: "package", title: "Offer category", options: OFFER_CATEGORIES });
   if (section === "tests")
     fields.push(
       { key: "classification", options: ["Basic", "Medium", "Advanced"] },
@@ -96,6 +97,36 @@ export function ReportFilters({
       },
     );
   return <Filters path={section} query={query} fields={fields} />;
+}
+/** Internships apart from salaries: offers and monthly stipends, by branch. */
+export function InternshipSection({ data, query }: { data: Report; query: Query }) {
+  const branches = rows((data.internships as Row | undefined)?.departments);
+  const stipend = (key: string, title: string): Column => ({ key, title, render: (r) => range(r[key], r[key], 0, "₹") });
+  return (
+    <section className="erp-panel" aria-labelledby="internships-heading">
+      <h2 id="internships-heading">Internships</h2>
+      {branches.length ? (
+        <Table
+          caption="Internships by branch"
+          rows={branches}
+          columns={[
+            {
+              key: "department",
+              title: "Branch",
+              link: (r) => href("offers", query, { department: typeof r.department === "string" ? r.department : "__missing__", package: "internship", page: undefined }),
+            },
+            ...numeric(["offers", "students"]),
+            stipend("average", "Average stipend"),
+            stipend("median", "Median stipend"),
+            stipend("highest", "Highest stipend"),
+          ]}
+        />
+      ) : (
+        <p className="erp-muted">No internship offers match these filters.</p>
+      )}
+      <p className="po-note">Active internship offers only, with stipends per month. Internships that lead to a job offer (PPO) have a salary, so they count in the package figures instead.</p>
+    </section>
+  );
 }
 export function ReportBody({
   section,
@@ -109,18 +140,42 @@ export function ReportBody({
   const list = data.rows || [];
   if (section === "companies")
     return (
-      <section className="erp-panel">
+      <section className="erp-panel po-dense">
         <Table
           caption="Recruiting companies"
           rows={list}
           columns={[
-            { key: "name", link: (r) => `/placement/companies/${r.id}` },
-            // Contact and profile details stay on each company's page.
             {
-              key: "active",
-              render: (r) => (r.active ? "Active" : "Inactive"),
+              key: "name",
+              title: "Company name",
+              render: (r) => (
+                <span className="po-company-cell">
+                  <Link href={`/placement/companies/${r.id}`}>{text(r.name)} ↗</Link>
+                  <ArrivalBadge value={r.arrival} />
+                  {r.active === false && <span className="po-status">Inactive</span>}
+                </span>
+              ),
             },
-            ...numeric(["drives", "openings", "selected", "offers"]),
+            // One row per company: its latest drive, then how many others differ.
+            { key: "role", title: "Job role", render: (r) => andMore(r.role, r.more_roles) },
+            { key: "stipend", title: "Stipend (per month)", render: (r) => range(r.stipend_min, r.stipend_max, 0, "₹") },
+            { key: "package", title: "CTC (LPA)", render: (r) => range(r.package_min, r.package_max) },
+            { key: "location", render: (r) => andMore(r.location, r.more_locations) },
+            {
+              key: "selected",
+              title: "Selects",
+              // Once a drive has ended, the number opens the students selected.
+              render: (r) =>
+                Number(r.selected) > 0 && Number(r.drives_ended) > 0 ? (
+                  <Link href={`/placement/companies/${r.id}#selected-students`} aria-label={`${number(r.selected)} students selected by ${text(r.name)}. Show the list`}>
+                    {number(r.selected)} ↗
+                  </Link>
+                ) : (
+                  number(r.selected ?? 0)
+                ),
+            },
+            { key: "industry" },
+            { key: "owner", title: "Ownership", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
             {
               key: "delete",
               title: "Actions",
@@ -152,6 +207,7 @@ export function ReportBody({
             { key: "package_lpa", title: "Package (CTC, LPA)", numeric: true },
             { key: "batch" },
             { key: "category", title: "Offer category" },
+            { key: "status", render: (r) => <DriveStatusBadge value={r} /> },
             { key: "owner", title: "Owner", render: (r) => (r.owner ? String(r.owner) : "Unowned") },
             { key: "posted_by", title: "Posted by", render: (r) => (r.posted_by ? String(r.posted_by) : "Imported") },
             {
@@ -173,23 +229,22 @@ export function ReportBody({
       <>
         <Metrics
           data={{
+            // Totals over every matching offer; the rows below are one page.
             offers: data.pagination?.total ?? list.length,
-            accepted: list.filter((r) => r.status === "accepted").length,
-            active: list.filter((r) => ["offered", "accepted"].includes(String(r.status))).length,
+            ...data.summary,
           }}
           keys={["offers", "accepted", "active"]}
         />
-        <section className="erp-panel">
+        <section className="erp-panel po-dense">
           <Table
             caption="Placement offers"
             rows={list}
-            columns={offerColumns}
-            details={(r) => <OfferControls offer={r} />}
+            columns={offerListColumns}
           />
           <p className="po-note">
-            Accepted and offered offers are active. Declined and revoked offers
-            stay in the history and no longer count toward a student&apos;s
-            placement category.
+            Open a student to see their full details, record a decision or correct an
+            offer. Declined and revoked offers stay in the history and no longer count
+            toward a student&apos;s placement category.
           </p>
           <Pagination report={data} path={section} query={query} />
         </section>
@@ -262,10 +317,13 @@ export function ReportBody({
             ]}
           />
           <p className="po-note">
-            Packages are per recorded offer, in LPA. Select a branch to open its
-            individual offer records. Filters also apply to the leaders above.
+            Packages are per recorded offer, in LPA. Internships count as offers and
+            placements, but they pay a stipend, so they are left out of the package
+            figures and shown below. Select a branch to open its individual offer
+            records. Filters also apply to the leaders above.
           </p>
         </section>
+        <InternshipSection data={data} query={query} />
       </>
     );
   }
@@ -312,12 +370,12 @@ export function ReportBody({
   if (section === "company-reports") {
     const companies = rows(data.companies).filter(r => !query.search || String(r.name).toLowerCase().includes(query.search.toLowerCase()));
     const summary: Row = {companies: companies.filter(r => Number(r.drives)>0).length};
-    for (const metric of ["drives","offers","accepted"]) summary[metric] = companies.reduce((total,r)=>total+Number(r[metric]||0),0);
+    for (const metric of ["drives","selected","accepted"]) summary[metric] = companies.reduce((total,r)=>total+Number(r[metric]||0),0);
     return (
       <>
         <Metrics
           data={summary}
-          keys={["companies", "drives", "offers", "accepted"]}
+          keys={["companies", "drives", "selected", "accepted"]}
         />
         <section className="erp-panel">
           <Table
@@ -326,11 +384,8 @@ export function ReportBody({
             columns={[
               {
                 key: "name",
-                link: (r) =>
-                  href("drives", query, {
-                    company: String(r.id),
-                    search: undefined,
-                  }),
+                // The company's page lists every drive and who was selected.
+                link: (r) => `/placement/companies/${r.id}`,
               },
               { key: "industry", title: "Industry / Sector", render: (r) => (r.industry ? String(r.industry) : "—") },
               { key: "drive_months", title: "Drive month", render: (r) => driveMonths(r.drive_months) },
@@ -340,8 +395,6 @@ export function ReportBody({
                 "drives",
                 "registered",
                 "selected",
-                "offers",
-                "hired",
                 "accepted",
                 "regular",
                 "dream",
@@ -538,76 +591,4 @@ export function ReportBody({
       </>
     );
   return null;
-}
-
-/** What an officer can do with one offer: record a decision, or correct a mistake. */
-function OfferControls({ offer: r }: { offer: Row }) {
-  const decisions = offerDecisions(r.status);
-  const reason = (
-    <label>
-      Reason for the correction
-      <textarea name="reason" required minLength={5} maxLength={500} />
-    </label>
-  );
-  return (
-    <>
-      {decisions.length > 0 && (
-        <ChangeForm
-          action="offer.decide"
-          base={{ id: r.id, revision: r.revision }}
-          submit="Record decision"
-          confirm={{
-            title: "Record this decision for the student?",
-            body: "You are deciding on the student's behalf. Recording Accepted releases the student's lower offers and ends those applications; any decision notifies the student.",
-            yes: "Record decision",
-          }}
-        >
-          <label>
-            Decision
-            <select name="status">
-              {decisions.map((v) => (
-                <option key={v}>{v}</option>
-              ))}
-            </select>
-          </label>
-        </ChangeForm>
-      )}
-      {r.status === "offered" && (
-        <ChangeForm
-          action="correct.package"
-          base={{ id: r.id, revision: r.revision }}
-          submit="Correct the package"
-          confirm={{
-            title: "Correct the package?",
-            body: "The offer keeps its reply-by date. The student is told the corrected package in their dashboard and by email.",
-            yes: "Correct and notify",
-          }}
-        >
-          <label>
-            Correct package (LPA)
-            <input name="package_lpa" type="number" min="0" max="10000" step="any" defaultValue={String(r.package_lpa ?? "")} required />
-          </label>
-          {reason}
-        </ChangeForm>
-      )}
-      {r.status === "released" && (
-        <ChangeForm
-          action="correct.offer"
-          base={{ id: r.id, revision: r.revision }}
-          submit="Restore this offer"
-          confirm={{
-            title: "Restore this released offer?",
-            body: "The offer becomes open again with a 7-day reply-by date and its application is restored. The student is notified in their dashboard and by email.",
-            yes: "Restore and notify",
-          }}
-        >
-          <p className="po-note">
-            This offer was released when the student accepted a higher one. Restore it only if that was a mistake.
-          </p>
-          {reason}
-        </ChangeForm>
-      )}
-      {!decisions.length && r.status !== "released" && <p>This offer is kept as inactive history.</p>}
-    </>
-  );
 }

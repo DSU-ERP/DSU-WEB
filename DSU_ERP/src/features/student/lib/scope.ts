@@ -16,7 +16,7 @@ export function scopeFrom(value: string | undefined): StudentScope {
 }
 
 /** First path segment after /student of every page placement mode serves. */
-const PLACEMENT_PAGES = new Set(["dashboard", "placement", "connections", "settings", "onboarding"]);
+const PLACEMENT_PAGES = new Set(["dashboard", "placement", "insights", "connections", "settings", "onboarding"]);
 
 /** Redirect target when a page is switched off for this scope, otherwise null. */
 export function scopeRedirect(scope: StudentScope, segments: string[]): string | null {
@@ -30,6 +30,11 @@ const PLACEMENT_RESOURCES = new Set([
   "profile",
   "opportunities",
   "placement-record",
+  // Answering an offer and uploading its letter.
+  "offers",
+  "insights",
+  // The student's own "email me placement updates" switch.
+  "settings",
   "resumes",
   "documents",
   "files",
@@ -52,4 +57,4 @@ export function platformsFor(scope: StudentScope, all: readonly Platform[]): rea
 }
 
 /** Navigation entries (by href) shown in placement mode. */
-export const PLACEMENT_NAV = new Set(["/student/dashboard", "/student/placement", "/student/connections", "/student/settings"]);
+export const PLACEMENT_NAV = new Set(["/student/dashboard", "/student/placement", "/student/insights", "/student/connections", "/student/settings"]);

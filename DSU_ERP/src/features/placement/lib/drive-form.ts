@@ -41,6 +41,7 @@ export function validateDrive(values: FormValues): FieldProblem[] {
   if (!title) problems.push({ field: "title", label: "Job role", message: "Enter the job role." });
   else if (title.length > 200) problems.push({ field: "title", label: "Job role", message: "Keep it under 200 characters." });
   numberRule(problems, values, "openings", "Openings", { min: 1, max: 99999, whole: true });
+  numberRule(problems, values, "stipend_monthly", "Stipend per month", { min: 0, max: 10000000 });
   if (one(values.description).length > 12000)
     problems.push({ field: "description", label: "Description", message: "Keep it under 12,000 characters." });
   numberRule(problems, values, "package_lpa", "Salary package (LPA)", { required: true, min: 0, max: 10000 });

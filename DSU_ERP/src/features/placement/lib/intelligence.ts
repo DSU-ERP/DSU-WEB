@@ -113,6 +113,8 @@ export type StatusSegment = { key: string; label: string; count: number };
 export type DepartmentBar = {
   department: string | null;
   total: number;
+  /** Met the criteria of at least one drive (missing from an older backend). */
+  driveEligible?: number;
   eligible: number;
   placed: number;
 };

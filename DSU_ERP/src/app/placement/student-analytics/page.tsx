@@ -2,9 +2,9 @@ import { LiveFilterForm } from "@/features/placement/components/LiveFilterForm";
 import Link from "next/link";
 import { competencyTestingEnabled } from "@/features/competency/testing-config";
 import { officerSession, placementRead } from "@/features/placement/lib/server";
-import { StudentProfile } from "@/features/placement/components/StudentProfile";
+import { StudentRecord } from "@/features/placement/components/StudentRecord";
 import { Table } from "@/features/placement/components/UI";
-import { text, type Report, type Row } from "@/features/placement/lib/types";
+import { text, type Report } from "@/features/placement/lib/types";
 
 const UUID = /^[0-9a-f-]{36}$/i;
 const one = (value: string | string[] | undefined) =>
@@ -59,14 +59,13 @@ export default async function StudentAnalytics({
   // An explicit pick from the result list, or a single unambiguous match,
   // opens the full profile in place.
   if (UUID.test(selected)) {
-    const student = await placementRead<Row>("student", { id: selected });
     return (
       <>
         <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
         <h1>Student analytics</h1>
         <SearchBar term={term} />
         <ProfileLink id={selected} />
-        <StudentProfile student={student} />
+        <StudentRecord id={selected} />
       </>
     );
   }
@@ -91,9 +90,6 @@ export default async function StudentAnalytics({
   const matches = data.rows ?? [];
 
   if (matches.length === 1) {
-    const student = await placementRead<Row>("student", {
-      id: String(matches[0].id),
-    });
     return (
       <>
         <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
@@ -103,7 +99,7 @@ export default async function StudentAnalytics({
           One student matches “{term}”. Showing their complete profile.
         </p>
         <ProfileLink id={String(matches[0].id)} />
-        <StudentProfile student={student} />
+        <StudentRecord id={String(matches[0].id)} />
       </>
     );
   }

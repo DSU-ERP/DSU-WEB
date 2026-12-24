@@ -9,6 +9,7 @@ import { NotificationsPanel } from "@/shared/notifications/Notifications";
 import type { NotificationList } from "@/shared/notifications/types";
 import { academicStanding, activitySeries, deadlineLabel, readinessChecklist, statusText, type ActivityDay } from "../lib/progress";
 import { formatDate } from "@/shared/dates/format";
+import { OfferLetterReminder, type LetterDue } from "./OfferLetter";
 export type DashboardData = {
   official: OfficialStudent;
   profile: { fullName?: string };
@@ -64,6 +65,8 @@ export type DashboardData = {
     drive_id: string;
   }[];
   notifications: Notice[];
+  /** Offers still missing their letter; older backends omit it. */
+  lettersDue?: LetterDue[];
   next: { title: string; reason: string; href: string; label: string };
   academicEligibility: boolean | null;
 };
@@ -172,6 +175,8 @@ export function Dashboard({ data, skills, skillsError, notices = null, careerInt
           ))}
         </nav>
       </header>
+
+      <OfferLetterReminder due={data.lettersDue ?? []} />
 
       <section className="st-home-next" aria-labelledby="home-next-title">
         <div><p className="st-home-kicker">A good next step</p><h2 id="home-next-title">{next.title}</h2><p>{next.reason}</p></div>
@@ -296,6 +301,8 @@ function PlacementHome({ data, skills, skillsError, notices }: { data: Dashboard
           {identity.length > 0 && <p className="st-dash-identity">{identity.map((item) => <span key={item}>{item}</span>)}</p>}
         </div>
       </header>
+
+      <OfferLetterReminder due={data.lettersDue ?? []} />
 
       <dl className="st-dash-kpis" aria-label="Your placement at a glance">
         {kpis.map(({ label, value, note, Icon, tone, href }) => (

@@ -34,6 +34,8 @@
 .st-si-fine { display: block; font-size: 11px; line-height: 1.6; color: var(--st-muted); }
 .st-si-note { font-size: 12px; line-height: 1.6; color: var(--st-text); background: var(--st-panel-alt); border-radius: 7px; padding: 10px 12px; margin: 12px 0; }
 .st-si-note-warn { background: var(--st-si-warn-bg); color: var(--st-si-warn); border: 1px solid var(--st-si-warn-line); }
+.st-si-note > p + p { margin-top: 6px; }
+.st-si-note > .st-actions { margin-top: 12px; }
 .st-si-note-bad { background: color-mix(in srgb, var(--st-red) 8%, transparent); color: var(--st-red); }
 .st-si-hidden { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 1.6; color: var(--st-muted); }
 .st-si-unavailable { color: var(--st-muted); font-weight: 400 !important; }
@@ -132,7 +134,6 @@
 .st-si-consent input { margin-top: 3px; }
 
 /* Connections */
-.st-si-two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
 .st-si-picker-bar { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 14px; }
 .st-si-picker-bar > small { font-size: 11px; color: var(--st-muted); }
 .st-si-picker-list { position: relative; list-style: none; padding: 0; margin: 10px 0 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--st-line) transparent; }
@@ -218,7 +219,7 @@
   .st-si-review { grid-template-columns: 1fr; }
 }
 @media (max-width: 800px) {
-  .st-si-cards, .st-si-two, .st-si-dash-grid, .st-si-preview-grid { grid-template-columns: minmax(0, 1fr); }
+  .st-si-cards, .st-si-dash-grid, .st-si-preview-grid { grid-template-columns: minmax(0, 1fr); }
   .st-si-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .st-si-record { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

@@ -1,6 +1,9 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { formatDateTime } from "@/shared/dates/format";
+/** "SKILLS PROFILE" as "Skills profile"; short names such as DSU and AI keep their capitals. */
+const crumbText = (part: string) =>
+  part.split(" ").map((word, i) => (/^(DSU|AI|CGPA)$/.test(word) ? word : i ? word.toLowerCase() : word.charAt(0) + word.slice(1).toLowerCase())).join(" ");
 export function PageTitle({
   eyebrow = "DSU / STUDENT",
   title,
@@ -15,9 +18,10 @@ export function PageTitle({
   return (
     <header className="st-heading">
       <div>
-        <p className="st-eyebrow">
-          <i />
-          {eyebrow}
+        <p className="st-crumb">
+          {eyebrow.split(" / ").map((part, i) => (
+            <span key={part}>{i ? crumbText(part) : part}</span>
+          ))}
         </p>
         <h1>{title}</h1>
         <p className="st-muted">{description}</p>

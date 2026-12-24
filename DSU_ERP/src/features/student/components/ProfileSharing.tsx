@@ -139,8 +139,8 @@ export function PlacementPreview({ profile }: { profile: SkillsProfile }) {
             <div><dt>Batch</dt><dd>{a.batch || "Not recorded"}</dd></div>
             <div><dt>Official CGPA</dt><dd>{cgpaText(a.cgpa)}</dd></div>
             <div><dt>Category</dt><dd>{a.categoryLabel || "Unclassified"}</dd></div>
-            <div><dt>Category rank</dt><dd>{rankText(view.ranking.categoryRank, view.ranking.categorySize, reason)}</dd></div>
-            <div><dt>Batch rank</dt><dd>{rankText(view.ranking.batchRank, view.ranking.batchSize, reason)}</dd></div>
+            <div><dt>Rank in CGPA category</dt><dd>{rankText(view.ranking.categoryRank, view.ranking.categorySize, reason)}</dd></div>
+            <div><dt>Rank in batch</dt><dd>{rankText(view.ranking.batchRank, view.ranking.batchSize, reason)}</dd></div>
           </dl>
         </div>
         <div className="st-si-preview-block">

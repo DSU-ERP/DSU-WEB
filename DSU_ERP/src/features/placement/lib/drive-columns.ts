@@ -23,3 +23,14 @@ export function range(low: unknown, high: unknown, precision = 2, prefix = "") {
   const lo = `${prefix}${number(low, precision)}`;
   return high == null || high === "" || Number(low) === Number(high) ? lo : `${lo} – ${prefix}${number(high, precision)}`;
 }
+// What an offer pays: a yearly package, or the monthly stipend of an internship.
+export function offerPay(r: Row) {
+  if (r.category !== "internship" && r.employment_type !== "internship") return number(r.package_lpa, 2);
+  const stipend = r.stipend ?? r.stipend_monthly;
+  return stipend == null ? "Stipend not recorded" : `${range(stipend, stipend, 0, "₹")} / month`;
+}
+// The latest value of a company's drives and how many others there are: "Data Analyst +2 more".
+export function andMore(value: unknown, others: unknown) {
+  if (value == null || value === "") return "—";
+  return Number(others) > 0 ? `${value} +${number(others)} more` : String(value);
+}

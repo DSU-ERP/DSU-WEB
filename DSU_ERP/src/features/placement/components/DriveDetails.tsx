@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Pencil } from "lucide-react";
 import { label, text, type Report, type Row } from "../lib/types";
+import { driveStatusLabel } from "../lib/drive-status";
 import { DriveEditor } from "./DriveEditor";
 import { companyChoices } from "@/app/placement/actions";
 import { formatDate } from "@/shared/dates/format";
@@ -94,8 +95,8 @@ export function DriveDetails({
     ["Job category", text(drive.job_category)],
     ["Employment type", employment(drive.employment_type)],
     ["Package", blank(drive.package_lpa) ? "—" : `${text(drive.package_lpa)} LPA`],
+    ["Stipend", blank(drive.stipend_monthly) ? "—" : `₹${Number(drive.stipend_monthly).toLocaleString("en-IN")} per month`],
     ["Package category", blank(drive.category) ? "—" : label(String(drive.category))],
-    ["Openings", blank(drive.openings) ? "Not recorded" : text(drive.openings)],
     ["Location", text(drive.location)],
   ];
   const schedule: [string, React.ReactNode][] = [
@@ -103,7 +104,7 @@ export function DriveDetails({
     ["Academic year", text(drive.academic_year)],
     ["Drive date", formatDate(drive.drive_date)],
     ["Registration deadline", formatDate(drive.registration_deadline)],
-    ["Status", blank(drive.status) ? "—" : label(String(drive.status))],
+    ["Status", driveStatusLabel(drive)],
     ["Visible to students", drive.published ? "Published" : "Not published"],
   ];
   const eligibility: [string, React.ReactNode][] = [

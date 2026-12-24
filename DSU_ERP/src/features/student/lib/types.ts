@@ -129,6 +129,13 @@ export const STUDENT_MODULES = [
     icon: "briefcase",
   },
   {
+    href: "/student/insights",
+    label: "Insights",
+    purpose: "Drives you were eligible for, applied to and cleared",
+    group: "Placement kit",
+    icon: "chart",
+  },
+  {
     href: "/student/timetable",
     label: "Timetable",
     purpose: "Make room for what matters",

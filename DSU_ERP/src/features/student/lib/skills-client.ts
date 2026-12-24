@@ -19,8 +19,9 @@ export const skillsApi = {
     studentFetch<PlatformAccount>(`skills/platforms/${platform}`, { method: "POST", body: { action: "link", value, submitted } }),
   declareNone: (platform: Platform) => studentFetch<PlatformAccount>(`skills/platforms/${platform}`, { method: "POST", body: { action: "declare_none" } }),
   disconnect: (platform: Platform) => studentFetch<PlatformAccount>(`skills/platforms/${platform}`, { method: "POST", body: { action: "disconnect" } }),
-  accountVisibility: (platform: Platform, visible: boolean) =>
-    studentFetch<PlatformAccount>(`skills/platforms/${platform}`, { method: "POST", body: { action: "visibility", visible } }),
+  /** Shares one linked platform with officers, clearing whichever setting hid it. */
+  share: (platform: "github" | "leetcode") =>
+    studentFetch<OnboardingResult>("skills/onboarding", { method: "POST", body: { action: "share", platform, consent: true } }),
   authorizeGitHub: () => studentFetch<{ url: string }>("skills/platforms/github/authorize", { method: "POST", body: {} }),
   githubToken: (token: string) => studentFetch<PlatformAccount>("skills/platforms/github/token", { method: "POST", body: { token } }),
   refresh: (platform: Platform) => studentFetch<PlatformAccount>(`skills/platforms/${platform}/refresh`, { method: "POST", body: {} }),

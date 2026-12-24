@@ -11,7 +11,7 @@ test("the student portal defaults to placement only; only 'full' turns everythin
 });
 
 test("placement mode serves only placement pages and redirects the rest to the Home", () => {
-  for (const page of [[], ["dashboard"], ["placement"], ["connections"], ["settings"], ["onboarding"]])
+  for (const page of [[], ["dashboard"], ["placement"], ["insights"], ["connections"], ["settings"], ["onboarding"]])
     assert.equal(scopeRedirect("placement", page), null, page.join("/"));
   for (const page of [["interview"], ["interview", "abc"], ["ai-mock-test"], ["assessments"], ["readiness"], ["friday"], ["timetable"], ["resume"], ["career-intelligence"], ["observation-haki"]])
     assert.equal(scopeRedirect("placement", page), "/student/dashboard", page.join("/"));
@@ -19,7 +19,7 @@ test("placement mode serves only placement pages and redirects the rest to the H
 });
 
 test("placement mode proxies only placement resources and GitHub or LeetCode changes", () => {
-  for (const path of [["dashboard"], ["profile"], ["opportunities", "x", "apply"], ["placement-record"], ["resumes"], ["documents"], ["files", "x", "link"], ["skills", "profile"], ["skills", "platforms", "github"], ["skills", "platforms", "leetcode", "refresh"]])
+  for (const path of [["dashboard"], ["profile"], ["opportunities", "x", "apply"], ["placement-record"], ["offers", "x", "respond"], ["offers", "x", "letter"], ["insights"], ["settings", "placement-mail"], ["resumes"], ["documents"], ["files", "x", "link"], ["skills", "profile"], ["skills", "platforms", "github"], ["skills", "platforms", "leetcode", "refresh"]])
     assert.equal(scopeAllowsApi("placement", path), true, path.join("/"));
   for (const path of [["interviews"], ["sessions", "x", "answer"], ["conversations"], ["assessments"], ["readiness"], ["calendar"], ["career"], ["skills", "platforms", "linkedin"], ["skills", "platforms", "kaggle"]])
     assert.equal(scopeAllowsApi("placement", path), false, path.join("/"));
@@ -29,7 +29,7 @@ test("placement mode proxies only placement resources and GitHub or LeetCode cha
 test("placement mode shows GitHub and LeetCode only, and only placement navigation", () => {
   assert.deepEqual(platformsFor("placement", PLATFORMS), ["github", "leetcode"]);
   assert.deepEqual(platformsFor("full", PLATFORMS), PLATFORMS);
-  assert.deepEqual([...PLACEMENT_NAV].sort(), ["/student/connections", "/student/dashboard", "/student/placement", "/student/settings"]);
+  assert.deepEqual([...PLACEMENT_NAV].sort(), ["/student/connections", "/student/dashboard", "/student/insights", "/student/placement", "/student/settings"]);
 });
 
 test("placement mode greys out the officer Student tools tab", async () => {

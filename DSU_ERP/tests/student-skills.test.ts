@@ -4,6 +4,12 @@ import {
   accountStatus,
   activityRows,
   cgpaText,
+  featuredPlaces,
+  ownershipLabel,
+  savedSelection,
+  sharingBlocks,
+  sharingBlockText,
+  typedFigures,
   checkFigures,
   checkToken,
   githubReturnNotice,
@@ -307,4 +313,45 @@ test("skills error codes and extra fields reach the student", async () => {
   assert.equal(gate.code, "ONBOARDING_REQUIRED");
   const junk = await fail({ error: { code: "PROFILE_CHANGED", message: "Changed.", revision: "x", missing: ["<b>"] } }, 409);
   assert.equal(junk.details, undefined);
+});
+
+test("featured count includes GitHub pins and saving keeps earlier choices", () => {
+  const pinned = ["1", "2"];
+  assert.deepEqual(featuredPlaces([], pinned), { pins: 2, chosen: 0, filled: 2, waiting: 0 });
+  // Choice 1 is pinned too, so it does not take a second place; 6 is saved but waits.
+  assert.deepEqual(featuredPlaces(["1", "5", "6"], pinned), { pins: 2, chosen: 1, filled: 3, waiting: 1 });
+  assert.equal(featuredPlaces(["5"], ["1", "2", "3", "4"]).filled, 3);
+  assert.equal(toggleFeatured(["5"], "7", pinned).full, true, "pins use places");
+  assert.deepEqual(toggleFeatured([], "7", pinned), { selected: ["7"], full: false });
+  const repo = (repoId: string) => ({ repoId, name: repoId, fullName: repoId });
+  const featured = [{ position: 1, source: "github_pinned" as const, repo: repo("1") }, { position: 2, source: "student_selected" as const, repo: repo("5") }];
+  assert.deepEqual(savedSelection({ featured, selected: ["1", "5", "6"] }), ["1", "5", "6"]);
+  assert.deepEqual(savedSelection({ featured }), ["5"], "an older server still works");
+});
+
+test("LeetCode counts come from the sync, and typed ones only stand in", () => {
+  const github = { repositories: [], featured: [], pinned: [], activity: [] };
+  const metric = { metric: "problems.solved", label: "Problems solved", value: 214, verification: "platform_verified", collectedAt: "2026-12-20T05:00:00Z" };
+  const row = (over: Partial<PlatformAccount>) => activityRows({ accounts: [account(over)], github }).find((r) => r.key === "leetcode.solved")!;
+  assert.deepEqual([row({ metrics: [metric] }).value, row({ metrics: [metric] }).provenance, row({ metrics: [metric] }).updatedAt], ["214", "platform_verified", "2026-12-20T05:00:00Z"]);
+  assert.equal(row({ metrics: [metric], submitted: { solved: 9 } }).value, "214");
+  assert.deepEqual([row({ submitted: { solved: 9 } }).value, row({ submitted: { solved: 9 } }).provenance], ["9", "student_submitted"]);
+  assert.equal(row({}).value, null);
+  // The card never lists a typed count beside the synced one.
+  assert.deepEqual(typedFigures(account({ metrics: [metric], submitted: { solved: 9, contestRating: 1500 } })), { contestRating: 1500 });
+  assert.match(ownershipLabel("student_submitted"), /entered by you/);
+});
+
+test("a hidden platform names every setting that hides it", () => {
+  const p = profile();
+  const github = p.accounts.find((a) => a.platform === "github")!;
+  assert.deepEqual(sharingBlocks(p, "github"), []);
+  github.visible = false;
+  assert.deepEqual(sharingBlocks(p, "github"), ["account"]);
+  p.visibility = { ...p.visibility, platforms: false, projects: false };
+  p.onboarding = { ...p.onboarding, consentedAt: null };
+  assert.deepEqual(sharingBlocks(p, "github"), ["consent", "account", "platforms", "projects"]);
+  assert.match(sharingBlockText(["account"], "GitHub")[0], /GitHub account is set to hidden/);
+  p.accounts = [];
+  assert.deepEqual(sharingBlocks(p, "github"), [], "nothing to share before it is linked");
 });

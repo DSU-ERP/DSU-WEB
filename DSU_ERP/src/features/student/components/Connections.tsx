@@ -6,7 +6,7 @@ import { useSkillsProfile } from "../lib/skills-client";
 import { PageTitle } from "./UI";
 import { PlatformCards } from "./PlatformCards";
 import { FeaturedPicker } from "./FeaturedProjects";
-import { PlacementPreview, VisibilityForm } from "./ProfileSharing";
+import { PlacementPreview } from "./ProfileSharing";
 
 /** Skills profile management after onboarding. */
 export function Connections({ initial, github, githubCode, preview: startPreview = false }: { initial: SkillsProfile; github?: string; githubCode?: string; preview?: boolean }) {
@@ -37,7 +37,7 @@ export function Connections({ initial, github, githubCode, preview: startPreview
       <section id="preview" className="st-panel st-si-anchor" hidden={!preview} aria-labelledby="preview-title">
         <div className="st-panel-title">
           <h2 id="preview-title">Placement profile preview</h2>
-          <p className="st-muted">Read only. Built from your own profile and filtered by your visibility settings.</p>
+          <p className="st-muted">Read only. Built from your own profile and shown the way placement officers see it.</p>
         </div>
         {preview && <PlacementPreview profile={skills.profile} />}
       </section>
@@ -46,28 +46,19 @@ export function Connections({ initial, github, githubCode, preview: startPreview
           <h2 id="platforms-title">Developer platforms</h2>
           <p className="st-muted">
             {scope === "placement"
-              ? "GitHub syncs in the background, about once a day, and you can refresh it once every 10 minutes. LeetCode keeps the link and figures you entered."
-              : "GitHub and Hugging Face sync in the background, about once a day. You can refresh a synced account once every 10 minutes. Other platforms keep the link and figures you entered."}
+              ? "GitHub and LeetCode sync in the background, about once a day. You can refresh each one once every 10 minutes."
+              : "GitHub, LeetCode and Hugging Face sync in the background, about once a day. You can refresh a synced account once every 10 minutes. Other platforms keep the link and figures you entered."}
           </p>
         </div>
         <PlatformCards skills={skills} mode="manage" />
       </section>
-      <div className="st-si-two">
-        <section id="featured" className="st-panel st-si-anchor" aria-labelledby="featured-title">
-          <div className="st-panel-title">
-            <h2 id="featured-title">Featured projects</h2>
-            <p className="st-muted">Choose up to three public repositories to highlight.</p>
-          </div>
-          <FeaturedPicker skills={skills} />
-        </section>
-        <section id="visibility" className="st-panel st-si-anchor" aria-labelledby="visibility-title">
-          <div className="st-panel-title">
-            <h2 id="visibility-title">Privacy and visibility</h2>
-            <p className="st-muted">Changes apply to placement officers immediately.</p>
-          </div>
-          <VisibilityForm skills={skills} />
-        </section>
-      </div>
+      <section id="featured" className="st-panel st-si-anchor" aria-labelledby="featured-title">
+        <div className="st-panel-title">
+          <h2 id="featured-title">Featured projects</h2>
+          <p className="st-muted">Choose up to three public repositories to highlight.</p>
+        </div>
+        <FeaturedPicker skills={skills} />
+      </section>
     </div>
   );
 }

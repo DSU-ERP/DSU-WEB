@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ChangeForm, DateInput, FieldError, RoundsInput } from "./Controls";
 import { BranchPicker } from "./BranchPicker";
 import type { Report, Row } from "@/features/placement/lib/types";
-import { EMPLOYMENT_TYPES, JOB_CATEGORIES, STATUSES, label, text } from "@/features/placement/lib/types";
+import { EMPLOYMENT_TYPES, JOB_CATEGORIES, label, text } from "@/features/placement/lib/types";
 export function DriveEditor({
   drive,
   companies,
@@ -97,6 +97,19 @@ export function DriveEditor({
           />
           <FieldError name="openings" />
         </label>
+        <label>
+          Stipend per month (₹) · internships
+          <input
+            name="stipend_monthly"
+            type="number"
+            min="0"
+            max="10000000"
+            step="any"
+            placeholder="Not specified"
+            defaultValue={d.stipend_monthly === null || d.stipend_monthly === undefined ? "" : String(d.stipend_monthly)}
+          />
+          <FieldError name="stipend_monthly" />
+        </label>
       </div>
       <label>
         Description
@@ -136,24 +149,30 @@ export function DriveEditor({
           </select>
           <FieldError name="batch" />
         </label>
-        <label>
-          Status
-          <select name="status" defaultValue={String(d.status || "upcoming")}>
-            {/* A new drive starts as upcoming or ongoing; status then moves forward. */}
-            {(existing ? STATUSES : STATUSES.filter((status) => status === "upcoming" || status === "ongoing")).map((status) => (
-              <option key={status}>{status}</option>
-            ))}
-          </select>
-        </label>
-        {existing && (
-          <label>
-            Reason for reopening
-            <input name="reopen_reason" maxLength={500} placeholder="Only when moving the status back" />
-            <small className="po-note">
-              Status moves forward: upcoming, ongoing, completed, or cancelled. Moving it back reopens the drive and needs a
-              reason. On a company someone owns, only the owner or the Chief can cancel, reopen or unpublish.
-            </small>
-          </label>
+        {existing ? (
+          <>
+            <label>
+              Status
+              <select name="status" defaultValue={String(d.status || "upcoming")}>
+                {/* Both stored values, upcoming and ongoing, are a drive in progress; a saved drive keeps its own. */}
+                <option value={d.status === "upcoming" ? "upcoming" : "ongoing"}>In progress</option>
+                <option value="completed">Completed</option>
+                <option value="cancelled">Cancelled</option>
+              </select>
+            </label>
+            <label>
+              Reason for reopening
+              <input name="reopen_reason" maxLength={500} placeholder="Only when moving the status back" />
+              <small className="po-note">
+                Moving a completed or cancelled drive back to In progress reopens it and needs a reason. Cancelling
+                revokes offers students have not answered and tells them; accepted offers must be revoked first. To pause a drive, use
+                Put this drive on hold on its page. On a company someone owns, only the owner or the Chief can cancel, reopen
+                or unpublish.
+              </small>
+            </label>
+          </>
+        ) : (
+          <input type="hidden" name="status" value="upcoming" />
         )}
         <label>
           Minimum CGPA

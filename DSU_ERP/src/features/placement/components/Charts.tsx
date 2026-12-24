@@ -5,14 +5,11 @@
 // chart says so instead of drawing anything.
 import {
   chartCount,
-  donutArcs,
   labelEvery,
   linePoints,
   monthLabel,
   niceScale,
-  roundedPercents,
   type ProgressPoint,
-  type StatusSegment,
 } from "@/features/placement/lib/intelligence";
 
 const SERIES = [
@@ -168,100 +165,5 @@ export function LineChart({ points, definition }: { points: ProgressPoint[]; def
   );
 }
 
-const STATUS_TONES: Record<string, string> = {
-  placed: "placed",
-  eligible_not_placed: "eligible",
-  not_eligible_not_placed: "ineligible",
-  unknown_not_placed: "unknown",
-};
-
-export function DonutChart({ segments, definition }: { segments: StatusSegment[]; definition?: string }) {
-  const counts = segments.map((s) => Math.max(0, Number(s.count) || 0));
-  const total = counts.reduce((a, b) => a + b, 0);
-  const percents = roundedPercents(counts);
-  const arcs = donutArcs(counts, 60, 60, 56, 36);
-  return (
-    <figure className="erp-panel po-chart po-chart-donut">
-      <figcaption>
-        <h3>Placement status</h3>
-        {definition && <details className="po-chart-more"><summary>How this is counted</summary><p>{definition}</p></details>}
-      </figcaption>
-      {!total ? (
-        <p className="po-chart-empty">No students in this cohort, so there is no placement status to show.</p>
-      ) : (
-        <>
-          <div className="po-donut-layout">
-            <svg
-              className="po-donut"
-              viewBox="0 0 120 120"
-              role="img"
-              aria-label={`Donut chart of ${total} students: ${segments
-                .map((s, i) => `${s.label} ${counts[i]} (${percents[i].toFixed(1)}%)`)
-                .join(", ")}. The data table follows.`}
-            >
-              <defs>
-                <pattern id="po-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
-                  <rect width="4" height="4" className="po-hatch-bg" />
-                  <line x1="0" y1="0" x2="0" y2="4" className="po-hatch-line" />
-                </pattern>
-              </defs>
-              {arcs.map((arc) => (
-                <path
-                  key={arc.index}
-                  d={arc.path}
-                  fillRule="evenodd"
-                  className={`po-arc po-tone-${STATUS_TONES[segments[arc.index].key] ?? "unknown"}`}
-                >
-                  <title>{`${segments[arc.index].label}: ${arc.count} (${arc.percent.toFixed(1)}%)`}</title>
-                </path>
-              ))}
-              <text x="60" y="55" textAnchor="middle" className="po-donut-total">
-                {total.toLocaleString("en-IN")}
-              </text>
-              <text x="60" y="68" textAnchor="middle" className="po-donut-label">
-                students
-              </text>
-            </svg>
-            <ul className="po-status-legend">
-              {segments.map((s, i) => {
-                const tone = STATUS_TONES[s.key] ?? "unknown";
-                return (
-                  <li key={s.key} className={`po-tone-${tone}`}>
-                    <span className="po-sl-dot" aria-hidden="true" />
-                    <span className="po-sl-label">{s.label}</span>
-                    <strong className="po-sl-count">{counts[i].toLocaleString("en-IN")}</strong>
-                    <span className="po-sl-pct">{percents[i].toFixed(1)}%</span>
-                    <span className="po-sl-track" aria-hidden="true">
-                      <span className="po-sl-fill" style={{ width: `${percents[i]}%` }} />
-                    </span>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-          <details className="po-chart-data"><summary>View data table</summary><div className="erp-table-scroll" tabIndex={0}><table>
-            <caption>Placement status</caption>
-            <thead>
-              <tr>
-                <th scope="col">Status</th>
-                <th scope="col">Students</th>
-                <th scope="col">Share</th>
-              </tr>
-            </thead>
-            <tbody>
-              {segments.map((s, i) => (
-                <tr key={s.key}>
-                  <th scope="row">{s.label}</th>
-                  <td>{counts[i]}</td>
-                  <td>{percents[i].toFixed(1)}%</td>
-                </tr>
-              ))}
-            </tbody>
-          </table></div></details>
-        </>
-      )}
-    </figure>
-  );
-}
-
 export { BarChart } from "./DepartmentBarChart";
+export { DonutChart } from "./StatusDonut";

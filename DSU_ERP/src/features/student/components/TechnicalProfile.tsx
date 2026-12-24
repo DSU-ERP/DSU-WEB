@@ -3,6 +3,7 @@ import { ArrowUpRight, Check, CircleDashed, Minus } from "lucide-react";
 import {
   activityRows,
   cgpaText,
+  dateText,
   provenanceLabel,
   rankReason,
   rankText,
@@ -59,11 +60,11 @@ export function SkillsDashboard({ profile, error }: { profile: SkillsProfile | n
           <dl className="st-si-dl">
             <div><dt>Official CGPA</dt><dd className="st-si-num">{cgpaText(a.cgpa)}</dd></div>
             <div><dt>CGPA category</dt><dd>{a.categoryLabel || "Unclassified"}</dd></div>
-            <div><dt>Category rank</dt><dd className="st-si-num">{rankText(r.categoryRank, r.categorySize, rankReason(a.cgpa))}</dd></div>
-            <div><dt>Batch rank</dt><dd className="st-si-num">{rankText(r.batchRank, r.batchSize, rankReason(a.cgpa))}</dd></div>
+            <div><dt>Rank in CGPA category</dt><dd className="st-si-num">{rankText(r.categoryRank, r.categorySize, rankReason(a.cgpa))}</dd></div>
+            <div><dt>Rank in batch</dt><dd className="st-si-num">{rankText(r.batchRank, r.batchSize, rankReason(a.cgpa))}</dd></div>
             <div><dt>Passing-out batch</dt><dd>{a.batch || "Not recorded"}</dd></div>
           </dl>
-          <p className="st-si-fine">Dense rank by official CGPA within your passing-out batch.</p>
+          <p className="st-si-fine">Both ranks use only your official CGPA, within your passing-out batch; equal CGPAs share a rank. The category rank counts students in your CGPA category. Skill rankings are separate.</p>
         </section>
 
         <section className="st-si-block" aria-labelledby="skills-technical">
@@ -84,7 +85,7 @@ export function SkillsDashboard({ profile, error }: { profile: SkillsProfile | n
                 <dt>{row.label}</dt>
                 <dd>
                   <strong className={row.value ? "st-si-num" : "st-si-unavailable"}>{row.value ?? "Unavailable"}</strong>
-                  {row.value && <small className="st-si-provenance">{provenanceLabel(row.provenance)}</small>}
+                  {row.value && <small className="st-si-provenance">{provenanceLabel(row.provenance)}{row.updatedAt ? `, updated ${dateText(row.updatedAt)}` : ""}</small>}
                   {row.note && <small>{row.note}</small>}
                 </dd>
               </div>
@@ -148,7 +149,6 @@ export function SkillsDashboard({ profile, error }: { profile: SkillsProfile | n
             <Link href="/student/connections#platforms">Refresh data</Link>
             <Link href="/student/connections#featured">Select featured projects</Link>
             <Link href="/student/connections?preview=1#preview">Preview placement profile</Link>
-            <Link href="/student/connections#visibility">Privacy and visibility</Link>
           </nav>
         </section>
       </div>

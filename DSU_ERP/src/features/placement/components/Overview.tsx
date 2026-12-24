@@ -5,6 +5,7 @@ import {
   Award,
   BadgeCheck,
   BriefcaseBusiness,
+  Building2,
   CalendarClock,
   ChartLine,
   CircleCheck,
@@ -18,8 +19,9 @@ import { BatchPicker } from "./OverviewFilters";
 import { GlassHome } from "./GlassHome";
 import { PlacementActivity } from "./PlacementActivity";
 import { formatCount, formatPercent, roundedPercents, type OverviewCharts, type StatusSegment } from "../lib/intelligence";
-import { label, text, type Report, type Query, type Row } from "../lib/types";
+import { text, type Report, type Query, type Row } from "../lib/types";
 import { driveDateWarning } from "../lib/overview";
+import { driveStatusLabel } from "../lib/drive-status";
 import { formatDate } from "@/shared/dates/format";
 
 const records = (value: unknown): Row[] => Array.isArray(value) ? value as Row[] : [];
@@ -140,7 +142,7 @@ export function PlacementOverview({ data, charts, chartError, query, environment
                         <span>{text(d.company)} · Deadline <time>{formatDate(d.registration_deadline)}</time></span>
                         {warning && <span className="po-date-warning">{warning}</span>}
                       </div>
-                      <span className="gw-transaction-status">{label(String(d.status))}</span>
+                      <span className="gw-transaction-status">{driveStatusLabel(d)}</span>
                       <time className="po-glass-date">{formatDate(d.drive_date)}</time>
                     </li>
                   );
@@ -150,7 +152,7 @@ export function PlacementOverview({ data, charts, chartError, query, environment
               <div className="gw-empty po-glass-empty">
                 <CalendarClock size={23} aria-hidden="true" />
                 <h3>No scheduled drives</h3>
-                <p>No upcoming or ongoing drives are recorded for this batch.</p>
+                <p>No drives in progress are recorded for this batch.</p>
               </div>
             )}
             {drives.length > UPCOMING_LIMIT && <p className="po-glass-more">{drives.length - UPCOMING_LIMIT} more in Drives.</p>}
@@ -199,6 +201,7 @@ export function PlacementOverview({ data, charts, chartError, query, environment
         </div>
 
         <div className="gw-lower-grid">
+          <CompaniesBrought data={(data.arrivals ?? null) as Row | null} />
           {charts && (
             <section className="gw-panel gw-reveal po-home-status" aria-labelledby="status-heading">
               <div className="gw-panel-title">
@@ -219,6 +222,58 @@ const TONES: Record<string, { tone: string; Icon: typeof BadgeCheck }> = {
   eligible_not_placed: { tone: "eligible", Icon: Hourglass },
   not_eligible_not_placed: { tone: "third", Icon: CircleDashed },
 };
+
+/**
+ * Companies brought by the whole placement office: this academic year's total
+ * split into new and existing ones, and every company ever. The same for both
+ * kinds of officer, whichever batch is selected.
+ */
+function CompaniesBrought({ data }: { data: Row | null }) {
+  const total = Number(data?.total) || 0;
+  const parts = [
+    { key: "new", label: "New", detail: "First drive with us this year", value: Number(data?.new) || 0 },
+    { key: "existing", label: "Existing", detail: "Came in an earlier year too", value: Number(data?.existing) || 0 },
+  ];
+  return (
+    <section className="gw-panel gw-reveal po-companies" aria-labelledby="companies-heading">
+      <div className="gw-panel-title">
+        <h2 id="companies-heading">Companies</h2>
+        <Link className="gw-text-button" href="/placement/companies">View companies<ArrowRight size={14} aria-hidden="true" /></Link>
+      </div>
+      {!data ? (
+        <p className="po-glass-more">Company figures are not available. Use Refresh to try again.</p>
+      ) : (
+        <>
+          <div className="po-companies-totals">
+            <p>
+              <strong>{formatCount(total)}</strong>
+              <span>arrived in {text(data.year)}</span>
+            </p>
+            <p>
+              <strong>{formatCount(data.all_time)}</strong>
+              <span>total companies brought, all years</span>
+            </p>
+          </div>
+          {total > 0 && (
+            <div className="po-companies-split" aria-hidden="true">
+              {parts.map((p) => p.value > 0 && <i key={p.key} className={`is-${p.key}`} style={{ flexGrow: p.value }} />)}
+            </div>
+          )}
+          <ul className="po-companies-parts">
+            {parts.map((p) => (
+              <li key={p.key}>
+                <i className={`is-${p.key}`} aria-hidden="true" />
+                <span><strong>{p.label}</strong><small>{p.detail}</small></span>
+                <b>{formatCount(p.value)}</b>
+              </li>
+            ))}
+          </ul>
+          <p className="po-glass-status-total"><Building2 size={14} aria-hidden="true" /> By the whole placement office, for every batch.</p>
+        </>
+      )}
+    </section>
+  );
+}
 
 /** Each status as a labelled progress track against the whole batch. */
 function StatusGoals({ segments }: { segments: StatusSegment[] }) {

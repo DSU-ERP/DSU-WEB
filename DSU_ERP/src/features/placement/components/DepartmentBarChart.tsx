@@ -1,72 +1,145 @@
 "use client";
 
-import { useId, useState } from "react";
+import { useState } from "react";
 import { chartCount, formatCount, niceScale, type DepartmentBar } from "../lib/intelligence";
 
+// Fixed order and colours: total is the grey context the other three are read against.
 const SERIES = [
   { key: "total", label: "Total students", marker: "T" },
+  { key: "driveEligible", label: "Eligible students", marker: "S" },
   { key: "eligible", label: "Placement eligible", marker: "E" },
   { key: "placed", label: "Students placed", marker: "P" },
 ] as const;
 const departmentName = (row: DepartmentBar) => row.department || "Department not recorded";
 const count = (value: number) => value.toLocaleString("en-IN");
+const share = (value: number, total: number) => (total > 0 ? `${((value / total) * 100).toFixed(1)}%` : "—");
 
 export function BarChart({ rows, definition }: { rows: DepartmentBar[]; definition?: string }) {
-  const id = useId();
-  const [hovered, setHovered] = useState<string | null>(null);
-  const [focused, setFocused] = useState<string | null>(null);
-  const [dismissed, setDismissed] = useState(false);
-  // A single cleaned snapshot supplies the bars, tooltip, axis and table.
-  const departments = rows.map(row => ({ ...row, total: chartCount(row.total), eligible: chartCount(row.eligible), placed: chartCount(row.placed) }));
-  const scale = niceScale(Math.max(0, ...departments.flatMap(row => SERIES.map(series => row[series.key]))));
-  const active = dismissed ? null : hovered ?? focused;
-  const selected = departments.flatMap(row => SERIES.map(series => ({ row, series, key: JSON.stringify([row.department, series.key]) }))).find(item => item.key === active);
-  const hasData = departments.some(row => row.total > 0);
+  const [active, setActive] = useState<string | null>(null);
+  // An older backend sends no "eligible for a drive" count: leave that bar out rather than show zero.
+  const series = SERIES.filter((s) => s.key !== "driveEligible" || rows.some((row) => row.driveEligible !== undefined));
+  // One cleaned snapshot supplies the bars, tooltip, axis and table.
+  const departments = rows.map((row) => ({
+    ...row,
+    total: chartCount(row.total),
+    driveEligible: chartCount(row.driveEligible),
+    eligible: chartCount(row.eligible),
+    placed: chartCount(row.placed),
+  }));
+  const scale = niceScale(Math.max(0, ...departments.flatMap((row) => series.map((s) => row[s.key]))));
+  const hasData = departments.some((row) => row.total > 0);
 
-  return <figure className="erp-panel po-chart po-chart-bars po-department-chart">
-    <figcaption>
-      <h3>Department breakdown</h3>
-      {definition && <details className="po-chart-more"><summary>How this is counted</summary><p>{definition}</p></details>}
-    </figcaption>
-    {!hasData ? <p className="po-chart-empty">No students in this cohort, so there are no departments to compare.</p> : <>
-      <ul className="po-legend">{SERIES.map(series => <li key={series.key}><i className={`po-key po-tone-${series.key}`} aria-hidden="true"/><span><b>{series.marker}</b> {series.label}</span></li>)}</ul>
-      <div className="po-department-inspector" onPointerLeave={() => setHovered(null)} onKeyDown={event => { if (event.key === "Escape") setDismissed(true); }}>
-        <div className="po-department-readout" id={`${id}-tooltip`} role={selected ? "tooltip" : undefined}>
-          {selected ? <><strong>{departmentName(selected.row)}</strong><span>{selected.series.label}: <b>{count(selected.row[selected.series.key])}</b>{selected.row.total > 0 && <> · {(selected.row[selected.series.key] / selected.row.total * 100).toFixed(1)}% of department</>}</span></> : <><strong>Compare departments</strong><span>Hover, tap or focus a row to inspect its count and share.</span></>}
-        </div>
-        <div className="po-bars" role="group" aria-label={`Grouped bar chart of total, placement eligible and placed students for ${rows.length} departments. Counts start at zero. Tab through metrics for details, or open the data table below.`}>
-          {departments.map(row => <div className="po-bar-row" key={departmentName(row)}>
-            <span className="po-bar-label" title={departmentName(row)}>{departmentName(row)}</span>
-            <div className="po-bar-set">
-              {SERIES.map(series => {
-                const key = JSON.stringify([row.department, series.key]);
-                const value = row[series.key];
-                return <button type="button" className="po-bar-track" key={series.key}
-                  aria-label={`${departmentName(row)}, ${series.label}: ${count(value)}`}
-                  aria-describedby={active === key ? `${id}-tooltip` : undefined}
-                  data-emphasis={selected ? active === key ? "active" : "muted" : undefined}
-                  onPointerEnter={() => { setHovered(key); setDismissed(false); }}
-                  onFocus={() => { setHovered(null); setFocused(key); setDismissed(false); }} onBlur={() => setFocused(null)}
-                  onClick={() => { setFocused(key); setDismissed(false); }}>
-                  <span className="po-series-letter" aria-hidden="true">{series.marker}</span>
-                  <span className="po-bar-area" aria-hidden="true">
-                    <span className={`po-bar po-tone-${series.key}`} style={{ width: `${value / scale.max * 100}%` }}/>
-                  </span>
-                  <span className="po-bar-value" aria-hidden="true">{count(value)}</span>
-                </button>;
-              })}
+  return (
+    <figure className="erp-panel po-chart po-dept">
+      <figcaption>
+        <h3>Department breakdown</h3>
+        {definition && (
+          <details className="po-chart-more">
+            <summary>How this is counted</summary>
+            <p>{definition}</p>
+          </details>
+        )}
+      </figcaption>
+      {!hasData ? (
+        <p className="po-chart-empty">No students in this cohort, so there are no departments to compare.</p>
+      ) : (
+        <>
+          <ul className="po-dept-legend">
+            {series.map((s) => (
+              <li key={s.key}>
+                <i className={`po-hue-${s.key}`} aria-hidden="true" />
+                <b>{s.marker}</b> {s.label}
+              </li>
+            ))}
+          </ul>
+          <div
+            className="po-dept-plot"
+            role="group"
+            aria-label={`Grouped bar chart of ${series.map((s) => s.label.toLowerCase()).join(", ")} for ${rows.length} departments. The data table follows.`}
+            onPointerLeave={() => setActive(null)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") setActive(null);
+            }}
+          >
+            <div className="po-dept-grid" aria-hidden="true">
+              {scale.ticks.map((tick) => (
+                <span key={tick} style={{ left: `${(tick / scale.max) * 100}%` }}>
+                  <em>{formatCount(tick)}</em>
+                </span>
+              ))}
             </div>
-          </div>)}
-        </div>
-        <div className="po-bar-axis" aria-hidden="true">{scale.ticks.map(tick => <span key={tick} style={{left: `${tick / scale.max * 100}%`}}>{formatCount(tick)}</span>)}</div>
-        <p className="po-department-axis-label">Number of students</p>
-      </div>
-      {departments.every(row => row.placed === 0) && <p className="po-scope-note">No placed students in this selection. All placed values are zero.</p>}
-      <details className="po-chart-data"><summary>View data table</summary><div className="erp-table-scroll" tabIndex={0}><table>
-        <caption>Students by department</caption>
-        <thead><tr><th scope="col">Department</th>{SERIES.map(series => <th key={series.key} scope="col">{series.label}</th>)}</tr></thead>
-        <tbody>{departments.map(row => <tr key={departmentName(row)}><th scope="row">{departmentName(row)}</th>{SERIES.map(series => <td key={series.key}>{count(row[series.key])}</td>)}</tr>)}</tbody>
-      </table></div></details>
-    </>}
-  </figure>;
+            {departments.map((row) => {
+              const name = departmentName(row);
+              return (
+                <div
+                  key={name}
+                  className="po-dept-row"
+                  tabIndex={0}
+                  role="img"
+                  data-active={active === name || undefined}
+                  aria-label={`${name}: ${series.map((s) => `${count(row[s.key])} ${s.label.toLowerCase()}`).join(", ")}`}
+                  onPointerEnter={() => setActive(name)}
+                  onFocus={() => setActive(name)}
+                  onBlur={() => setActive(null)}
+                >
+                  <span className="po-dept-name">{name}</span>
+                  <div className="po-dept-bars">
+                    {series.map((s) => (
+                      <span className="po-dept-bar" key={s.key}>
+                        <b>{s.marker}</b>
+                        <span>
+                          <i className={`po-hue-${s.key}`} style={{ width: `${(row[s.key] / scale.max) * 100}%` }} />
+                          <em>{count(row[s.key])}</em>
+                        </span>
+                      </span>
+                    ))}
+                  </div>
+                  {active === name && (
+                    <div className="po-dept-tip" aria-hidden="true">
+                      <strong>{name}</strong>
+                      <table>
+                        <tbody>
+                          {series.map((s) => (
+                            <tr key={s.key}>
+                              <th><i className={`po-hue-${s.key}`} />{s.label}</th>
+                              <td>{count(row[s.key])}</td>
+                              <td>{s.key === "total" ? "" : share(row[s.key], row.total)}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+            <p className="po-dept-axis">Number of students</p>
+          </div>
+          {departments.every((row) => row.placed === 0) && <p className="po-scope-note">No placed students in this selection.</p>}
+          <details className="po-chart-data">
+            <summary>View data table</summary>
+            <div className="erp-table-scroll" tabIndex={0}>
+              <table>
+                <caption>Students by department</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Department</th>
+                    {series.map((s) => <th key={s.key} scope="col">{s.label}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {departments.map((row) => (
+                    <tr key={departmentName(row)}>
+                      <th scope="row">{departmentName(row)}</th>
+                      {series.map((s) => <td key={s.key}>{count(row[s.key])}</td>)}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        </>
+      )}
+    </figure>
+  );
 }

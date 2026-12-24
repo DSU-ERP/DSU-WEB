@@ -2,6 +2,7 @@ import { Check, CircleCheck, ClipboardList, Trophy, Users, X } from "lucide-reac
 import { applicationStage, statusText } from "../lib/progress";
 import { OFFER_STATUS } from "../lib/offers";
 import { OfferResponse } from "./OfferResponse";
+import { OfferLetter, type OfferLetterState } from "./OfferLetter";
 import { formatDate } from "@/shared/dates/format";
 
 export type PlacementRecordData = {
@@ -34,10 +35,14 @@ export type PlacementRecordData = {
     revision?: number;
     respond_by?: string | null;
     can_respond?: boolean;
+    /** The drive is paused: the offer waits, and its reply-by date moves when the drive resumes. */
+    on_hold?: boolean;
     /** Imported from the placement office's records: read-only for the student. */
     recorded_by_office?: boolean;
     releases?: string[];
     released_for?: string | null;
+    /** The uploaded offer letter (newer backends). */
+    letter?: OfferLetterState;
   }[];
   summary: {
     applied: number;
@@ -181,6 +186,9 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                   {offer.recorded_by_office && offer.status === "offered" && (
                     <p className="st-offer-note">Recorded by the placement office. Contact them to change it.</p>
                   )}
+                  {offer.on_hold && offer.status === "offered" && !offer.recorded_by_office && (
+                    <p className="st-offer-note">This drive is on hold. You can answer when it resumes, and the days on hold will be added to your reply-by date.</p>
+                  )}
                   {offer.can_respond && offer.revision !== undefined && (
                     <OfferResponse
                       offer={{
@@ -192,6 +200,9 @@ export function PlacementRecord({ record }: { record: PlacementRecordData }) {
                         releases: offer.releases ?? [],
                       }}
                     />
+                  )}
+                  {offer.letter && ["offered", "accepted"].includes(offer.status) && (
+                    <OfferLetter offerId={offer.id} company={offer.company} letter={offer.letter} />
                   )}
                 </li>
               ))}

@@ -262,7 +262,8 @@ export function DriveCandidates({
                   <input
                     name="package_lpa"
                     type="number"
-                    min="0"
+                    // Only an internship can be offered without a salary package.
+                    min={drive.employment_type === "internship" ? "0" : "0.01"}
                     max="10000"
                     step="any"
                     defaultValue={String(drive.package_lpa)}
