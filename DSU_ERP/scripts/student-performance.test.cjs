@@ -79,14 +79,14 @@ test('student layout streams loading before authenticated profile work and withh
   delete global.__studentPerf;
 });
 
-test('proxy tells the student layout the requested path and never keeps a browser supplied value', async () => {
+test('proxy tells the student and placement layouts the requested path and never keeps a browser supplied value', async () => {
   const previous = { url: process.env.NEXT_PUBLIC_SUPABASE_URL, key: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY };
   delete process.env.NEXT_PUBLIC_SUPABASE_URL; delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   global.__studentPerf={auth:0,clients:0,cookies:[],forwarded:[]};
   try {
     const { proxy } = await load('src/proxy.ts', { 'next/server': `exports.NextResponse={next:(init)=>{global.__studentPerf.forwarded.push(init&&init.request&&new Headers(init.request.headers));return {headers:new Headers(),cookies:{set(){}}}}};`, '@supabase/ssr': 'exports.createServerClient=()=>{throw new Error("no auth without configuration")};' });
     const spoofed = path => { const r = request(path); r.headers.set('x-dsu-pathname','/student/onboarding'); return r; };
-    for (const [path, expected] of [['/student/dashboard','/student/dashboard'],['/student','/student'],['/student/connections/github/callback','/student/connections/github/callback'],['/placement',null],['/login',null]]) {
+    for (const [path, expected] of [['/student/dashboard','/student/dashboard'],['/student','/student'],['/student/connections/github/callback','/student/connections/github/callback'],['/placement/drives','/placement/drives'],['/placement','/placement'],['/placements',null],['/login',null]]) {
       global.__studentPerf.forwarded=[];
       const result = await proxy(spoofed(path));
       assert.equal(result.headers.get('Cache-Control'),'private, no-store');

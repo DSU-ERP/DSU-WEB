@@ -8,7 +8,10 @@ export type CampusErrorDetails = {
   revision?: number;
   retryAfterSeconds?: number;
 };
+/** Marks a "too many requests" error for the error screens: production hides the message, but keeps the digest. */
+export const BUSY_DIGEST = "CAMPUS_BUSY";
 export class CampusError extends Error {
+  digest?: string;
   constructor(
     public status: number,
     message: string,
@@ -18,6 +21,7 @@ export class CampusError extends Error {
   ) {
     super(message);
     this.name = "CampusError";
+    if (status === 429) this.digest = BUSY_DIGEST;
   }
 }
 

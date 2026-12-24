@@ -7,6 +7,7 @@ import {
   dateText,
   featuredSourceLabel,
   featuredPlaces,
+  repositorySources,
   savedSelection,
   toggleFeatured,
   type FeaturedProject,
@@ -90,7 +91,6 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
     return <p className="st-si-hidden">Your public repositories appear here after GitHub finishes syncing. Syncing runs in the background.</p>;
   const pinned = profile.github.pinned.map((r) => String(r.repoId));
   const places = featuredPlaces(selected, pinned);
-  const total = Math.max(profile.github.repositoryCount ?? 0, repos.length);
   return (
     <form
       className="st-si-picker"
@@ -112,7 +112,7 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
           {places.filled} of {FEATURED_LIMIT} featured
           {places.filled > 0 && ` (${[places.pins ? `${places.pins} pinned on GitHub` : "", places.chosen ? `${places.chosen} chosen by you` : ""].filter(Boolean).join(", ")})`}
         </p>
-        <small>{total > repos.length ? `Showing ${repos.length} of ${total} synced repositories` : `${total} synced ${total === 1 ? "repository" : "repositories"}`}</small>
+        <small>{repositorySources(repos, github.handle)}. Forks are not listed.</small>
       </div>
       <ul
         ref={listRef}
@@ -163,7 +163,7 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
           );
         })}
       </ul>
-      {listHeight && !atEnd && <p className="st-si-picker-more">Scroll to see {repos.length === total ? "all" : "the"} {repos.length} repositories</p>}
+      {listHeight && !atEnd && <p className="st-si-picker-more">Scroll to see all {repos.length} repositories</p>}
       {error && (
         <p className="st-error" role="alert">
           {error}

@@ -104,7 +104,7 @@ export type SkillsProfile = {
   visibility: Visibility;
   accounts: PlatformAccount[];
   github: {
-    /** At most 30, best first; repositoryCount is how many are synced. */
+    /** Every synced repository, best first; repositoryCount is how many are synced. */
     repositories: Repository[];
     repositoryCount?: number;
     featured: FeaturedProject[];
@@ -488,6 +488,12 @@ export function placementPreview(profile: SkillsProfile): PlacementPreview {
 }
 
 // ---- Featured projects ------------------------------------------------------
+/** Why this list is longer than the "Public repositories" figure: organisation repositories are listed too, forks are not. */
+export function repositorySources(repositories: Pick<Repository, "fullName">[], handle: string | null | undefined): string {
+  const own = repositories.filter((r) => handle && r.fullName?.toLowerCase().startsWith(handle.toLowerCase() + "/")).length;
+  const total = `${repositories.length} ${repositories.length === 1 ? "repository" : "repositories"}`;
+  return own === repositories.length || !own ? total : `${total}: ${own} of your own and ${repositories.length - own} from organisations you contributed to`;
+}
 export const FEATURED_LIMIT = 3;
 /**
  * How the featured places are filled: GitHub pins first, then the student's

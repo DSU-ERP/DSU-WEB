@@ -5,6 +5,7 @@ import {
   activityRows,
   cgpaText,
   featuredPlaces,
+  repositorySources,
   ownershipLabel,
   savedSelection,
   sharingBlocks,
@@ -319,4 +320,11 @@ test("a hidden platform names every setting that hides it", () => {
   assert.match(sharingBlockText(["account"], "GitHub")[0], /GitHub account is set to hidden/);
   p.accounts = [];
   assert.deepEqual(sharingBlocks(p, "github"), [], "nothing to share before it is linked");
+});
+
+test("the project list says why it is longer than the public repository count", () => {
+  const repos = [{ fullName: "Me/a" }, { fullName: "me/b" }, { fullName: "org/c" }];
+  assert.equal(repositorySources(repos, "me"), "3 repositories: 2 of your own and 1 from organisations you contributed to");
+  assert.equal(repositorySources(repos.slice(0, 1), "me"), "1 repository");
+  assert.equal(repositorySources(repos, null), "3 repositories");
 });

@@ -1,13 +1,14 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 // The student layout reads this request header to apply the skills onboarding
-// gate before any page renders (layouts do not receive the pathname). It is
+// gate before any page renders, and the placement layout to answer 404 for a
+// wrong address (layouts do not receive the pathname). It is
 // always set here from the URL, so a value sent by the browser never survives.
 const PATHNAME_HEADER = "x-dsu-pathname";
 
 export async function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (path === "/student" || path.startsWith("/student/")) request.headers.set(PATHNAME_HEADER, path);
+  if (/^\/(student|placement)(\/|$)/.test(path)) request.headers.set(PATHNAME_HEADER, path);
   else request.headers.delete(PATHNAME_HEADER);
   let response = NextResponse.next({ request });
   // Student handlers call userSession(), which verifies the user with Supabase
