@@ -31,13 +31,10 @@ export function RegistrationWizard({
     city: "",
     university: "Dayananda Sagar University",
     campus: "",
-    school: "",
     department: "",
     program: "",
-    specialization: "",
     semester: "",
     graduationYear: "",
-    dreamRoles: "",
     bio: "",
     attendanceGoal: 85,
     goals: [],
@@ -56,6 +53,8 @@ export function RegistrationWizard({
     internshipPreference: "",
     ...initial.profile?.details,
     ...initial.draft?.details,
+    // Filled in for every student, not asked.
+    school: "Engineering",
     ...(official
       ? {
           fullName: official.full_name,
@@ -78,12 +77,11 @@ export function RegistrationWizard({
       ? { enrollmentNo: official.enrollment_no, cgpa: official.cgpa ?? "" }
       : {}),
   });
-  // What the USN says is filled in and locked: batch, year of study, branch.
+  // What the USN says is filled in and locked: batch, year of study.
   const usn = usnFacts(academic.enrollmentNo);
   const shown = {
     graduationYear: (official?.source_batch || usn?.graduationYear || details.graduationYear) ?? "",
     yearOfStudy: usn?.yearOfStudy || academic.yearOfStudy,
-    specialization: usn?.specialization || details.specialization,
   };
   const nameLocked = !!official;
   const phoneLocked = !!official?.phone;
@@ -126,8 +124,6 @@ export function RegistrationWizard({
       const result = await saveRegistration({
         details: {
           ...details,
-          ...(usn?.school ? { school: usn.school } : {}),
-          specialization: shown.specialization,
           graduationYear: shown.graduationYear,
         },
         academic: { ...academic, yearOfStudy: shown.yearOfStudy },
@@ -247,6 +243,7 @@ export function RegistrationWizard({
                     }
                   />
                 </label>
+                {field("school", "School", "text", true)}
                 {field("department", "Department", "text", !!official, true)}
                 {field("program", "Program", "text", !!official, true)}
                 {field("semester", "Current semester", "text", !!official)}
@@ -276,15 +273,6 @@ export function RegistrationWizard({
                     inputMode="numeric"
                     maxLength={4}
                     onChange={(e) => change("graduationYear", e.target.value)}
-                  />
-                </label>
-                <label>
-                  Specialization{usn?.specialization ? " · from your USN" : ""}
-                  <input
-                    value={shown.specialization}
-                    readOnly={!!usn?.specialization}
-                    maxLength={300}
-                    onChange={(e) => change("specialization", e.target.value)}
                   />
                 </label>
                 <label>
@@ -330,7 +318,7 @@ export function RegistrationWizard({
                   ["Phone", details.phone],
                   ["Program", details.program],
                   ["Department", details.department],
-                  ["Specialization", shown.specialization],
+                  ["School", details.school],
                   ["Year of study", YEAR_LABEL[shown.yearOfStudy] ?? shown.yearOfStudy],
                   ["Graduating batch", shown.graduationYear],
                   ["LinkedIn", details.linkedin],

@@ -50,13 +50,10 @@ export function ProfileForm({
     city: "",
     university: "Dayananda Sagar University",
     campus: "",
-    school: "",
     department: initial.official.department_name || "",
     program: initial.official.course_name || "",
-    specialization: "",
     semester: initial.official.current_semester || "",
     graduationYear: initial.official.source_batch,
-    dreamRoles: "",
     bio: "",
     attendanceGoal: 85,
     goals: [],
@@ -70,6 +67,8 @@ export function ProfileForm({
     notifications: true,
     github:'',leetcode:'',interests:[],skills:'',internshipPreference:'',
     ...initial.details,
+    // The same for every student, including profiles saved before it was filled in.
+    school: "Engineering",
   });
   const change = (
     key: keyof ProfileDetails,
@@ -229,14 +228,12 @@ export function ProfileForm({
                     ["School", details.school],
                     ["Department", details.department],
                     ["Program", details.program],
-                    ["Specialization", details.specialization],
                   ]],
                   ["Academic record", BookOpen, [
                     ["Official USN", initial.official.enrollment_no],
                     ["Official CGPA", initial.official.cgpa ?? ""],
                     ["Semester", details.semester],
                     ["Graduation year", details.graduationYear],
-                    ["Dream roles", details.dreamRoles],
                   ]],
                 ] as const).map(([heading, Icon, rows]) => (
                   <section className="st-pf-section" key={heading}>
@@ -270,7 +267,6 @@ export function ProfileForm({
                 {input("city", "City")}
                 {input("campus", "Campus")}
                 {input("university", "University")}
-                {input("school", "School")}
                 {input("department", "Department")}
               </div>
             )}
@@ -289,10 +285,8 @@ export function ProfileForm({
                     />
                   </label>
                   {input("program", "Program")}
-                  {input("specialization", "Specialization")}
                   {input("semester", "Semester")}
                   {input("graduationYear", "Graduation year")}
-                  {input("dreamRoles", "Dream roles")}
                 </div>
                 <p className="st-muted">
                   Personal preferences do not replace official academic records.
@@ -445,9 +439,7 @@ export function ProfileForm({
                     ["USN", initial.official.enrollment_no],
                     ["Campus", details.campus],
                     ["Program", details.program],
-                    ["Specialization", details.specialization],
                     ["Semester", details.semester],
-                    ["Dream roles", details.dreamRoles],
                     ["Interview focus", details.focus],
                     ["Goals", details.goals.join(", ")],
                     [

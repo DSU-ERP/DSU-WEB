@@ -21,10 +21,8 @@ export type ProfileDetails = {
   school: string;
   department: string;
   program: string;
-  specialization: string;
   semester: string;
   graduationYear: string;
-  dreamRoles: string;
   bio: string;
   attendanceGoal: number;
   goals: string[];
