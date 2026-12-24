@@ -304,7 +304,7 @@ export function RegistrationWizard({
                 {field("leetcode", "LeetCode profile", "url")}
               </div>
               <p className="st-muted">
-                All optional: add only the ones you have. Never paste passwords or access tokens here.
+                All optional: add only the ones you have. Placement officers can see them. Never paste passwords or access tokens here.
               </p>
             </>
           )}

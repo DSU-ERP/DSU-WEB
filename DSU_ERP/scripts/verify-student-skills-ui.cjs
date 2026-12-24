@@ -181,16 +181,9 @@ const mocks = {...require("./harness-server-mocks.cjs"), "next/link": "import Re
     await lc.getByLabel("LeetCode profile link or username").fill("https://leetcode.com.evil.com/u/x"); await lc.getByRole("button", { name: "Save LeetCode" }).click();
     await lc.getByText(/Enter a valid LeetCode username or profile link/).waitFor();
     await lc.getByLabel("LeetCode profile link or username").fill("https://leetcode.com/u/asha_lc/");
-    await lc.getByText("Add figures from your profile (optional)").click();
-    for (const [label, value] of [["Problems solved", "5"], ["Easy", "5"], ["Medium", "5"], ["Hard", "5"]]) await lc.getByLabel(label, { exact: true }).fill(value);
-    await lc.getByRole("button", { name: "Save LeetCode" }).click(); await lc.getByText("Easy, medium and hard cannot add up to more than solved.").waitFor();
-    await lc.getByLabel("Problems solved", { exact: true }).fill("240"); await lc.getByLabel("Contest rating").fill("4999");
-    await lc.getByRole("button", { name: "Save LeetCode" }).click(); await lc.getByText("Check the figures you entered. Fields: Contest rating.").waitFor();
-    await shot("onboarding-2-validation-1440-light");
-    await lc.getByLabel("Contest rating").fill("1650"); await lc.getByRole("button", { name: "Save LeetCode" }).click();
-    await lc.getByText("Sync pending", { exact: true }).waitFor(); await lc.getByText("Student submitted, not verified by DSU").first().waitFor();
+    await lc.getByRole("button", { name: "Save LeetCode" }).click();
+    await lc.getByText("Sync pending", { exact: true }).waitFor();
     await lc.getByText("Verified", { exact: true }).waitFor(); assert.match(await lc.locator(".st-si-badge-good").filter({ hasText: "Verified" }).getAttribute("title"), /matches your name/);
-    assert.deepEqual(calls.findLast((c) => c.resource === "skills/platforms/leetcode").body.submitted, { solved: 240, easy: 5, medium: 5, hard: 5, contestRating: 1650 });
     await page.locator('.st-si-card[data-platform="hackerrank"]').getByRole("button", { name: "I don’t use HackerRank" }).click();
     const li = page.locator('.st-si-card[data-platform="linkedin"]');
     await li.getByLabel("LinkedIn profile link").fill("https://www.linkedin.com/in/asha"); await li.getByRole("button", { name: "Save LinkedIn" }).click(); await li.getByText("Linked", { exact: true }).waitFor();

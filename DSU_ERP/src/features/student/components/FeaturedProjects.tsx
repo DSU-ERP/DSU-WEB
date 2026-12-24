@@ -62,6 +62,8 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
   const [selected, setSelected] = useState<string[]>(() => savedSelection(profile.github));
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
+  // Why a checkbox did not change, shown above the list where it is seen.
+  const [full, setFull] = useState("");
   const listRef = useRef<HTMLUListElement>(null);
   const [listHeight, setListHeight] = useState<number>();
   const [atEnd, setAtEnd] = useState(true);
@@ -98,6 +100,7 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
         e.preventDefault();
         setError("");
         setMessage("");
+        setFull("");
         const result = await skills.act("featured", () => skillsApi.featured(selected));
         if (result.ok) setMessage("Featured projects saved.");
         else setError(errorText(result.error));
@@ -114,6 +117,8 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
         </p>
         <small>{repositorySources(repos, github.handle)}. Forks are not listed.</small>
       </div>
+      <p className="st-si-fine">Click a name to open it on GitHub. Tick a row to feature it.</p>
+      {full && <p className="st-si-note st-si-note-warn" role="status">{full}</p>}
       <ul
         ref={listRef}
         className="st-si-picker-list"
@@ -126,20 +131,31 @@ export function FeaturedPicker({ skills }: { skills: Skills }) {
       >
         {repos.map((repo) => {
           const checked = selected.includes(repo.repoId);
+          const url = safeHttps(repo.url);
           return (
             <li key={repo.repoId} data-checked={checked}>
-              <label>
+              <label className="st-si-pick">
                 <input
                   type="checkbox"
+                  aria-label={`Feature ${repo.name}`}
                   checked={checked}
                   onChange={() => {
                     const next = toggleFeatured(selected, repo.repoId, pinned);
                     setSelected(next.selected);
-                    setMessage(next.full ? places.pins ? `All ${FEATURED_LIMIT} places are used, counting your GitHub pins. Clear a choice or unpin a repository on GitHub first.` : `You can choose up to ${FEATURED_LIMIT} projects. Clear one to choose another.` : "");
+                    setMessage("");
+                    setFull(next.full ? places.pins ? `All ${FEATURED_LIMIT} places are used, counting your GitHub pins. Clear a choice or unpin a repository on GitHub first.` : `You can choose up to ${FEATURED_LIMIT} projects. Clear one to choose another.` : "");
                   }}
                 />
                 <span>
-                  <strong>{repo.name}</strong>
+                  {url ? (
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      {repo.name}
+                      <ExternalLink size={12} aria-hidden="true" />
+                      <span className="st-visually-hidden"> (opens on GitHub in a new tab)</span>
+                    </a>
+                  ) : (
+                    <strong>{repo.name}</strong>
+                  )}
                   {repo.description && <small className="st-si-picker-desc" title={repo.description}>{repo.description}</small>}
                   {(repo.primaryLanguage || typeof repo.stars === "number") && <small className="st-si-picker-meta">
                     {repo.primaryLanguage && <span><i aria-hidden="true" />{repo.primaryLanguage}</span>}

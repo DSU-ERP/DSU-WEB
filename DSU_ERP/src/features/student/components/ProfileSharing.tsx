@@ -16,6 +16,7 @@ import {
   type SkillsProfile,
   type Visibility,
 } from "../lib/skills";
+import { useStudentScope } from "../lib/scope-context";
 import { errorCode, errorText, skillsApi, type useSkillsProfile } from "../lib/skills-client";
 import { Badge } from "./PlatformCards";
 
@@ -107,23 +108,25 @@ export function VisibilityForm({ skills, onSaved, submitLabel = "Save visibility
 
 /** Read-only preview of what an authorized Placement Officer sees. */
 export function PlacementPreview({ profile }: { profile: SkillsProfile }) {
+  const scope = useStudentScope();
   const view = placementPreview(profile);
   const a = view.academic;
   const hidden = (key: keyof Visibility) => view.hidden.includes(key);
   const reason = rankReason(a.cgpa);
   const awaitingConsent = (
-    <p className="st-si-hidden">Shared after you complete onboarding. Until then officers see only which platforms you have answered.</p>
+    <p className="st-si-hidden">{scope === "placement" ? "Nothing to show until you link a platform." : "Shared after you complete onboarding. Until then officers see only which platforms you have answered."}</p>
   );
-  const needsGitHub = <p className="st-si-hidden">Shared when your GitHub account is linked and not hidden.</p>;
+  const needsGitHub = <p className="st-si-hidden">Shown when your GitHub account is linked.</p>;
   return (
     <section className="st-si-preview" aria-label="Placement profile preview">
       <p className="st-si-preview-label">
-        <Badge tone="warn">Preview</Badge> This is how your profile appears to authorized Placement Officers, based on your current settings. It is not a separate copy.
+        <Badge tone="warn">Preview</Badge> This is how your profile appears to authorized Placement Officers. It is not a separate copy.
       </p>
       {!view.consented && (
         <p className="st-si-preview-label" role="note">
-          You have not completed onboarding yet, so officers see your official record and the state of each platform only. Your links, figures,
-          projects and activity are shared after you complete onboarding.
+          {scope === "placement"
+            ? "You have not linked a platform yet, so officers see your official record only."
+            : "You have not completed onboarding yet, so officers see your official record and the state of each platform only. Your links, figures, projects and activity are shared after you complete onboarding."}
         </p>
       )}
       <div className="st-si-preview-grid">

@@ -78,6 +78,8 @@ export type OnboardingStatus = {
   completedAt: string | null;
   identityConfirmedAt: string | null;
   consentedAt: string | null;
+  /** Officers see what the student linked. Older servers send only consentedAt. */
+  consented?: boolean;
   sections: Partial<Record<SectionKey, boolean>>;
   missing: SectionKey[];
 };
@@ -103,6 +105,8 @@ export type SkillsProfile = {
   onboarding: OnboardingStatus;
   visibility: Visibility;
   accounts: PlatformAccount[];
+  /** The links on the student's own profile, offered while a platform is not linked here. */
+  careerLinks?: { github: string | null; leetcode: string | null };
   github: {
     /** Every synced repository, best first; repositoryCount is how many are synced. */
     repositories: Repository[];
@@ -390,30 +394,6 @@ export function activityRows(profile: Pick<SkillsProfile, "accounts" | "github">
   return rows;
 }
 
-// ---- Sharing with officers ------------------------------------------------------
-export type SharingBlock = "consent" | "account" | "platforms" | "projects";
-/** The settings that keep a linked platform from officers; same rule as the backend's ranking engine. */
-export function sharingBlocks(profile: Pick<SkillsProfile, "accounts" | "onboarding" | "visibility">, platform: Platform): SharingBlock[] {
-  const account = profile.accounts.find((a) => a.platform === platform && a.state === "linked");
-  if (!account) return [];
-  const blocks: SharingBlock[] = [];
-  if (!profile.onboarding?.consentedAt) blocks.push("consent");
-  if (!account.visible) blocks.push("account");
-  if (!profile.visibility.platforms) blocks.push("platforms");
-  if (platform === "github" && !profile.visibility.projects) blocks.push("projects");
-  return blocks;
-}
-/** Plain sentences naming what hides the platform. */
-export function sharingBlockText(blocks: readonly SharingBlock[], name: string): string[] {
-  const text: Record<SharingBlock, string> = {
-    consent: "You have not agreed to share your skills profile yet.",
-    account: `Your ${name} account is set to hidden.`,
-    platforms: "Your platform links and figures are set to hidden.",
-    projects: "Your projects are set to hidden.",
-  };
-  return blocks.map((block) => text[block]);
-}
-
 // ---- Officer preview ----------------------------------------------------------
 export type PreviewAccount = {
   platform: Platform;
@@ -456,7 +436,7 @@ export type PlacementPreview = {
  */
 export function placementPreview(profile: SkillsProfile): PlacementPreview {
   const v = profile.visibility;
-  const consented = Boolean(profile.onboarding?.consentedAt);
+  const consented = profile.onboarding?.consented ?? Boolean(profile.onboarding?.consentedAt);
   const visible = profile.accounts.filter((a) => a.visible);
   const accounts = visible.map((a): PreviewAccount => {
     const shared = consented && v.platforms && a.state === "linked";
@@ -609,75 +589,6 @@ export const LEETCODE_FIELDS: { key: keyof LeetCodeFigures; label: string; max: 
   { key: "contestRating", label: "Contest rating", max: 5000, integer: false },
   { key: "contestsAttended", label: "Contests attended", max: 1000, integer: true },
 ];
-export const HACKERRANK_CERT_URL = /^https:\/\/www\.hackerrank\.com\/certificates\/[A-Za-z0-9]{6,64}$/;
-const plainText = (value: string, max: number) => {
-  const v = value.trim();
-  return v.length >= 1 && v.length <= max && !/[\u0000-\u001f\u007f-\u009f<>]/.test(v);
-};
-
-export type FigureCheck = { ok: true; data: Submitted } | { ok: false; errors: Record<string, string> };
-/**
- * Validates the optional figures a student types (strings from inputs) and
- * returns the exact JSON the backend accepts. Empty fields are left out.
- */
-export function checkFigures(
-  platform: Platform,
-  form: {
-    leetcode?: Partial<Record<keyof LeetCodeFigures, string>>;
-    badges?: { name: string; stars: string }[];
-    certifications?: { name: string; url: string }[];
-    achievements?: { title: string }[];
-  },
-): FigureCheck {
-  const errors: Record<string, string> = {};
-  if (platform === "leetcode") {
-    const data: LeetCodeFigures = {};
-    for (const field of LEETCODE_FIELDS) {
-      const raw = (form.leetcode?.[field.key] ?? "").trim();
-      if (!raw) continue;
-      const n = Number(raw);
-      if (!/^\d+(\.\d+)?$/.test(raw) || !Number.isFinite(n) || n < 0 || n > field.max || (field.integer && !Number.isInteger(n)))
-        errors[field.key] = field.integer ? `Enter a whole number from 0 to ${field.max}.` : `Enter a number from 0 to ${field.max}.`;
-      else data[field.key] = n;
-    }
-    const { solved, easy, medium, hard } = data;
-    if (!errors.solved && [solved, easy, medium, hard].every((n) => n !== undefined) && easy! + medium! + hard! > solved!)
-      errors.solved = "Easy, medium and hard cannot add up to more than solved.";
-    return Object.keys(errors).length ? { ok: false, errors } : { ok: true, data };
-  }
-  if (platform === "hackerrank") {
-    const badges = (form.badges || []).filter((b) => b.name.trim() || b.stars.trim());
-    const certifications = (form.certifications || []).filter((c) => c.name.trim() || c.url.trim());
-    if (badges.length > 20) errors.badges = "Add up to 20 badges.";
-    badges.forEach((b, i) => {
-      if (!plainText(b.name, 60)) errors[`badges.${i}.name`] = "Badge names are 1 to 60 characters of plain text.";
-      const stars = Number(b.stars);
-      if (!/^\d$/.test(b.stars.trim()) || stars > 6) errors[`badges.${i}.stars`] = "Stars are a whole number from 0 to 6.";
-    });
-    if (certifications.length > 20) errors.certifications = "Add up to 20 certificates.";
-    certifications.forEach((c, i) => {
-      if (!plainText(c.name, 100)) errors[`certifications.${i}.name`] = "Certificate names are 1 to 100 characters of plain text.";
-      if (!HACKERRANK_CERT_URL.test(c.url.trim())) errors[`certifications.${i}.url`] = "Use the certificate link, https://www.hackerrank.com/certificates/ followed by its id.";
-    });
-    if (Object.keys(errors).length) return { ok: false, errors };
-    const data: HackerRankFigures = {};
-    if (badges.length) data.badges = badges.map((b) => ({ name: b.name.trim(), stars: Number(b.stars) }));
-    if (certifications.length) data.certifications = certifications.map((c) => ({ name: c.name.trim(), url: c.url.trim() }));
-    return { ok: true, data };
-  }
-  if (platform === "kaggle") {
-    const achievements = (form.achievements || []).filter((a) => a.title.trim());
-    if (achievements.length > 10) errors.achievements = "Add up to 10 achievements.";
-    achievements.forEach((a, i) => {
-      if (!plainText(a.title, 80)) errors[`achievements.${i}.title`] = "Achievements are 1 to 80 characters of plain text.";
-    });
-    if (Object.keys(errors).length) return { ok: false, errors };
-    return { ok: true, data: achievements.length ? { achievements: achievements.map((a) => ({ title: a.title.trim() })) } : {} };
-  }
-  return { ok: true, data: {} };
-}
-export const SUPPORTS_FIGURES: readonly Platform[] = ["leetcode", "hackerrank", "kaggle"];
-
 // Typed LeetCode figures and the synced metric that replaces each one.
 const SYNCED_FIGURES: Record<keyof LeetCodeFigures, string> = {
   solved: "problems.solved", easy: "problems.easy", medium: "problems.medium", hard: "problems.hard",
@@ -713,16 +624,6 @@ export function submittedSummary(platform: Platform, submitted: Submitted | null
     if (items.length) out.push(items.slice(0, 4).map((a) => a.title).join(", "));
   }
   return out;
-}
-
-/** Field paths from INVALID_SUBMITTED_FIELDS mapped to readable names. */
-export function invalidFieldText(fields: string[] | undefined): string {
-  const names = (fields || []).map((f) => {
-    const key = f.split(".")[0];
-    const known = LEETCODE_FIELDS.find((x) => x.key === key);
-    return known ? known.label : key === "badges" ? "Badges" : key === "certifications" ? "Certificates" : key === "achievements" ? "Achievements" : key;
-  });
-  return [...new Set(names)].join(", ");
 }
 
 // ---- Fine-grained token ---------------------------------------------------------

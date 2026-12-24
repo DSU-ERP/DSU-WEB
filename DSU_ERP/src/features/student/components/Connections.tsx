@@ -46,7 +46,7 @@ export function Connections({ initial, github, githubCode, preview: startPreview
           <h2 id="platforms-title">Developer platforms</h2>
           <p className="st-muted">
             {scope === "placement"
-              ? "GitHub and LeetCode sync in the background, about once a day. You can refresh each one once every 10 minutes."
+              ? "Placement officers can see the accounts you link here, with their figures, projects and activity. GitHub and LeetCode sync in the background, about once a day. You can refresh each one once every 10 minutes."
               : "GitHub, LeetCode and Hugging Face sync in the background, about once a day. You can refresh a synced account once every 10 minutes. Other platforms keep the link and figures you entered."}
           </p>
         </div>

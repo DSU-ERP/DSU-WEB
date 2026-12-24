@@ -91,12 +91,14 @@ export function ProfileForm({
   // Student details on the Profile tab come from the university record and
   // are shown read only; they can be changed only through the campus.
   const locked = !onboarding && tab === "Profile";
-  const input = (key: keyof ProfileDetails, title: string, type = "text") => (
+  // GitHub is connected with a token, so its link is changed there.
+  const githubLinked = !!initial.linked?.includes("github");
+  const input = (key: keyof ProfileDetails, title: string, type = "text", fixed = false) => (
     <label key={key}>
       {title}
       <input
         type={type}
-        readOnly={locked}
+        readOnly={locked || fixed}
         value={String(details[key] ?? "")}
         onChange={(e) =>
           change(
@@ -105,7 +107,7 @@ export function ProfileForm({
           )
         }
         maxLength={key === "bio" ? 2000 : 300}
-        required={key === "fullName"}
+        required={key === "fullName" || (key === "leetcode" && !!initial.linked?.includes("leetcode"))}
         min={type === "number" ? 0 : undefined}
         max={type === "number" ? 100 : undefined}
       />
@@ -368,10 +370,13 @@ export function ProfileForm({
               <>
                 <div className="st-form-grid">
                   {input("linkedin", "LinkedIn URL", "url")}
-                  {input("github", "GitHub profile URL", "url")}
+                  {input("github", githubLinked ? "GitHub profile · connected in Skills profile" : "GitHub profile URL", "url", githubLinked)}
                   {input("leetcode", "LeetCode profile URL", "url")}
                   {input("portfolio", "Portfolio or personal website", "url")}
                 </div>
+                <p className="st-muted">
+                  Your GitHub and LeetCode links are the same here and in your <Link href="/student/connections">Skills profile</Link>. Placement officers can see them.
+                </p>
               </>
             )}
             {!onboarding && tab === "Documents" && (

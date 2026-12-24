@@ -10,38 +10,29 @@ import {
   ExternalLink,
   FolderGit2,
   KeyRound,
-  Minus,
-  Plus,
   RefreshCw,
   SquareTerminal,
 } from "lucide-react";
 import { safeHttps } from "@/shared/http/safe-url";
 import {
   HANDLE_HINTS,
-  LEETCODE_FIELDS,
   OPTIONAL_PLATFORMS,
   PLATFORMS,
   PLATFORM_LABELS,
   REQUIRED_PLATFORMS,
-  SUPPORTS_FIGURES,
   accountStatus,
   authMethodLabel,
-  checkFigures,
   checkToken,
   dateText,
-  invalidFieldText,
   metricName,
   metricText,
   normalizeHandle,
   ownershipLabel,
   provenanceLabel,
   safeGitHubUrl,
-  sharingBlocks,
-  sharingBlockText,
   submittedSummary,
   typedFigures,
   waitText,
-  type LeetCodeFigures,
   type Platform,
   type PlatformAccount,
   type SkillsProfile,
@@ -64,11 +55,11 @@ const ICONS: Record<Platform, typeof CodeXml> = {
 };
 const DESCRIPTIONS: Record<Platform, string> = {
   github: "Public repositories, languages and contribution activity, read through a verified connection. Private repositories are never accessed.",
-  leetcode: "Your profile link. Problem counts are read from your public LeetCode profile; until the first sync you can add them yourself.",
-  hackerrank: "Your profile link. You can also list the badges and certificates shown on your profile.",
+  leetcode: "Your profile link. Problem counts are read from your public LeetCode profile.",
+  hackerrank: "Your profile link.",
   linkedin: "A link to your public LinkedIn profile.",
   huggingface: "Public model, dataset and Space counts, read from the Hugging Face Hub for the username you enter.",
-  kaggle: "Your profile link. You can also list achievements shown on your profile.",
+  kaggle: "Your profile link.",
 };
 
 export function Badge({ tone = "neutral", children, title }: { tone?: StateBadge["tone"]; children: ReactNode; title?: string }) {
@@ -194,52 +185,13 @@ function LinkedFacts({ account }: { account: PlatformAccount }) {
   );
 }
 
-/**
- * Shown only while a setting keeps this platform from placement officers: says
- * which one, and turns it on in one step. Without this a hidden account could
- * never be shared again, and its score stays "Not shared".
- */
-function SharingNotice({ platform, skills }: { platform: "github" | "leetcode"; skills: Skills }) {
-  const [error, setError] = useState("");
-  const blocks = sharingBlocks(skills.profile, platform);
-  if (!blocks.length) return null;
-  const name = PLATFORM_LABELS[platform];
-  return (
-    <div className="st-si-note st-si-note-warn" role="group" aria-label={`${name} is not shared`}>
-      <p>
-        <strong>Placement officers cannot see your {name}, so it does not count in your scores.</strong> {sharingBlockText(blocks, name).join(" ")}
-      </p>
-      <p>
-        {blocks.includes("consent")
-          ? "If you share, officers see your linked platforms with their figures, your projects and your coding activity."
-          : platform === "github"
-            ? "If you share, officers see your GitHub profile, its figures and your public projects."
-            : "If you share, officers see your LeetCode profile and its figures."}
-      </p>
-      <div className="st-actions">
-        <button
-          className="st-button"
-          disabled={skills.busy !== null}
-          onClick={async () => {
-            setError("");
-            const result = await skills.act(`${platform}-share`, () => skillsApi.share(platform));
-            if (!result.ok) setError(errorText(result.error));
-          }}
-        >
-          {skills.busy === `${platform}-share` ? "Sharing" : `Share ${name} with officers`}
-        </button>
-      </div>
-      <ErrorLine message={error} />
-    </div>
-  );
-}
-
 /** Refresh and disconnect, shared by every linked card. */
 function LinkedActions({
   account,
   skills,
   mode,
   onEdit,
+  editLabel = "Edit",
   setError,
   canDisconnect = !REQUIRED_PLATFORMS.includes(account.platform),
 }: {
@@ -247,6 +199,7 @@ function LinkedActions({
   skills: Skills;
   mode: Mode;
   onEdit?: () => void;
+  editLabel?: string;
   setError: (message: string) => void;
   canDisconnect?: boolean;
 }) {
@@ -279,7 +232,7 @@ function LinkedActions({
             Disconnect {name}?{" "}
             {account.platform === "github"
               ? "The stored access is deleted and synced repositories and activity are removed."
-              : "The link and any figures you entered are removed."}
+              : "The link is removed."}
           </p>
           <div className="st-actions">
             <button
@@ -310,7 +263,7 @@ function LinkedActions({
           )}
           {onEdit && (
             <button className="st-button st-button-secondary" disabled={busy} onClick={onEdit}>
-              Edit
+              {editLabel}
             </button>
           )}
           {canDisconnect && (
@@ -342,6 +295,10 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [tokenOpen, setTokenOpen] = useState(false);
+  // Replacing the token of an account that is already connected.
+  const [changing, setChanging] = useState(false);
+  const [saved, setSaved] = useState("");
+  const careerUrl = safeHttps(skills.profile.careerLinks?.github);
   // What the server told us about GitHub on this deployment.
   const [appUnavailable, setAppUnavailable] = useState(false);
   const [unavailable, setUnavailable] = useState(false);
@@ -365,6 +322,7 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
     if (code === "INTEGRATIONS_NOT_CONFIGURED") {
       setUnavailable(true);
       setTokenOpen(false);
+      setChanging(false);
       setNotice("");
       return true;
     }
@@ -433,21 +391,63 @@ function GitHubCard({ skills, mode, account }: { skills: Skills; mode: Mode; acc
   return (
     <CardFrame platform="github" account={account}>
       {linked && account && <LinkedFacts account={account} />}
-      {linked && mode === "manage" && <SharingNotice platform="github" skills={skills} />}
       {linked && account ? (
         <>
           {reconnect && options}
-          <LinkedActions account={account} skills={skills} mode={mode} setError={setError} />
+          {changing && !reconnect ? (
+            <TokenForm
+              skills={skills}
+              onUnavailable={notConfigured}
+              replacing
+              onSaved={() => {
+                setChanging(false);
+                setSaved("Your new token is saved. Your repositories are being read again in the background.");
+              }}
+              onCancel={() => setChanging(false)}
+            />
+          ) : (
+            <LinkedActions
+              account={account}
+              skills={skills}
+              mode={mode}
+              setError={setError}
+              editLabel={account.authMethod === "github_pat" ? "Change token" : "Use a token instead"}
+              onEdit={mode === "manage" && !reconnect && !unavailable ? () => { setSaved(""); setChanging(true); } : undefined}
+            />
+          )}
+          {saved && !changing && <p className="st-success" role="status">{saved}</p>}
         </>
       ) : (
-        options
+        <>
+          {careerUrl && (
+            <p className="st-si-note">
+              From your profile:{" "}
+              <a href={careerUrl} target="_blank" rel="noopener noreferrer">{careerUrl.replace(/^https:\/\/(www\.)?/, "")}<span className="st-visually-hidden"> (opens in a new tab)</span></a>.
+              {" "}Add a token to show your repositories and activity.
+            </p>
+          )}
+          {options}
+        </>
       )}
       <ErrorLine message={error} />
     </CardFrame>
   );
 }
 
-function TokenForm({ skills, onUnavailable }: { skills: Skills; onUnavailable: (code?: string) => boolean }) {
+function TokenForm({
+  skills,
+  onUnavailable,
+  replacing = false,
+  onSaved,
+  onCancel,
+}: {
+  skills: Skills;
+  onUnavailable: (code?: string) => boolean;
+  /** GitHub is already connected and the student is changing its token. */
+  replacing?: boolean;
+  onSaved?: () => void;
+  onCancel?: () => void;
+}) {
   // The token lives only in this input until it is sent, and is cleared after
   // every attempt so it is never displayed again.
   const [token, setToken] = useState("");
@@ -470,10 +470,16 @@ function TokenForm({ skills, onUnavailable }: { skills: Skills; onUnavailable: (
         const value = token.trim();
         setToken("");
         const result = await skills.act("github-token", () => skillsApi.githubToken(value));
-        if (!result.ok && !onUnavailable(errorCode(result.error))) setError(errorText(result.error));
+        if (result.ok) onSaved?.();
+        else if (!onUnavailable(errorCode(result.error))) setError(errorText(result.error));
       }}
     >
-      <p className="st-si-token-title">Create a read-only fine-grained token</p>
+      <p className="st-si-token-title">{replacing ? "Change your GitHub token" : "Create a read-only fine-grained token"}</p>
+      {replacing && (
+        <p className="st-si-fine">
+          Your saved token cannot be shown. Paste a new one to replace it; the current one stays in use until GitHub accepts the new one. A token from a different GitHub account replaces the connected account and its repositories.
+        </p>
+      )}
       <ol>
         <li>
           On GitHub, open Settings, Developer settings, Fine-grained tokens, then{" "}
@@ -487,8 +493,8 @@ function TokenForm({ skills, onUnavailable }: { skills: Skills; onUnavailable: (
         <li>Repository access: Public repositories (read-only).</li>
         <li>Permissions: leave every permission at No access. Public data needs no write access and no private repositories.</li>
       </ol>
-      <p className="st-si-fine">The token is encrypted on the DSU server, used only to read public data, and never shown again. You can disconnect at any time.</p>
-      <label htmlFor={id}>Fine-grained token</label>
+      <p className="st-si-fine">The token is encrypted on the DSU server, used only to read public data, and never shown again.</p>
+      <label htmlFor={id}>{replacing ? "New fine-grained token" : "Fine-grained token"}</label>
       <div className="st-si-inline">
         <input
           id={id}
@@ -504,8 +510,13 @@ function TokenForm({ skills, onUnavailable }: { skills: Skills; onUnavailable: (
           aria-invalid={!!error}
         />
         <button className="st-button" disabled={busy}>
-          {skills.busy === "github-token" ? "Checking" : "Connect with token"}
+          {skills.busy === "github-token" ? "Checking" : replacing ? "Save new token" : "Connect with token"}
         </button>
+        {onCancel && (
+          <button type="button" className="st-button st-button-secondary" disabled={busy} onClick={onCancel}>
+            Cancel
+          </button>
+        )}
       </div>
       <ErrorLine message={error} />
     </form>
@@ -513,22 +524,6 @@ function TokenForm({ skills, onUnavailable }: { skills: Skills; onUnavailable: (
 }
 
 // ---- Link-based platforms ------------------------------------------------------
-type FigureForm = {
-  leetcode: Partial<Record<keyof LeetCodeFigures, string>>;
-  badges: { name: string; stars: string }[];
-  certifications: { name: string; url: string }[];
-  achievements: { title: string }[];
-};
-function figureForm(account?: PlatformAccount): FigureForm {
-  const s = account?.state === "linked" ? account.submitted : {};
-  return {
-    leetcode: Object.fromEntries(LEETCODE_FIELDS.map((f) => [f.key, typeof s[f.key] === "number" ? String(s[f.key]) : ""])),
-    badges: Array.isArray(s.badges) ? s.badges.map((b) => ({ name: b.name, stars: String(b.stars) })) : [],
-    certifications: Array.isArray(s.certifications) ? s.certifications.map((c) => ({ name: c.name, url: c.url })) : [],
-    achievements: Array.isArray(s.achievements) ? s.achievements.map((a) => ({ title: a.title })) : [],
-  };
-}
-
 function LinkCard({ platform, skills, mode, account }: { platform: Exclude<Platform, "github">; skills: Skills; mode: Mode; account?: PlatformAccount }) {
   const linked = account?.state === "linked";
   const [editing, setEditing] = useState(!linked);
@@ -549,7 +544,6 @@ function LinkCard({ platform, skills, mode, account }: { platform: Exclude<Platf
       {linked && account && !editing && (
         <>
           <LinkedFacts account={account} />
-          {mode === "manage" && platform === "leetcode" && <SharingNotice platform="leetcode" skills={skills} />}
           <LinkedActions account={account} skills={skills} mode={mode} onEdit={() => setEditing(true)} setError={setError} />
         </>
       )}
@@ -587,15 +581,14 @@ function LinkForm({
   onSaved: () => void;
   onCancel?: () => void;
 }) {
-  const [value, setValue] = useState(account?.state === "linked" ? account.profileUrl ?? account.handle ?? "" : "");
-  const [figures, setFigures] = useState<FigureForm>(() => figureForm(account));
-  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [value, setValue] = useState(
+    // A link already on the student's profile is offered, not asked for again.
+    account?.state === "linked" ? account.profileUrl ?? account.handle ?? "" : (platform === "leetcode" && skills.profile.careerLinks?.leetcode) || "",
+  );
   const [error, setError] = useState("");
   const id = useId();
   const name = PLATFORM_LABELS[platform];
   const busy = skills.busy !== null;
-  const hasFigures = SUPPORTS_FIGURES.includes(platform);
-  const startOpen = hasFigures && submittedSummary(platform, account?.state === "linked" ? account.submitted : {}).length > 0;
   return (
     <form
       className="st-si-form"
@@ -604,28 +597,12 @@ function LinkForm({
         e.preventDefault();
         setError("");
         if (!normalizeHandle(platform, value)) {
-          setFieldErrors({});
           setError(`Enter a valid ${name} username or profile link. ${HANDLE_HINTS[platform]}.`);
           return;
         }
-        const checked = checkFigures(platform, figures);
-        if (!checked.ok) {
-          setFieldErrors(checked.errors);
-          setError("Check the highlighted figures.");
-          return;
-        }
-        setFieldErrors({});
-        const result = await skills.act(`${platform}-link`, () => skillsApi.link(platform, value.trim(), checked.data));
-        if (result.ok) {
-          onSaved();
-          return;
-        }
-        const code = errorCode(result.error);
-        setError(
-          code === "INVALID_SUBMITTED_FIELDS"
-            ? `${errorText(result.error)} ${invalidFieldText(errorDetails(result.error).fields) ? "Fields: " + invalidFieldText(errorDetails(result.error).fields) + "." : ""}`.trim()
-            : errorText(result.error),
-        );
+        const result = await skills.act(`${platform}-link`, () => skillsApi.link(platform, value.trim()));
+        if (result.ok) onSaved();
+        else setError(errorText(result.error));
       }}
     >
       <label htmlFor={id}>{platform === "linkedin" ? "LinkedIn profile link" : `${name} profile link or username`}</label>
@@ -642,108 +619,6 @@ function LinkForm({
       <small id={`${id}-hint`} className="st-si-fine">
         {HANDLE_HINTS[platform]}
       </small>
-      {hasFigures && (
-        <details className="st-si-figures" open={startOpen}>
-          <summary>Add figures from your profile (optional)</summary>
-          <p className="st-si-fine">Student submitted, not verified by DSU. Enter only what your public profile shows.</p>
-          {platform === "leetcode" && (
-            <div className="st-si-figure-grid">
-              {LEETCODE_FIELDS.map((field) => (
-                <div key={field.key} className="st-si-figure">
-                  <label>
-                    {field.label}
-                    <input
-                      className="st-input"
-                      inputMode={field.integer ? "numeric" : "decimal"}
-                      value={figures.leetcode[field.key] ?? ""}
-                      aria-invalid={!!fieldErrors[field.key]}
-                      aria-describedby={fieldErrors[field.key] ? `${id}-${field.key}-error` : undefined}
-                      onChange={(e) => setFigures({ ...figures, leetcode: { ...figures.leetcode, [field.key]: e.target.value } })}
-                    />
-                  </label>
-                  {fieldErrors[field.key] && (
-                    <small id={`${id}-${field.key}-error`} className="st-si-field-error">
-                      {fieldErrors[field.key]}
-                    </small>
-                  )}
-                </div>
-              ))}
-            </div>
-          )}
-          {platform === "hackerrank" && (
-            <>
-              <Rows
-                legend="Badges"
-                rows={figures.badges}
-                max={20}
-                empty={{ name: "", stars: "" }}
-                onChange={(badges) => setFigures({ ...figures, badges })}
-                render={(row, i, set) => (
-                  <>
-                    <label>
-                      Badge name
-                      <input className="st-input" value={row.name} aria-invalid={!!fieldErrors[`badges.${i}.name`]} onChange={(e) => set({ ...row, name: e.target.value })} />
-                    </label>
-                    <label className="st-si-narrow">
-                      Stars (0 to 6)
-                      <input className="st-input" inputMode="numeric" value={row.stars} aria-invalid={!!fieldErrors[`badges.${i}.stars`]} onChange={(e) => set({ ...row, stars: e.target.value })} />
-                    </label>
-                    {(fieldErrors[`badges.${i}.name`] || fieldErrors[`badges.${i}.stars`]) && (
-                      <small className="st-si-field-error">{fieldErrors[`badges.${i}.name`] || fieldErrors[`badges.${i}.stars`]}</small>
-                    )}
-                  </>
-                )}
-              />
-              <Rows
-                legend="Certificates"
-                rows={figures.certifications}
-                max={20}
-                empty={{ name: "", url: "" }}
-                onChange={(certifications) => setFigures({ ...figures, certifications })}
-                render={(row, i, set) => (
-                  <>
-                    <label>
-                      Certificate name
-                      <input className="st-input" value={row.name} aria-invalid={!!fieldErrors[`certifications.${i}.name`]} onChange={(e) => set({ ...row, name: e.target.value })} />
-                    </label>
-                    <label>
-                      Certificate link
-                      <input
-                        className="st-input"
-                        value={row.url}
-                        placeholder="https://www.hackerrank.com/certificates/..."
-                        aria-invalid={!!fieldErrors[`certifications.${i}.url`]}
-                        onChange={(e) => set({ ...row, url: e.target.value })}
-                      />
-                    </label>
-                    {(fieldErrors[`certifications.${i}.name`] || fieldErrors[`certifications.${i}.url`]) && (
-                      <small className="st-si-field-error">{fieldErrors[`certifications.${i}.name`] || fieldErrors[`certifications.${i}.url`]}</small>
-                    )}
-                  </>
-                )}
-              />
-            </>
-          )}
-          {platform === "kaggle" && (
-            <Rows
-              legend="Achievements"
-              rows={figures.achievements}
-              max={10}
-              empty={{ title: "" }}
-              onChange={(achievements) => setFigures({ ...figures, achievements })}
-              render={(row, i, set) => (
-                <>
-                  <label>
-                    Achievement
-                    <input className="st-input" value={row.title} aria-invalid={!!fieldErrors[`achievements.${i}.title`]} onChange={(e) => set({ title: e.target.value })} />
-                  </label>
-                  {fieldErrors[`achievements.${i}.title`] && <small className="st-si-field-error">{fieldErrors[`achievements.${i}.title`]}</small>}
-                </>
-              )}
-            />
-          )}
-        </details>
-      )}
       <ErrorLine message={error} />
       <div className="st-actions st-si-card-actions">
         <button className="st-button" disabled={busy}>
@@ -756,42 +631,6 @@ function LinkForm({
         )}
       </div>
     </form>
-  );
-}
-
-function Rows<T>({
-  legend,
-  rows,
-  max,
-  empty,
-  onChange,
-  render,
-}: {
-  legend: string;
-  rows: T[];
-  max: number;
-  empty: T;
-  onChange: (rows: T[]) => void;
-  render: (row: T, index: number, set: (row: T) => void) => ReactNode;
-}) {
-  return (
-    <fieldset className="st-si-rows">
-      <legend>{legend}</legend>
-      {rows.map((row, i) => (
-        <div className="st-si-row" key={i}>
-          {render(row, i, (next) => onChange(rows.map((r, j) => (j === i ? next : r))))}
-          <button type="button" className="st-icon-button st-si-remove" aria-label={`Remove ${legend.toLowerCase()} ${i + 1}`} onClick={() => onChange(rows.filter((_, j) => j !== i))}>
-            <Minus size={14} />
-          </button>
-        </div>
-      ))}
-      {rows.length < max && (
-        <button type="button" className="st-si-add" onClick={() => onChange([...rows, { ...empty }])}>
-          <Plus size={14} aria-hidden="true" />
-          Add {legend.toLowerCase().replace(/s$/, "")}
-        </button>
-      )}
-    </fieldset>
   );
 }
 

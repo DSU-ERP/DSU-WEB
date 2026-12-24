@@ -45,6 +45,8 @@ export type ProfileState = {
   official: OfficialStudent;
   details: Partial<ProfileDetails>;
   onboarded: boolean;
+  /** Platforms linked in the skills profile; their links are the ones in `details`. */
+  linked?: string[];
   revision: number;
 };
 export type Notice = {

@@ -23,7 +23,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ g
   if (!profile)
     return (
       <>
-        <PageTitle title="Skills profile" description="Your developer platforms, featured projects and visibility." />
+        <PageTitle title="Skills profile" description="Your developer platforms, and featured projects." />
         <section className="st-panel" role="alert">
           <p>{message || "Your skills profile could not be loaded. Please try again."}</p>
         </section>

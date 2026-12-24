@@ -4,7 +4,7 @@
 // from the server.
 import { useCallback, useState } from "react";
 import { StudentApiError, studentFetch } from "./client";
-import type { Platform, PlatformAccount, SkillsProfile, Submitted, Visibility } from "./skills";
+import type { Platform, PlatformAccount, SkillsProfile, Visibility } from "./skills";
 
 export type OnboardingResult = SkillsProfile["onboarding"] & { visibility: Visibility; revision: number };
 export const skillsApi = {
@@ -15,13 +15,10 @@ export const skillsApi = {
     studentFetch<OnboardingResult>("skills/onboarding", { method: "POST", body: { action: "visibility", visibility, revision } }),
   complete: (revision: number) =>
     studentFetch<OnboardingResult>("skills/onboarding", { method: "POST", body: { action: "complete", consent: true, revision } }),
-  link: (platform: Platform, value: string, submitted: Submitted) =>
-    studentFetch<PlatformAccount>(`skills/platforms/${platform}`, { method: "POST", body: { action: "link", value, submitted } }),
+  link: (platform: Platform, value: string) =>
+    studentFetch<PlatformAccount>(`skills/platforms/${platform}`, { method: "POST", body: { action: "link", value } }),
   declareNone: (platform: Platform) => studentFetch<PlatformAccount>(`skills/platforms/${platform}`, { method: "POST", body: { action: "declare_none" } }),
   disconnect: (platform: Platform) => studentFetch<PlatformAccount>(`skills/platforms/${platform}`, { method: "POST", body: { action: "disconnect" } }),
-  /** Shares one linked platform with officers, clearing whichever setting hid it. */
-  share: (platform: "github" | "leetcode") =>
-    studentFetch<OnboardingResult>("skills/onboarding", { method: "POST", body: { action: "share", platform, consent: true } }),
   authorizeGitHub: () => studentFetch<{ url: string }>("skills/platforms/github/authorize", { method: "POST", body: {} }),
   githubToken: (token: string) => studentFetch<PlatformAccount>("skills/platforms/github/token", { method: "POST", body: { token } }),
   refresh: (platform: Platform) => studentFetch<PlatformAccount>(`skills/platforms/${platform}/refresh`, { method: "POST", body: {} }),

@@ -43,7 +43,7 @@ export function SkillsDashboard({ profile, error }: { profile: SkillsProfile | n
       <header className="st-si-dash-head">
         <div>
           <h2 id="skills-dash-title">Your placement profile</h2>
-          <p>What your official record and connected platforms show. Placement officers see it according to your visibility settings.</p>
+          <p>What your official record and connected platforms show. Placement officers see it too.</p>
         </div>
         <Link href="/student/connections">
           Manage skills profile

@@ -8,10 +8,7 @@ import {
   repositorySources,
   ownershipLabel,
   savedSelection,
-  sharingBlocks,
-  sharingBlockText,
   typedFigures,
-  checkFigures,
   checkToken,
   githubReturnNotice,
   normalizeHandle,
@@ -96,25 +93,6 @@ test("handles mirror the backend allowlist and rebuild URLs", () => {
   assert.equal(normalizeHandle("github", "octocat"), null, "GitHub needs the connection flow");
 });
 
-test("student-submitted figures follow the backend schema", () => {
-  const bad = checkFigures("leetcode", { leetcode: { solved: "5", easy: "5", medium: "5", hard: "5" } });
-  assert.equal(bad.ok, false);
-  assert.match(!bad.ok ? bad.errors.solved : "", /cannot add up/);
-  assert.equal(checkFigures("leetcode", { leetcode: { solved: "1.5" } }).ok, false);
-  assert.equal(checkFigures("leetcode", { leetcode: { solved: "5001" } }).ok, false);
-  assert.deepEqual(checkFigures("leetcode", { leetcode: { solved: "120", easy: "60", medium: "50", hard: "10", contestRating: "1650.5" } }), {
-    ok: true, data: { solved: 120, easy: 60, medium: 50, hard: 10, contestRating: 1650.5 },
-  });
-  const cert = checkFigures("hackerrank", { badges: [{ name: "Python", stars: "7" }], certifications: [{ name: "SQL", url: "https://evil.com/certificates/abc123" }] });
-  assert.equal(cert.ok, false);
-  assert.deepEqual(Object.keys(!cert.ok ? cert.errors : {}).sort(), ["badges.0.stars", "certifications.0.url"]);
-  assert.deepEqual(checkFigures("hackerrank", { badges: [{ name: "Python", stars: "5" }], certifications: [{ name: "SQL", url: "https://www.hackerrank.com/certificates/abc123" }] }), {
-    ok: true, data: { badges: [{ name: "Python", stars: 5 }], certifications: [{ name: "SQL", url: "https://www.hackerrank.com/certificates/abc123" }] },
-  });
-  assert.equal(checkFigures("kaggle", { achievements: [{ title: "<b>x</b>" }] }).ok, false);
-  assert.equal(checkFigures("kaggle", { achievements: Array.from({ length: 11 }, () => ({ title: "x" })) }).ok, false);
-  assert.deepEqual(submittedSummary("leetcode", { solved: 240, contestRating: 1650 }), ["Problems solved: 240", "Contest rating: 1,650"]);
-});
 
 test("only fine-grained tokens are accepted and GitHub return codes are safe", () => {
   assert.match(checkToken("ghp_" + "a".repeat(36))!, /fine-grained/);
@@ -308,18 +286,12 @@ test("LeetCode counts come from the sync, and typed ones only stand in", () => {
   assert.match(ownershipLabel("student_submitted"), /entered by you/);
 });
 
-test("a hidden platform names every setting that hides it", () => {
+test("officers see linked platforms without a separate agreement date", () => {
   const p = profile();
-  const github = p.accounts.find((a) => a.platform === "github")!;
-  assert.deepEqual(sharingBlocks(p, "github"), []);
-  github.visible = false;
-  assert.deepEqual(sharingBlocks(p, "github"), ["account"]);
-  p.visibility = { ...p.visibility, platforms: false, projects: false };
-  p.onboarding = { ...p.onboarding, consentedAt: null };
-  assert.deepEqual(sharingBlocks(p, "github"), ["consent", "account", "platforms", "projects"]);
-  assert.match(sharingBlockText(["account"], "GitHub")[0], /GitHub account is set to hidden/);
-  p.accounts = [];
-  assert.deepEqual(sharingBlocks(p, "github"), [], "nothing to share before it is linked");
+  p.onboarding = { ...p.onboarding, consentedAt: null, consented: true };
+  assert.equal(placementPreview(p).consented, true);
+  p.onboarding.consented = false;
+  assert.equal(placementPreview(p).consented, false);
 });
 
 test("the project list says why it is longer than the public repository count", () => {
