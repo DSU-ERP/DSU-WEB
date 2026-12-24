@@ -128,7 +128,7 @@ test("account creation and confirmation use a fixed site origin without granting
     global.__signupSession = null;
     const result = await signUp({ error: "", success: "" }, form);
     assert.equal(result.error, "");
-    assert.match(result.success, /Check your email/);
+    assert.equal(result.success, "Please verify your email ID.");
     assert.equal(
       global.__signup.options.emailRedirectTo,
       "https://campus.example.invalid/auth/confirm",

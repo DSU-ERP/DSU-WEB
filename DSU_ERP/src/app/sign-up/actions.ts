@@ -52,7 +52,7 @@ export async function signUp(
   return {
     error: "",
     success:
-      "Check your email to verify your account, then continue the five-step setup. Once verified, matching university records will be filled in automatically. If you already have an account, sign in instead.",
+      "Please verify your email ID.",
   };
 }
 export async function resendConfirmation(
