@@ -15,7 +15,6 @@ export default async function CompareStudents({
   const ids = [...new Set((Array.isArray(raw) ? raw : raw ? [raw] : []).filter((id) => UUID.test(id)))];
   const heading = (
     <>
-      <p className="erp-eyebrow">DSU / PLACEMENT OFFICER / STUDENTS RANKING</p>
       <div className="po-heading">
         <div>
           <h1>Compare students</h1>

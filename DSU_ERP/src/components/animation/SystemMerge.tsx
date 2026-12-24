@@ -5,7 +5,7 @@ import { IllustrationView } from './IllustrationView';
 export function SystemMerge({ src }: { src: DrawingSource }) {
   return <aside className="system-merge" data-system-merge aria-label="Five architectural layers become one connected university, with the roof and dome settling last">
     <div className="merge-heading">
-      <p className="eyebrow"><span className="eyebrow-square"/>[ CONNECTING THE LAYERS ]</p>
+      <p className="eyebrow">[ CONNECTING THE LAYERS ]</p>
       <h2>Every layer.<br/>One complete university.</h2>
     </div>
     <svg className="merge-diagram" viewBox="0 0 1000 1000" aria-hidden="true">
@@ -18,7 +18,7 @@ export function SystemMerge({ src }: { src: DrawingSource }) {
     </svg>
     <div className="merge-caption">
       <p data-merge-legend className="merge-legend">{[...SYSTEM_LAYERS].sort((a, b) => a.number.localeCompare(b.number)).map(layer => <span key={layer.id}><b>{layer.number}</b> {layer.label}</span>)}</p>
-      <p data-merge-result className="merge-result"><span className="status-dot"/> ONE CONNECTED SYSTEM</p>
+      <p data-merge-result className="merge-result">ONE CONNECTED SYSTEM</p>
     </div>
   </aside>;
 }

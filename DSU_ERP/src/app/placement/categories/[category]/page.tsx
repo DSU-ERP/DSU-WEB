@@ -42,7 +42,6 @@ export default async function RankedCategory({
       >
         ← Student categories
       </Link>
-      <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
       <div className="po-heading">
         <div>
           <h1>{name} students</h1>

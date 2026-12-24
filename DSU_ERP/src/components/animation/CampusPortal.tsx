@@ -69,7 +69,7 @@ export function CampusPortal({ src }: { src: DrawingSource | null }) {
   return <section className="static-campus campus-scroll-stage" ref={stage} aria-label="From one campus to your digital campus">
     <div className="campus-presentation">
       <header className="campus-heading">
-        <p className="eyebrow"><span className="eyebrow-square"/>[ INTRODUCING DSU AGENTIC ERP ]</p>
+        <p className="eyebrow">[ INTRODUCING DSU AGENTIC ERP ]</p>
         <h1>ONE CAMPUS.</h1>
         <p className="campus-tagline">INFINITE POSSIBILITIES.</p>
         <nav className="campus-sign-in" aria-label="Campus sign in">
