@@ -62,7 +62,6 @@ html:has(.ax), html:has(.ax) body { background: #fff; }
 .ax .erp-back { display: inline-flex; margin-bottom: 40px; font-size: 13px; color: var(--ax-ink-2); transition: color 0.2s ease; }
 .ax .erp-back:hover { color: var(--ax-ink); }
 .ax .erp-eyebrow, .ax .st-eyebrow { font: 500 14px/1.4 var(--ax-face); letter-spacing: 0; color: var(--ax-ink-2); margin-bottom: 10px; }
-.ax .erp-eyebrow::before, .ax .st-eyebrow::before, .ax .st-eyebrow i { display: none; }
 .ax h2, .ax-panel h1 { font-size: clamp(30px, 2.6vw, 40px); font-weight: 500; letter-spacing: -0.03em; line-height: 1.08; margin-bottom: 12px; color: var(--ax-ink); }
 .ax .erp-muted, .ax .st-muted { font-size: 15px; line-height: 1.6; color: var(--ax-ink-2); }
 .ax .st-muted a, .ax .erp-muted a { color: var(--ax-ink); text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--ax-line-strong); }

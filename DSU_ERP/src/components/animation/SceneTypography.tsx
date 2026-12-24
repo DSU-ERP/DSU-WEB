@@ -4,7 +4,7 @@ export function SceneTypography() {
   return <div className="scene-typography">{SCENES.map((scene,index)=>{
     const Heading = index === 0 ? 'h1' : 'h2';
     return <article className={'scene-copy scene-copy-' + index} data-scene-copy={index} id={'story-' + scene.id} key={scene.id} tabIndex={-1}>
-      <p className="eyebrow"><span className="eyebrow-square"/>{scene.eyebrow}</p>
+      <p className="eyebrow">{scene.eyebrow}</p>
       <Heading>{scene.lines.map((line,lineIndex)=><span key={line} className={index===0 && lineIndex>0 ? 'intro-secondary' : ''}>{line}{index !== 0 && ' '}</span>)}</Heading>
       {index===5 && <p className="reveal-subheading">THE INTELLIGENT CAMPUS STARTS HERE.</p>}
       <p className="scene-description">{scene.description}</p>

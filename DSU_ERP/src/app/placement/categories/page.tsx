@@ -20,7 +20,6 @@ export default async function StudentCategories({
   const cohort = { batch: query.batch ?? data.batch ?? undefined, department: query.department };
   return (
     <>
-      <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
       <div className="po-heading">
         <div>
           <h1>Student categories</h1>

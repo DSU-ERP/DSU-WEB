@@ -61,7 +61,6 @@ export default async function StudentAnalytics({
   if (UUID.test(selected)) {
     return (
       <>
-        <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
         <h1>Student analytics</h1>
         <SearchBar term={term} />
         <ProfileLink id={selected} />
@@ -73,7 +72,6 @@ export default async function StudentAnalytics({
   if (!term)
     return (
       <>
-        <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
         <h1>Student analytics</h1>
         <p className="erp-muted">
           Search a student by USN or name to open their complete recorded
@@ -92,7 +90,6 @@ export default async function StudentAnalytics({
   if (matches.length === 1) {
     return (
       <>
-        <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
         <h1>Student analytics</h1>
         <SearchBar term={term} />
         <p className="po-note">
@@ -106,7 +103,6 @@ export default async function StudentAnalytics({
 
   return (
     <>
-      <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
       <h1>Student analytics</h1>
       <SearchBar term={term} />
       {matches.length ? (

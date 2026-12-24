@@ -8,7 +8,7 @@ export function DetailSection({ id, number, label, title, description, view, src
 }) {
   return <section id={id} className="journey-chapter detail-chapter" data-journey-chapter aria-labelledby={id + '-title'} tabIndex={-1}>
     <header className="chapter-heading" data-chapter-heading>
-      <div><p className="eyebrow"><span className="eyebrow-square"/>[ EXPLODED VIEW / {number} ]</p><h2 id={id + '-title'}>{title}</h2></div>
+      <div><p className="eyebrow">[ EXPLODED VIEW / {number} ]</p><h2 id={id + '-title'}>{title}</h2></div>
       <p className="chapter-description">{description}</p>
     </header>
     <figure className="chapter-static-art"><IllustrationView src={src} view={view}/><figcaption>{label}</figcaption></figure>

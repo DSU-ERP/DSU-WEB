@@ -35,7 +35,7 @@ export function ArchitectureAssembly({ assets }: { assets: AssetInventory }) {
     </svg>
     </div>
     <svg className="architecture-annotations" viewBox="0 0 1000 800" aria-hidden="true"><ConnectionOverlay/></svg>
-    <figcaption><span><i className="status-dot"/>{placeholder ? 'REFERENCE ASSETS PENDING' : assets.mode === 'layered' ? 'REGISTERED ARCHITECTURAL LAYERS' : 'DSU / EXPLODED AXONOMETRIC'}</span><span className="drawing-caption-right">{assets.mode === 'layered' ? 'ISOMETRIC / SHARED CAMERA' : 'CONCEPT / PHASE 01'}</span></figcaption>
+    <figcaption><span>{placeholder ? 'REFERENCE ASSETS PENDING' : assets.mode === 'layered' ? 'REGISTERED ARCHITECTURAL LAYERS' : 'DSU / EXPLODED AXONOMETRIC'}</span><span className="drawing-caption-right">{assets.mode === 'layered' ? 'ISOMETRIC / SHARED CAMERA' : 'CONCEPT / PHASE 01'}</span></figcaption>
     <p className="diagram-note">{placeholder ? 'Temporary study. The original DSU architecture will occupy this stage.' : assets.mode === 'illustration' ? 'Scroll to explore the architecture. Original illustration shown intact.' : 'Platform annotations are diagrammatic, not physical department locations.'}</p>
   </figure>;
 }

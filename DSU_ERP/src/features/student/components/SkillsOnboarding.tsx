@@ -37,7 +37,6 @@ export function SkillsOnboarding({ initial, github, githubCode }: { initial: Ski
       <header className="st-heading">
         <div>
           <p className="st-eyebrow">
-            <i />
             SKILLS PROFILE SETUP
           </p>
           <h1>Set up your skills profile</h1>

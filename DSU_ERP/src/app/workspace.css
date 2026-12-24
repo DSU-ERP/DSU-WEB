@@ -26,15 +26,6 @@
   color: #696d65;
   margin-bottom: 1.125rem;
 }
-.erp-eyebrow:before {
-  content: "";
-  display: inline-block;
-  background: #f5cf1d;
-  width: 0.3125rem;
-  height: 0.3125rem;
-  margin-right: 0.625rem;
-  vertical-align: middle;
-}
 .erp-muted {
   color: var(--erp-muted);
   font-size: 0.8125rem;
