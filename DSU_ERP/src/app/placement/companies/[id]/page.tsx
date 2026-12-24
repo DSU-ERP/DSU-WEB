@@ -121,11 +121,13 @@ export default async function CompanyEditor({
         </>
       )}
       <CompanyEditorForm company={company} newRecord={newRecord} departments={departments} />
-      {!newRecord && (
+      {/* The company's owner, or the Chief, may delete it. */}
+      {!newRecord && Boolean(company.can_delete) && (
         <DeleteRecord
           kind="company"
           record={company}
           back="/placement/companies"
+          students={Number(company.student_total ?? 0)}
         />
       )}
     </>

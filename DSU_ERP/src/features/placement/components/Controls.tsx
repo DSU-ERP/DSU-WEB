@@ -377,14 +377,15 @@ export function DeleteRecord({
     <details className="po-delete">
       <summary>Delete {kind} and associated records</summary>
       <p>
-        This permanently removes this {kind} and its linked drives,
+        This permanently removes this {kind} and its {kind === "company" ? "drives, " : ""}
         registrations, round results and offers. Type <strong>{name}</strong> to
         confirm.
       </p>
       {students > 0 && (
         <p className="po-delete-warning" role="note">
-          {students === 1 ? "1 student is" : `${students} students are`} registered for this drive. Their applications, round results
-          and offers will be erased, and each is told the drive was removed. To keep their records, cancel the drive instead.
+          {students === 1 ? "1 student is" : `${students} students are`} registered for {kind === "company" ? "its drives" : "this drive"}. Their
+          applications, round results and offers will be erased, and each student with an open application is told the drive was removed. To keep
+          their records, {kind === "company" ? "deactivate the company" : "cancel the drive"} instead.
         </p>
       )}
       <ChangeForm

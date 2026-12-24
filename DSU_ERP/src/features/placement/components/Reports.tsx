@@ -180,7 +180,11 @@ export function ReportBody({
             {
               key: "delete",
               title: "Actions",
-              render: (r) => <DeleteRowButton kind="company" id={String(r.id)} name={String(r.name ?? "")} />,
+              // The company's owner, or the Chief, may delete it.
+              render: (r) =>
+                r.can_delete ? (
+                  <DeleteRowButton kind="company" id={String(r.id)} name={String(r.name ?? "")} drives={Number(r.drive_total ?? 0)} students={Number(r.student_total ?? 0)} />
+                ) : null,
             },
           ]}
         />
