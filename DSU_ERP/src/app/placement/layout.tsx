@@ -15,6 +15,7 @@ import "./charts.css";
 import "./glass-home.css";
 import "./ranking.css";
 import "./company-portal.css";
+import "./student-record.css";
 import "@/shared/notifications/notifications.css";
 import "../factory-mark.css";
 export const dynamic = "force-dynamic";

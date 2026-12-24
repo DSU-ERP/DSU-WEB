@@ -147,7 +147,7 @@ export function IntelligenceUnavailable({ message }: { message: string }) {
     <section className="erp-panel po-intel-error" role="status">
       <h2>Skills profile</h2>
       <p>The skills profile could not be loaded. {message}</p>
-      <p className="po-note">The recorded placement profile below is unaffected.</p>
+      <p className="po-note">The recorded placement profile above is unaffected.</p>
     </section>
   );
 }
@@ -484,7 +484,7 @@ function Platforms({ profile }: { profile: StudentIntelligence }) {
           const submitted = account?.submitted && typeof account.submitted === "object" ? account.submitted : {};
           const figures = state === "linked" && account ? <Submitted platform={platform} submitted={submitted} /> : null;
           return (
-            <article key={platform} className="po-platform" aria-label={name}>
+            <article key={platform} className={`po-platform${state === "missing" || state === "none" ? " po-platform-off" : ""}`} aria-label={name}>
               <div className="po-platform-head">
                 <h4>{name}</h4>
                 {state === "linked" && account?.ownership && <ProvenanceBadge value={account.ownership} />}
