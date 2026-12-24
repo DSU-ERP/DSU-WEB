@@ -34,7 +34,6 @@ const count = (n: number | undefined) => (n ?? 0).toLocaleString("en-IN");
 export function RankingHeader(_props: { overview: RankingOverview | null }) {
   return (
     <>
-      <p className="erp-eyebrow">DSU / PLACEMENT OFFICER</p>
       <div className="po-heading">
         <div>
           <h1>Students Ranking</h1>
