@@ -9,12 +9,22 @@ export const METRIC_RANGES: { key: MetricsRange; label: string }[] = [
   { key: "7d", label: "7 days" },
 ];
 
-export type MetricStat = { key: string; label: string; unit: MetricUnit; value: number | null; warn?: number; bad?: number; error?: boolean };
+export type MetricStat = { group: string; key: string; label: string; note?: string; unit: MetricUnit; value: number | null; warn?: number; bad?: number; error?: boolean };
 export type MetricSeries = { name: string; points: [number, number | null][] };
 export type MetricChart = { section: string; key: string; title: string; unit: MetricUnit; max?: number; series: MetricSeries[]; error?: boolean };
 export type MetricsSnapshot = { range: MetricsRange; start: number; end: number; step: number; generatedAt: string; stats: MetricStat[]; charts: MetricChart[] };
 
 export type Health = "ok" | "warn" | "bad" | "unknown";
+
+/** Headline numbers by group, in the order the backend sends them. */
+export function statGroups(stats: MetricStat[]): { name: string; stats: MetricStat[] }[] {
+  const groups = new Map<string, MetricStat[]>();
+  for (const s of stats) groups.set(s.group, [...(groups.get(s.group) ?? []), s]);
+  return [...groups].map(([name, list]) => ({ name, stats: list }));
+}
+
+/** Plain counts (people, emails, bandwidth) show their period; only numbers with a limit show a health. */
+export const showsHealth = (s: MetricStat) => s.value === null || !s.note;
 
 /** Health of a headline number from its thresholds (higher is worse). */
 export function health(stat: MetricStat): Health {

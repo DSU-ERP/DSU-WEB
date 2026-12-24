@@ -6,6 +6,8 @@ import {
   METRIC_RANGES,
   formatValue,
   health,
+  showsHealth,
+  statGroups,
   type Health,
   type MetricChart,
   type MetricsRange,
@@ -76,7 +78,7 @@ export function MetricsBoard({
         <div className="aw-title">
           <h1>Metrics</h1>
           <p className="erp-muted">
-            Live health of the server, the API, each container and the database. Updates every 30 seconds.
+            Who is online, emails, bandwidth, and the health of the server and database. Updates every 30 seconds.
             {data && <> Last read {new Date(data.generatedAt).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}.</>}
           </p>
         </div>
@@ -103,22 +105,31 @@ export function MetricsBoard({
 
       {data && (
         <>
-          <section aria-label="Right now" className="mx-stats">
-            {data.stats.map((s) => {
-              const h = health(s);
-              const Icon = HEALTH_ICON[h];
-              return (
-                <div key={s.key} className={`mx-stat mx-${h}`}>
-                  <span className="mx-stat-label">{s.label}</span>
-                  <strong>{formatValue(s.value, s.unit)}</strong>
-                  <span className="mx-health">
-                    <Icon size={13} aria-hidden="true" />
-                    {HEALTH_LABEL[h]}
-                  </span>
-                </div>
-              );
-            })}
-          </section>
+          {statGroups(data.stats).map((group, i) => (
+            <section key={group.name} className="mx-section" aria-labelledby={`mx-group-${i}`}>
+              <h2 id={`mx-group-${i}`}>{group.name}</h2>
+              <div className="mx-stats">
+                {group.stats.map((s) => {
+                  const h = health(s);
+                  const Icon = HEALTH_ICON[h];
+                  return (
+                    <div key={s.key} className={`mx-stat mx-${h}`}>
+                      <span className="mx-stat-label">{s.label}</span>
+                      <strong>{formatValue(s.value, s.unit)}</strong>
+                      {showsHealth(s) ? (
+                        <span className="mx-health">
+                          <Icon size={13} aria-hidden="true" />
+                          {HEALTH_LABEL[h]}
+                        </span>
+                      ) : (
+                        <span className="mx-note">{s.note}</span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
           {SECTIONS.map((section) => (
             <section key={section} className="mx-section" aria-labelledby={`mx-${section}`}>
               <h2 id={`mx-${section}`}>{section}</h2>

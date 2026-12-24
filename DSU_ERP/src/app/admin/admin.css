@@ -606,6 +606,10 @@
   padding: 0.125rem 0.5rem;
   border-radius: 999px;
 }
+.mx-note {
+  font-size: 0.75rem;
+  color: var(--erp-muted);
+}
 .mx-ok .mx-health {
   color: var(--aw-ok);
   background: var(--aw-ok-bg);
