@@ -1,0 +1,104 @@
+/* Student page: the sections that stay closed until opened (rankings, skills
+   and coding profiles, timeline). Loaded after the shared placement styles. */
+
+/* The section title is a full-width control with a chevron. */
+.po-shell .po-student-more { padding: 0; }
+.po-shell .po-student-more > summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin: 0; padding: 1.125rem 1.5rem; border-radius: .875rem; font-size: 1rem; font-weight: 500; list-style: none; }
+.po-student-more > summary::-webkit-details-marker { display: none; }
+.po-student-more > summary::after { content: ""; flex: none; width: .5rem; height: .5rem; margin-right: .25rem; border: solid var(--erp-muted); border-width: 0 1.5px 1.5px 0; transform: translateY(-2px) rotate(45deg); }
+.po-student-more[open] > summary::after { transform: translateY(2px) rotate(225deg); }
+.po-student-more > summary:hover { background: color-mix(in srgb, var(--po-highlight) 45%, transparent); }
+.po-student-more > summary:focus-visible { outline: 2px solid var(--po-accent, #3f8f6b); outline-offset: -2px; }
+.po-student-more[open] > summary { border-bottom: 1px solid var(--po-frame-line, var(--erp-border)); border-radius: .875rem .875rem 0 0; }
+.po-shell .po-student-more > :not(summary) { margin-inline: 1.5rem; }
+.po-shell .po-student-more > :nth-child(2) { margin-top: 1.5rem; }
+.po-shell .po-student-more > :last-child:not(summary) { margin-bottom: 1.5rem; }
+
+/* Cards inside a section */
+.po-shell .po-student-more :not(details) > .erp-panel { margin: 0; }
+.po-shell .po-student-more .erp-panel { padding: 1.25rem 1.5rem; border-radius: .625rem; box-shadow: none; }
+.po-shell .po-student-more .erp-panel:has(> .erp-table-scroll) { padding: 0; }
+.po-shell .po-student-more .erp-panel:has(> .erp-table-scroll) > :not(.erp-table-scroll) { margin-inline: 1.5rem; }
+.po-shell .po-student-more .erp-panel :is(h2, h3) { margin-top: 0; font-size: 1rem; font-weight: 500; letter-spacing: -.01em; }
+.po-shell .po-student-more .erp-panel h4 { margin: 1.5rem 0 .5rem; font-size: .8125rem; font-weight: 600; }
+.po-student-more .erp-panel :is(.po-note, .po-intel-empty, .po-intel-hidden) { font-size: .8125rem; line-height: 1.6; }
+.po-student-more .erp-panel > :last-child:not(.erp-table-scroll) { margin-bottom: 0; }
+.po-student-more .po-facts > div { font-size: .8125rem; line-height: 1.5; }
+
+/* Skills and coding profiles */
+.po-student-more .po-intel { margin-bottom: 1.5rem; }
+.po-shell .po-intel-head h2 { margin: 0 0 .25rem; font-size: 1.125rem; font-weight: 500; letter-spacing: -.015em; }
+.po-intel-head p { font-size: .8125rem; }
+.po-shell .po-intel-grid, .po-shell .po-intel-foot { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; align-items: stretch; }
+.po-shell .po-intel-grid > .po-intel-identity { grid-column: 1 / -1; }
+.po-shell .po-intel-grid > :last-child { grid-column: auto; }
+.po-shell .po-intel-grid > :last-child .po-platforms { grid-template-columns: minmax(0, 1fr); }
+.po-shell .po-intel-panel { container-type: inline-size; }
+
+.po-shell .po-identity { margin: 0 0 .75rem; padding: 0 0 1.25rem; border: 0; border-bottom: 1px solid var(--erp-border); border-radius: 0; background: none; }
+.po-shell .po-student-more .po-identity h3 { font-size: 1.125rem; }
+
+/* Every fact reads label, value, source, with the sources in one column. */
+.po-shell .po-facts.po-intel-facts > div { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); align-items: center; gap: .25rem 1rem; padding: .625rem 0; }
+.po-shell .po-intel-facts dd { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem .75rem; }
+.po-prov { font-size: .6875rem; padding: .1875rem .5rem; border-radius: .3125rem; }
+.po-shell .po-intel-identity .po-intel-facts { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; }
+@container (max-width: 52rem) {
+  .po-shell .po-intel-identity .po-intel-facts { grid-template-columns: minmax(0, 1fr); }
+}
+@container (max-width: 27rem) {
+  .po-shell .po-facts.po-intel-facts > div { grid-template-columns: minmax(0, 1fr); }
+  .po-shell .po-facts.po-intel-facts dt { font-size: .75rem; }
+}
+.po-student-more .po-summary > p:not(.po-note) { max-width: 72ch; }
+
+/* Platforms are rows of one list, not cards inside a card. */
+.po-shell .po-platforms { gap: 0; margin-top: .25rem; }
+.po-shell .po-platform { padding: 1rem 0; border: 0; border-top: 1px solid var(--erp-border); border-radius: 0; }
+.po-shell .po-platform:first-child { border-top: 0; }
+.po-shell .po-platform:last-child { padding-bottom: 0; }
+.po-shell .po-student-more .po-platform-head h4 { margin: 0; font-size: .875rem; }
+.po-shell .po-platform-off { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem 1rem; padding-block: .75rem; }
+.po-shell .po-intel-panel > .po-platform-head { margin-top: .75rem; }
+.po-shell .po-projects li { padding: .875rem 1rem; border-radius: .5rem; font-size: .8125rem; }
+.po-shell .po-projects li:last-child { margin-bottom: 0; }
+.po-student-more :is(.po-repos, .po-langs) li { font-size: .8125rem; }
+.po-shell .po-readiness li:last-child { padding-bottom: 0; }
+.po-shell .po-prov-legend div { align-items: center; font-size: .8125rem; }
+
+/* Rankings and how the scores are made */
+/* Three scores side by side, then GitHub on its own row: it holds a wide table. */
+.po-shell .po-student-more > .po-rank-components { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; margin-top: 1.25rem; }
+.po-shell .po-rank-components > :last-child { grid-column: 1 / -1; }
+.po-shell .po-student-more .po-rank-component-head { align-items: center; min-height: 2rem; }
+.po-shell .po-student-more .po-rank-component-head h3 { margin: 0; }
+.po-student-more .po-rank-component-head strong { display: flex; align-items: center; }
+.po-shell .po-student-more .po-rank-component-head .po-status { margin: 0; }
+.po-dark .po-student-more .erp-table td a { color: #c6ddae; }
+.po-shell .po-rank-component:has(> .erp-table-scroll) > .po-rank-component-head { margin-top: 1.25rem; }
+.po-shell .po-rank-component:has(> .erp-table-scroll) > .erp-table-scroll { margin-top: .5rem; border-top: 1px solid var(--erp-border); }
+.po-student-more .po-rank-component > .po-note { margin: .5rem 0; }
+.po-student-more .po-rank-reasons { font-size: .8125rem; }
+.po-shell .po-student-more .erp-table.po-rank-rowheads tbody th[scope="row"] { font-size: .875rem; }
+.po-shell .po-student-more .erp-table tbody :is(th, td) { border-bottom: 1px solid var(--erp-border); vertical-align: middle; }
+.po-shell .po-student-more .erp-table :is(th, td):first-child { padding-left: 1.5rem; }
+.po-shell .po-student-more .erp-table .po-status { margin: 0; }
+.po-shell .po-student-more .po-rank-meta { max-width: none; margin-top: .75rem; }
+.po-shell .po-student-more :is(.po-rank-meta, .po-rank-components > :last-child .po-facts) { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 3rem; }
+.po-shell .po-student-more .po-rank-meta > div { grid-template-columns: minmax(0, 11rem) minmax(0, 1fr); }
+
+/* placement.css pads every panel with !important on small screens. */
+@media (max-width: 1100px) {
+  .po-shell .po-student-more { padding: 0 !important; }
+  .po-shell .po-student-more .erp-panel { padding: 1.25rem 1.5rem !important; }
+  .po-shell .po-student-more .erp-panel:has(> .erp-table-scroll) { padding: 0 !important; }
+  .po-shell .po-intel-grid, .po-shell .po-intel-foot, .po-shell .po-student-more > .po-rank-components { grid-template-columns: minmax(0, 1fr) !important; }
+}
+@media (max-width: 760px) {
+  .po-shell .po-student-more > summary { padding: 1rem; }
+  .po-shell .po-student-more :is(.po-rank-meta, .po-rank-components > :last-child .po-facts) { grid-template-columns: minmax(0, 1fr); }
+  .po-shell .po-student-more .erp-table :is(th, td):first-child { padding-left: 1rem; }
+  .po-shell .po-student-more > :not(summary) { margin-inline: 1rem; }
+  .po-shell .po-student-more .erp-panel:not(:has(> .erp-table-scroll)) { padding: 1rem !important; }
+  .po-shell .po-student-more .erp-panel:has(> .erp-table-scroll) > :not(.erp-table-scroll) { margin-inline: 1rem; }
+}
