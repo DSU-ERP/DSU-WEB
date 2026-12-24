@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import { officerSession, placementRead } from "@/features/placement/lib/server";
+import { officerSession, placementRead, placementRecord } from "@/features/placement/lib/server";
 import { text, type Report, type Row } from "@/features/placement/lib/types";
 import { DeleteRecord } from "@/features/placement/components/Controls";
 import { CompanyEditorForm } from "@/features/placement/components/CompanyEditorForm";
@@ -26,7 +26,7 @@ export default async function CompanyEditor({
   const newRecord = false;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
   // A new company has no record to carry the campus options, so read them from the list.
-  const company = newRecord ? {} : await placementRead<Row>("company", { id });
+  const company = newRecord ? {} : await placementRecord<Row>("company", { id });
   const options = (newRecord
     ? (await placementRead<Report>("companies", { limit: "1" })).options
     : (company as Row & { options?: Report["options"] }).options) as Report["options"] | undefined;

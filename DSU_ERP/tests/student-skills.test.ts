@@ -25,7 +25,6 @@ import {
   skillsGateRedirect,
   studentSegments,
   submittedSummary,
-  summarySources,
   toggleFeatured,
   type PlatformAccount,
   type SkillsProfile,
@@ -63,7 +62,6 @@ function profile(): SkillsProfile {
         { metric: "contributions.lines_added_52w", label: "Lines", value: { value: 40, counted: 2, eligible: 4, pending: 0 }, verification: "platform_verified" },
       ],
     },
-    summary: { id: "s1", createdAt: "2026-10-22T10:00:00Z", model: "m", content: { summary: { text: "Grounded.", evidence: ["e1"] } }, evidence: [], reviewedAt: null, hidden: false, provenance: "ai_generated" },
     readiness: { status: "descriptive", items: [] },
     revision: 4,
   };
@@ -182,8 +180,7 @@ test("the proxy allows exactly the skills routes and never the OAuth callback", 
   assert.ok(!skillRouteAllowed("POST", ["skills", "platforms", "github", "callback"]));
   assert.ok(!skillRouteAllowed("POST", ["skills", "platforms", "twitter"]));
   assert.ok(!skillRouteAllowed("POST", ["skills", "platforms", "kaggle", "authorize"]));
-  assert.ok(skillRouteAllowed("POST", ["skills", "summary"]));
-  assert.ok(!skillRouteAllowed("GET", ["skills", "summary"]));
+  assert.ok(!skillRouteAllowed("POST", ["skills", "summary"]), "the AI summary was removed");
 });
 
 test("numbers are shown as stored and missing activity is unavailable", () => {
@@ -213,15 +210,12 @@ test("placement preview applies visibility the way officers see it", () => {
   assert.equal(shown.accounts.find((a) => a.platform === "hackerrank")!.state, "declared_none");
   assert.equal(shown.featured.length, 2);
   assert.equal(shown.repositories.length, 1);
-  assert.ok(shown.summary);
-  assert.equal(shown.summaryWithheld, false);
   const hidden = placementPreview({ ...base, visibility: { platforms: false, projects: false, activity: false, summary: false } });
   assert.ok(hidden.accounts.every((a) => a.handle === null && a.metrics.length === 0 && !a.shared));
   assert.deepEqual(hidden.accounts.map((a) => a.state), ["linked", "linked", "declared_none"], "states are always shared");
-  assert.deepEqual([hidden.featured, hidden.repositories, hidden.activity, hidden.summary], [[], [], [], null]);
-  assert.deepEqual(hidden.hidden, ["platforms", "projects", "activity", "summary"]);
+  assert.deepEqual([hidden.featured, hidden.repositories, hidden.activity], [[], [], []]);
+  assert.deepEqual(hidden.hidden, ["platforms", "projects", "activity"]);
   assert.equal(hidden.academic.cgpa, "8.52", "the official record is always visible");
-  assert.equal(placementPreview({ ...base, summary: { ...base.summary!, hidden: true } }).summary, null);
 });
 
 test("placement preview mirrors placement.skill_profile for every visibility combination", () => {
@@ -246,14 +240,11 @@ test("placement preview mirrors placement.skill_profile for every visibility com
       assert.equal(view.featured.length, visibility.projects && githubVisible ? 2 : 0, label);
       assert.equal(view.repositories.length, visibility.projects && githubVisible ? 1 : 0, label);
       assert.equal(view.activity.length, visibility.activity && githubVisible ? 3 : 0, label);
-      // The fixture summary cites only academic evidence, so the summary switch alone decides.
-      assert.equal(view.summary !== null, visibility.summary, label);
-      assert.equal(view.summaryWithheld, false, label);
     }
   }
 });
 
-test("placement preview shares only platform states before consent and withholds summaries built on hidden data", () => {
+test("placement preview shares only platform states before consent", () => {
   const base = profile();
   const pending = placementPreview({ ...base, onboarding: { ...base.onboarding, complete: false, consentedAt: null } });
   assert.equal(pending.consented, false);
@@ -262,33 +253,7 @@ test("placement preview shares only platform states before consent and withholds
     ["leetcode", "linked", null, 0, false],
     ["hackerrank", "declared_none", null, 0, false],
   ]);
-  assert.deepEqual([pending.featured, pending.repositories, pending.activity, pending.summary, pending.summaryWithheld], [[], [], [], null, false]);
-
-  const evidence = [
-    { id: "e1", kind: "academic", label: "CGPA", value: "8.52", provenance: "institution_verified" },
-    { id: "e2", kind: "project", label: "alpha", value: "x", provenance: "platform_verified" },
-    { id: "e3", kind: "submitted", platform: "leetcode", label: "Solved", value: "240", provenance: "student_submitted" },
-    { id: "e4", kind: "activity", label: "Streak", value: "2", provenance: "platform_verified" },
-  ];
-  assert.deepEqual(summarySources(evidence), ["activity", "platforms:leetcode", "projects"]);
-  const cited = { ...base, summary: { ...base.summary!, evidence } };
-  assert.ok(placementPreview(cited).summary, "every cited group is shared");
-  for (const visibility of [
-    { platforms: false, projects: true, activity: true, summary: true },
-    { platforms: true, projects: false, activity: true, summary: true },
-    { platforms: true, projects: true, activity: false, summary: true },
-  ]) {
-    const view = placementPreview({ ...cited, visibility });
-    assert.deepEqual([view.summary, view.summaryWithheld], [null, true], JSON.stringify(visibility));
-  }
-  const leetcodeHidden = placementPreview({ ...cited, accounts: cited.accounts.map((a) => (a.platform === "leetcode" ? { ...a, visible: false } : a)) });
-  assert.deepEqual([leetcodeHidden.summary, leetcodeHidden.summaryWithheld], [null, true], "a hidden account withholds it");
-  const githubGone = placementPreview({ ...cited, accounts: cited.accounts.filter((a) => a.platform !== "github") });
-  assert.equal(githubGone.summaryWithheld, true, "projects need a shared GitHub account");
-  const switchedOff = placementPreview({ ...cited, visibility: { ...cited.visibility, summary: false } });
-  assert.deepEqual([switchedOff.summary, switchedOff.summaryWithheld], [null, false], "a hidden summary is not called withheld");
-  const unknownPlatform = { ...base, summary: { ...base.summary!, evidence: [{ id: "x", kind: "metric", label: "?", value: "1", provenance: "platform_verified" }] } };
-  assert.equal(placementPreview(unknownPlatform).summaryWithheld, true, "unknown groups fail closed");
+  assert.deepEqual([pending.featured, pending.repositories, pending.activity], [[], [], []]);
 });
 
 test("skills error codes and extra fields reach the student", async () => {

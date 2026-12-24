@@ -1442,21 +1442,6 @@ html:has(.po-shell) {
 .po-dark .po-prov-ai_generated {
   border-color: #56627a;
 }
-.po-summary {
-  margin-top: 1.25rem;
-  border-top: 1px solid var(--erp-border);
-  padding-top: 0.25rem;
-}
-.po-summary-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-}
-.po-summary > p:not(.po-note) {
-  font-size: 0.8125rem;
-  line-height: 1.7;
-}
 .po-intel-hidden,
 .po-intel-empty {
   font-size: 0.75rem;

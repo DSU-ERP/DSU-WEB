@@ -25,10 +25,9 @@ export const VISIBILITY_OPTIONS: { key: keyof Visibility; label: string; detail:
   { key: "platforms", label: "Platform links and figures", detail: "Your linked profiles, the figures you entered and figures read from the platforms you connected." },
   { key: "projects", label: "Featured projects", detail: "Up to three public GitHub repositories, pinned on GitHub or selected by you." },
   { key: "activity", label: "Coding activity", detail: "Public GitHub contribution counts and streaks." },
-  { key: "summary", label: "AI skill summary", detail: "The latest summary you generate, unless you hide it." },
 ];
 
-/** What officers can always see, and the four choices the student controls. */
+/** What officers can always see, and the choices the student controls. */
 export function VisibilityForm({ skills, onSaved, submitLabel = "Save visibility" }: { skills: Skills; onSaved?: () => void; submitLabel?: string }) {
   const [choice, setChoice] = useState<Visibility>(skills.profile.visibility);
   const [error, setError] = useState("");
@@ -124,7 +123,7 @@ export function PlacementPreview({ profile }: { profile: SkillsProfile }) {
       {!view.consented && (
         <p className="st-si-preview-label" role="note">
           You have not completed onboarding yet, so officers see your official record and the state of each platform only. Your links, figures,
-          projects, activity and summary are shared after you complete onboarding.
+          projects and activity are shared after you complete onboarding.
         </p>
       )}
       <div className="st-si-preview-grid">
@@ -215,25 +214,6 @@ export function PlacementPreview({ profile }: { profile: SkillsProfile }) {
             </ul>
           ) : (
             <p className="st-si-hidden">No coding activity to show.</p>
-          )}
-        </div>
-        <div className="st-si-preview-block st-si-preview-wide">
-          <h4>AI skill summary</h4>
-          {!view.consented ? (
-            awaitingConsent
-          ) : hidden("summary") ? (
-            <p className="st-si-hidden"><EyeOff size={14} aria-hidden="true" /> Hidden by your visibility settings.</p>
-          ) : view.summaryWithheld ? (
-            <p className="st-si-hidden">
-              Withheld from officers because it used information you have since hidden. Generate a new summary to share an up to date one.
-            </p>
-          ) : view.summary?.content.summary ? (
-            <>
-              <p>{view.summary.content.summary.text}</p>
-              <small className="st-si-provenance">AI generated on {dateText(view.summary.createdAt)}</small>
-            </>
-          ) : (
-            <p className="st-si-hidden">{profile.summary?.hidden ? "You have hidden your summary from placement officers." : "No summary has been generated yet."}</p>
           )}
         </div>
       </div>

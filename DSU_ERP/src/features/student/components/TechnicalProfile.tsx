@@ -11,7 +11,6 @@ import {
 } from "../lib/skills";
 import { Badge, PlatformStateList } from "./PlatformCards";
 import { FeaturedList } from "./FeaturedProjects";
-import { AiSummary } from "./AiSummary";
 
 const READINESS_STATE = {
   met: { label: "In place", Icon: Check, tone: "good" as const },
@@ -21,7 +20,7 @@ const READINESS_STATE = {
 
 /**
  * Dashboard sections fed by GET /student/skills/profile: official academics,
- * technical profile, coding activity, featured projects, the AI summary and
+ * technical profile, coding activity, featured projects and
  * the student's profile controls. Values are shown only when stored; missing
  * values say "Unavailable". There is no numeric readiness score.
  */
@@ -107,13 +106,6 @@ export function SkillsDashboard({ profile, error }: { profile: SkillsProfile | n
                 : "Unavailable. Connect GitHub to feature public projects."}
             </p>
           )}
-        </section>
-
-        <section className="st-si-block st-si-wide" aria-labelledby="skills-summary">
-          <header>
-            <h3 id="skills-summary">AI skill summary</h3>
-          </header>
-          <AiSummary initial={profile.summary} shared={profile.visibility.summary} />
         </section>
 
         <section className="st-si-block" aria-labelledby="skills-readiness">

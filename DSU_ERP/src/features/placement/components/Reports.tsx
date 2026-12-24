@@ -62,7 +62,7 @@ export function ReportFilters({
   if (section === "companies")
     fields.push(
       { key: "industry", options: data.options.industries },
-      { key: "active", options: ["true", "false"] },
+      { key: "active", title: "Status", options: ["true", "false"], optionLabels: { true: "Active", false: "Inactive" } },
     );
   if (section === "drives")
     fields.push(
@@ -82,6 +82,7 @@ export function ReportFilters({
         key: "inactive",
         title: "Include inactive offers",
         options: ["true", "false"],
+        optionLabels: { true: "Yes", false: "No" },
         defaultValue: section === "offers" ? "true" : "false",
       },
     );
@@ -268,7 +269,10 @@ export function ReportBody({
                 <article key={metric} className="po-card">
                   <p className="erp-muted">Leading {label(metric)}</p>
                   <h2>{text(leader?.department)}</h2>
-                  <strong>{number(leader?.[metric], 2)}</strong>
+                  <strong>
+                    {number(leader?.[metric], 2)}
+                    {leader && (metric === "placement_percentage" ? "%" : " LPA")}
+                  </strong>
                 </article>
               );
             },

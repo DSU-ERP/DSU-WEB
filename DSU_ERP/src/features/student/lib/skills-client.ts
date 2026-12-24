@@ -4,7 +4,7 @@
 // from the server.
 import { useCallback, useState } from "react";
 import { StudentApiError, studentFetch } from "./client";
-import type { Platform, PlatformAccount, SkillSummary, SkillsProfile, Submitted, Visibility } from "./skills";
+import type { Platform, PlatformAccount, SkillsProfile, Submitted, Visibility } from "./skills";
 
 export type OnboardingResult = SkillsProfile["onboarding"] & { visibility: Visibility; revision: number };
 export const skillsApi = {
@@ -26,8 +26,6 @@ export const skillsApi = {
   githubToken: (token: string) => studentFetch<PlatformAccount>("skills/platforms/github/token", { method: "POST", body: { token } }),
   refresh: (platform: Platform) => studentFetch<PlatformAccount>(`skills/platforms/${platform}/refresh`, { method: "POST", body: {} }),
   featured: (repoIds: string[]) => studentFetch<unknown>("skills/featured", { method: "POST", body: { repoIds } }),
-  summary: (body: { action: "generate" } | { action: "review"; id: string } | { action: "hide"; id: string; hidden: boolean }) =>
-    studentFetch<SkillSummary>("skills/summary", { method: "POST", body }),
 };
 
 export const errorCode = (error: unknown) => (error instanceof StudentApiError ? error.code : undefined);

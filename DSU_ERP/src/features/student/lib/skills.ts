@@ -69,7 +69,7 @@ export type Repository = {
 };
 export type FeaturedProject = { position: number; source: "github_pinned" | "student_selected"; repo: Repository };
 export type Visibility = { platforms: boolean; projects: boolean; activity: boolean; summary: boolean };
-export const VISIBILITY_KEYS: (keyof Visibility)[] = ["platforms", "projects", "activity", "summary"];
+export const VISIBILITY_KEYS: (keyof Visibility)[] = ["platforms", "projects", "activity"];
 export type SectionKey = "identity" | Platform | "visibility";
 export type OnboardingStatus = {
   version: number;
@@ -96,29 +96,6 @@ export type Academic = {
   provenance: "institution_verified";
 };
 export type Ranking = { batchRank: number | null; categoryRank: number | null; batchSize: number | null; categorySize: number | null; scope: "batch" };
-export type Cited = { evidence: string[] };
-export type SummaryContent = {
-  summary: ({ text: string } & Cited) | null;
-  skills: ({ name: string } & Cited)[];
-  projects: ({ name: string } & Cited)[];
-  academicStrengths: ({ text: string } & Cited)[];
-  achievements: ({ text: string } & Cited)[];
-  developmentAreas: ({ text: string } & Cited)[];
-  potentialRoles: ({ role: string; rationale: string } & Cited)[];
-  rolesNote?: string;
-};
-export type EvidenceItem = { id: string; kind: string; label: string; value: string; provenance: Provenance | string; platform?: string };
-export type SkillSummary = {
-  id: string;
-  createdAt: string | null;
-  model: string | null;
-  content: Partial<SummaryContent>;
-  evidence: EvidenceItem[];
-  reviewedAt: string | null;
-  hidden?: boolean;
-  cached?: boolean;
-  provenance: "ai_generated";
-};
 export type ReadinessItem = { key: string; label: string; state: "met" | "missing" | "unavailable"; detail: string; provenance: Provenance | string };
 export type SkillsProfile = {
   academic: Academic;
@@ -136,7 +113,6 @@ export type SkillsProfile = {
     pinned: Repository[];
     activity: SkillMetric[];
   };
-  summary: SkillSummary | null;
   readiness: { status: "descriptive"; items: ReadinessItem[] };
   revision: number;
 };
@@ -196,7 +172,6 @@ const SKILL_ROUTES: { method: "GET" | "POST"; pattern: RegExp }[] = [
   { method: "POST", pattern: new RegExp(`^skills/platforms/${PLATFORM}$`) },
   { method: "POST", pattern: new RegExp(`^skills/platforms/${PLATFORM}/refresh$`) },
   { method: "POST", pattern: /^skills\/featured$/ },
-  { method: "POST", pattern: /^skills\/summary$/ },
 ];
 /** True when the browser may call this /student/api path with this method. */
 export function skillRouteAllowed(method: string, path: string[]) {
@@ -465,25 +440,8 @@ export type PlacementPreview = {
   featured: FeaturedProject[];
   repositories: Repository[];
   activity: SkillMetric[];
-  summary: SkillSummary | null;
-  /** The latest shared summary used evidence that is no longer shared, so officers do not get it. */
-  summaryWithheld: boolean;
   hidden: (keyof Visibility)[];
 };
-/**
- * Evidence groups a summary depends on, the same rule as the backend's
- * evidenceSources(): "platforms:<platform>", "projects" and "activity".
- * Academic, ranking and self-listed items are always shared.
- */
-export function summarySources(evidence: EvidenceItem[] | null | undefined): string[] {
-  const sources = new Set<string>();
-  for (const item of evidence || []) {
-    if (["platform", "metric", "submitted"].includes(item.kind)) sources.add(`platforms:${item.platform}`);
-    else if (item.kind === "project") sources.add("projects");
-    else if (item.kind === "activity") sources.add("activity");
-  }
-  return [...sources].sort();
-}
 /**
  * What an authorized Placement Officer receives, built from the student's own
  * profile with exactly the rules of placement.skill_profile:
@@ -494,9 +452,7 @@ export function summarySources(evidence: EvidenceItem[] | null | undefined): str
  * - before consent nothing else is shared;
  * - featured projects and repositories follow the projects switch, and coding
  *   activity the activity switch, whenever GitHub is linked and not hidden,
- *   regardless of the platforms switch;
- * - the latest summary the student has not hidden follows the summary switch,
- *   and is withheld when any evidence group it used is no longer shared.
+ *   regardless of the platforms switch.
  */
 export function placementPreview(profile: SkillsProfile): PlacementPreview {
   const v = profile.visibility;
@@ -516,17 +472,6 @@ export function placementPreview(profile: SkillsProfile): PlacementPreview {
     };
   });
   const githubShared = visible.some((a) => a.platform === "github" && a.state === "linked");
-  const linkedShared = (platform: string) => visible.some((a) => a.platform === platform && a.state === "linked");
-  const groupShared = (source: string) =>
-    source === "projects"
-      ? v.projects && githubShared
-      : source === "activity"
-        ? v.activity && githubShared
-        : source.startsWith("platforms:")
-          ? v.platforms && linkedShared(source.slice("platforms:".length))
-          : false;
-  const latest = consented && v.summary && profile.summary && !profile.summary.hidden ? profile.summary : null;
-  const summaryWithheld = !!latest && !summarySources(latest.evidence).every(groupShared);
   const projects = consented && v.projects && githubShared;
   return {
     academic: profile.academic,
@@ -538,8 +483,6 @@ export function placementPreview(profile: SkillsProfile): PlacementPreview {
     featured: projects ? profile.github.featured.slice(0, 3) : [],
     repositories: projects ? profile.github.repositories.slice(0, 6) : [],
     activity: consented && v.activity && githubShared ? profile.github.activity : [],
-    summary: summaryWithheld ? null : latest,
-    summaryWithheld,
     hidden: VISIBILITY_KEYS.filter((k) => !v[k]),
   };
 }

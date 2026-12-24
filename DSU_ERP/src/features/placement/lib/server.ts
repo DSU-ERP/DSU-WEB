@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import "server-only";
 import { cache } from "react";
 import { backendApi } from "@/shared/http/backend";
@@ -29,6 +30,15 @@ export async function placementRead<T>(
   } catch (error) {
     if (error instanceof CampusError && error.status === 401)
       signInAgain(error);
+    throw error;
+  }
+}
+/** One record for its own page. A record that does not exist shows "Page not found", not an error to retry. */
+export async function placementRecord<T>(resource: string, query: Query): Promise<T> {
+  try {
+    return await placementRead<T>(resource, query);
+  } catch (error) {
+    if (error instanceof CampusError && error.status === 404) notFound();
     throw error;
   }
 }

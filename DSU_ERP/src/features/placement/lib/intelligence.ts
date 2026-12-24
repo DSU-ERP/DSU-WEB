@@ -178,14 +178,6 @@ export type ReadinessItem = {
   detail: string;
   provenance: Provenance;
 };
-export type Summary = {
-  id: string;
-  createdAt: string | null;
-  model: string | null;
-  content: { summary?: { text?: string } } & Record<string, unknown>;
-  reviewedAt: string | null;
-  provenance: "ai_generated";
-} | null;
 export type StudentIntelligence = {
   core: {
     id: string;
@@ -215,9 +207,6 @@ export type StudentIntelligence = {
     repositories: RepoCard[];
     activity: Metric[];
   };
-  summary: Summary;
-  /** The latest summary used information the student has since hidden, so it is not returned. */
-  summaryWithheld?: boolean;
   readiness: { status: "descriptive"; items: ReadinessItem[] };
   provenance: Partial<Record<Provenance, string>>;
   purpose: string;
@@ -260,10 +249,10 @@ export const rankReason = (cgpa: unknown) =>
  * completing skills onboarding; until then the backend returns only
  * per-platform state. Older backends without the flag share once complete.
  */
-export function officerSharing(profile: Pick<StudentIntelligence, "skills" | "summaryWithheld">) {
+export function officerSharing(profile: Pick<StudentIntelligence, "skills">) {
   const onboarding = profile.skills?.onboarding;
   const consented = typeof onboarding?.consented === "boolean" ? onboarding.consented : onboarding?.complete === true;
-  return { consented, summaryWithheld: consented && profile.summaryWithheld === true };
+  return { consented };
 }
 
 // GitHub activity metrics (backend METRIC_LABELS). activity.calendar is a day

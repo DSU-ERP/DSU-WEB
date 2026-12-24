@@ -202,8 +202,7 @@ test('student_profile with a single match returns a compact grounded profile and
   assert.equal(r.data.skills.accounts[0].metrics[0].provenance, 'platform_verified');
   assert.deepEqual(r.data.skills.accounts[1].student_submitted_figures, { solved: 240 });
   assert.equal(r.data.skills.featured_projects[0].name, 'bravo');
-  assert.equal(r.data.summary.label, 'ai_generated');
-  assert.equal(JSON.stringify(r.data.summary).includes('evidence'), false, 'evidence ids are stripped');
+  assert.equal(JSON.stringify(r.data).includes('Grounded summary.'), false, 'the AI summary is not passed on');
   assert.equal(r.data.readiness[0].provenance, 'institution_verified');
   for (const key of ['email', 'phone', 'father', 'mother', 'whatsapp', 'contact'])
     assert.equal(JSON.stringify(r.data).toLowerCase().includes(key), false, 'no ' + key);
@@ -362,7 +361,7 @@ test('the system prompt requires provenance labels, scoped dense ranks and plain
   const module = { exports: {} };
   runInNewContext(src, { module, exports: module.exports, require: () => ({}) });
   const prompt = module.exports.FRIDAY_SYSTEM_PROMPT;
-  for (const label of ['(institution record)', '(verified on GitHub)', '(student submitted)', '(AI generated)', '(unavailable)'])
+  for (const label of ['(institution record)', '(verified on GitHub)', '(student submitted)', '(unavailable)'])
     assert.ok(prompt.includes(label), label);
   assert.match(prompt, /status "ambiguous"/);
   assert.match(prompt, /status "not_found"/);
@@ -443,7 +442,7 @@ test('the engine emits one profile_link per distinct resolved student, at most t
   for (const name of ['student_profile', 'skill_profiles', 'rank_students', 'student_detail']) assert.ok(offered.includes(name), name);
 });
 
-test('student_profile drops the contribution calendar, bounds every metric value and reports a withheld summary', async () => {
+test('student_profile drops the contribution calendar, bounds every metric value and never carries an AI summary', async () => {
   const days = Array.from({ length: 366 }, (_, i) => ({ date: '2026-01-' + String(i % 28 + 1).padStart(2, '0'), count: i % 7 }));
   const profile = aiProfile();
   profile.skills.accounts[0].metrics.push(
@@ -457,8 +456,7 @@ test('student_profile drops the contribution calendar, bounds every metric value
     { metric: 'activity.current_streak', label: 'Current contribution streak (days)', value: 5, verification: 'platform_verified' },
     { metric: 'contributions.total_12m', label: 'x'.repeat(500), value: 'y'.repeat(5000), verification: 'platform_verified' },
   ];
-  profile.summary = null;
-  profile.summaryWithheld = true;
+  profile.summary = { content: { summary: { text: 'Removed feature' } } };
   const b = backend([
     ['/placement/students/lookup', { exact: true, matches: [{ id: sid, usn: 'T01', name: 'Synthetic Advanced', exact: true }] }],
     ['/placement/students/' + sid + '/profile', profile],
@@ -479,8 +477,8 @@ test('student_profile drops the contribution calendar, bounds every metric value
   const languages = r.data.skills.accounts[0].metrics.find((m) => m.label === 'Most-used languages');
   assert.equal(languages.value.length, 10, 'arrays are capped');
   assert.deepEqual(r.data.skills.accounts[0].metrics.find((m) => m.label === 'Top models').value, [{ id: 'syn/model', downloads: 4 }], 'metric fields are kept');
-  assert.equal(r.data.summary, null);
-  assert.equal(r.data.summary_withheld, true);
+  assert.equal('summary' in r.data, false);
+  assert.equal(text.includes('Removed feature'), false);
 });
 
 test('find_students lists students by gender without a search term, with paging', async () => {

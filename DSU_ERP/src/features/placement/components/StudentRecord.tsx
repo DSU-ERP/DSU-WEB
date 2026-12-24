@@ -1,4 +1,4 @@
-import { placementRankingStudent, placementRead, placementStudentIntelligence } from "@/features/placement/lib/server";
+import { placementRankingStudent, placementRecord, placementStudentIntelligence } from "@/features/placement/lib/server";
 import { CampusError } from "@/shared/http/errors";
 import type { Row } from "@/features/placement/lib/types";
 import { StudentProfile } from "./StudentProfile";
@@ -20,7 +20,7 @@ const attempt = <T,>(read: Promise<T>) =>
  */
 export async function StudentRecord({ id }: { id: string }) {
   const [student, ranking, intelligence] = await Promise.all([
-    placementRead<Row>("student", { id }),
+    placementRecord<Row>("student", { id }),
     attempt(placementRankingStudent(id)),
     attempt(placementStudentIntelligence(id)),
   ]);

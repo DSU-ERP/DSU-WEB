@@ -52,8 +52,8 @@ const obj = (v: unknown): Row | null =>
   v && typeof v === "object" && !Array.isArray(v) ? (v as Row) : null;
 
 /**
- * Bounded copy of AI summary content without internal evidence ids. Strings,
- * arrays and nesting are capped so a large summary cannot flood the context.
+ * Bounded copy of stored content without internal ids. Strings, arrays and
+ * nesting are capped so a large value cannot flood the context.
  */
 function boundedContent(v: unknown, depth = 0): unknown {
   if (typeof v === "string") return v.slice(0, 600);
@@ -72,7 +72,7 @@ function boundedContent(v: unknown, depth = 0): unknown {
 const OMITTED_METRICS = new Set(["activity.calendar"]);
 const METRIC_VALUE_CHARS = 600;
 /**
- * One metric value, bounded like summary content and capped in total size. A
+ * One metric value, bounded like other content and capped in total size. A
  * value that is still too large after bounding is dropped rather than cut
  * mid-structure.
  */
@@ -113,7 +113,6 @@ function compactProfile(p: Row) {
   const core = obj(p.core) ?? {};
   const ranking = obj(p.ranking) ?? obj(core.ranking) ?? {};
   const skills = obj(p.skills) ?? {};
-  const summary = obj(p.summary);
   const readiness = obj(p.readiness);
   return {
     core: {
@@ -175,17 +174,6 @@ function compactProfile(p: Row) {
       })),
       activity: compactMetrics(skills.activity, 10),
     },
-    // Withheld: the latest summary used information the student has since
-    // hidden, so the backend returned none. Say so instead of "no summary".
-    summary_withheld: p.summaryWithheld === true,
-    summary: summary
-      ? {
-          label: "ai_generated",
-          provenance: "ai_generated",
-          reviewed_by_student: Boolean(summary.reviewedAt),
-          sections: boundedContent(summary.content ?? {}),
-        }
-      : null,
     readiness: arr(readiness?.items).slice(0, 10).map((i) => ({
       label: i.label ?? i.key,
       state: i.state ?? null,
@@ -461,7 +449,7 @@ export const FRIDAY_TOOLS = [
     function: {
       name: "student_profile",
       description:
-        "A student's intelligence profile: official academic core (CGPA, category, eligibility), dense batch and category ranks with their scope, placement status, skills onboarding status, linked platform accounts with metrics and provenance, featured projects, an AI generated summary when one is shared, and descriptive readiness notes. Contains no contact or family data. Use for skills, platform, project, readiness or profile questions about one student. Pass a USN, or a student_id that an earlier tool returned in this same request. If the USN matches several students the result lists candidates and you must ask which one.",
+        "A student's intelligence profile: official academic core (CGPA, category, eligibility), dense batch and category ranks with their scope, placement status, skills onboarding status, linked platform accounts with metrics and provenance, featured projects, and descriptive readiness notes. Contains no contact or family data. Use for skills, platform, project, readiness or profile questions about one student. Pass a USN, or a student_id that an earlier tool returned in this same request. If the USN matches several students the result lists candidates and you must ask which one.",
       parameters: {
         type: "object",
         properties: {

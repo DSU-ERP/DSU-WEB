@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { formatDate } from "@/shared/dates/format";
 import { notFound } from "next/navigation";
-import { activeCompanies, insightsAllowed, officerSession, placementRead } from "@/features/placement/lib/server";
+import { activeCompanies, insightsAllowed, officerSession, placementRecord } from "@/features/placement/lib/server";
 import { label, number, queryFrom, text, type Report, type Row } from "@/features/placement/lib/types";
 import { RecordHeader, RecordStatus } from "@/features/placement/components/RecordHeader";
 import { companyOwnership } from "@/features/placement/lib/ownership";
@@ -53,12 +53,12 @@ export default async function DrivePage({
     );
   }
   const [report, audience, rounds, selected] = await Promise.all([
-    placementRead<Report>("drive", { ...query, id }),
+    placementRecord<Report>("drive", { ...query, id }),
     // Older backends have no audience endpoint; the drive page still works.
     driveAudience(id).catch(() => null),
     driveRounds(id).catch(() => null),
     // Empty until the drive is completed.
-    placementRead<Report>("selected-students", { id, limit: "100" }),
+    placementRecord<Report>("selected-students", { id, limit: "100" }),
   ]);
   const drive = report.drive as Row;
   // Permanent ownership: an older backend has no endpoint, and the page still works.

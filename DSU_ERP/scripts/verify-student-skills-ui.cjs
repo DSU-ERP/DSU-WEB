@@ -252,22 +252,20 @@ const mocks = {...require("./harness-server-mocks.cjs"), "next/link": "import Re
     await preview.getByText("Preview", { exact: true }).waitFor(); await preview.getByText("Official CGPA", { exact: true }).waitFor();
     await noEmDash("connections"); await noOverflow("connections 1440"); await shot("connections-1440-light");
     // The preview mirrors placement.skill_profile: projects and activity follow
-    // their own switches with GitHub shared, not the platforms switch, and a
-    // summary citing hidden evidence is withheld.
+    // their own switches with GitHub shared, not the platforms switch.
     const previewText = () => page.locator(".st-si-preview").innerText();
     const savedVisibility = profile.visibility;
     profile.visibility = { platforms: false, projects: true, activity: true, summary: true };
     await page.goto(origin + "/student/connections?preview=1"); await page.locator(".st-si-preview").waitFor();
     let text = await previewText();
-    for (const expected of ["Category rank", "Batch rank", "Links and figures are hidden", "alpha", "Contributions in the last 12 months", "Official CGPA in the Advanced category"])
+    for (const expected of ["Category rank", "Batch rank", "Links and figures are hidden", "alpha", "Contributions in the last 12 months"])
       assert.ok(text.includes(expected), "platforms off keeps " + expected);
     assert.ok(!text.includes("asha_lc"), "handles follow the platforms switch");
     assert.ok(!/calendar/i.test(text));
     profile.visibility = { platforms: true, projects: false, activity: true, summary: true };
     await page.goto(origin + "/student/connections?preview=1"); await page.locator(".st-si-preview").waitFor();
     text = await previewText();
-    assert.ok(text.includes("Withheld from officers because it used information you have since hidden."), "summary citing projects is withheld");
-    assert.ok(!text.includes("Official CGPA in the Advanced category"));
+    assert.ok(!/AI skill summary/.test(text), "the AI summary was removed");
     profile.visibility = savedVisibility;
     profile._complete = false;
     await page.goto(origin + "/student/connections?preview=1"); await page.locator(".st-si-preview").waitFor();
@@ -297,7 +295,7 @@ const mocks = {...require("./harness-server-mocks.cjs"), "next/link": "import Re
     await page.goto(origin + "/student/dashboard"); await page.getByRole("heading", { name: "Coding activity" }).waitFor();
     assert.ok((await page.locator(".st-si-activity .st-si-unavailable").count()) >= 6, "missing metrics show Unavailable");
     await page.getByText("Not ranked (CGPA not recorded)", { exact: true }).first().waitFor();
-    await page.getByRole("button", { name: "Generate summary" }).click(); await page.getByText("Official CGPA in the Advanced category", { exact: false }).waitFor();
+    assert.equal(await page.getByText("AI skill summary").count(), 0);
     await shot("dashboard-skills-empty-1440-light");
     await page.goto(origin + "/student/dashboard?skills=error"); await page.getByText(/The rest of your dashboard is unaffected/).waitFor();
 

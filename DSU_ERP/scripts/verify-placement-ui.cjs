@@ -660,7 +660,7 @@ const css =
     for (const link of await page.locator(".po-intel a[target=_blank]").evaluateAll((n) => n.map((a) => [a.getAttribute("href"), a.getAttribute("rel")])))
       assert.ok(link[0].startsWith("https://") && link[1] === "noopener noreferrer", String(link));
     assert.equal(await page.locator('.po-intel a[href^="javascript"]').count(), 0);
-    assert.equal(await page.locator(".po-prov-legend > div").count(), 5);
+    assert.equal(await page.locator(".po-prov-legend > div").count(), 4);
     await page.getByRole("heading", { name: "Placement record" }).waitFor();
     await page.goto(origin + `/placement/students/${id}?hidden=1`);
     await page.getByRole("heading", { name: "Technical contributions" }).waitFor();
@@ -671,15 +671,9 @@ const css =
     const pendingText = await page.locator(".po-intel").innerText();
     for (const expected of ["Shared after the student completes onboarding", "Linked. GitHub details are not available yet.", "Linked. LeetCode details are not available yet.", "Does not use this platform", "Not provided or not shared", "Incomplete"])
       assert.ok(pendingText.includes(expected), expected);
-    for (const absent of ["Hidden by the student", "No AI summary has been generated yet", "No featured projects yet", "example-dev", "example_lc"])
+    for (const absent of ["Hidden by the student", "No featured projects yet", "example-dev", "example_lc"])
       assert.ok(!pendingText.includes(absent), "pending must not say " + absent);
     assert.equal(await page.locator(".po-intel a[target=_blank]").count(), 0);
-    // A summary built on information the student later hid is withheld, and said so.
-    await page.goto(origin + `/placement/students/${id}?withheld=1`);
-    await page.getByRole("heading", { name: "Technical contributions" }).waitFor();
-    const withheldText = await page.locator(".po-summary").innerText();
-    assert.ok(withheldText.includes("Summary withheld because it used information the student has since hidden."), withheldText);
-    assert.ok(!withheldText.includes("No AI summary has been generated yet"));
     assert.deepEqual(errors, []);
     console.log(
       JSON.stringify({

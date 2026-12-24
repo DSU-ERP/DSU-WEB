@@ -153,10 +153,8 @@ export function IntelligenceUnavailable({ message }: { message: string }) {
 }
 
 function Identity({ profile }: { profile: StudentIntelligence }) {
-  const { core, summary, skills } = profile;
+  const { core, skills } = profile;
   const ranking = profile.ranking ?? core.ranking;
-  const text = summary?.content?.summary?.text;
-  const { consented, summaryWithheld } = officerSharing(profile);
   const reason = rankReason(core.cgpa);
   const status = core.skillStatus;
   return (
@@ -198,34 +196,6 @@ function Identity({ profile }: { profile: StudentIntelligence }) {
         {core.batch ?? "not recorded"}; students with equal CGPA share a rank.
         The category rank counts only students in the same category.
       </p>
-      <div className="po-summary">
-        <div className="po-summary-head">
-          <h4>Profile summary</h4>
-          {summary && <ProvenanceBadge value="ai_generated" />}
-        </div>
-        {!consented ? (
-          <AwaitingConsent what="The AI summary is not available yet." />
-        ) : summaryWithheld ? (
-          <p className="po-intel-hidden">
-            <EyeOff size={14} aria-hidden="true" /> Summary withheld because it used information the student has since hidden.
-          </p>
-        ) : summary && text ? (
-          <>
-            <p>{text}</p>
-            <p className="po-note">
-              Generated {formatDate(summary.createdAt)} from the evidence on
-              this profile.{" "}
-              {summary.reviewedAt
-                ? `Reviewed by the student on ${formatDate(summary.reviewedAt)}.`
-                : "Not yet reviewed by the student."}
-            </p>
-          </>
-        ) : !skills.visibility?.summary ? (
-          <Hidden what="The AI summary is not shared." />
-        ) : (
-          <p className="po-intel-empty">No AI summary has been generated yet.</p>
-        )}
-      </div>
     </section>
   );
 }
@@ -575,7 +545,7 @@ function Legend({ legend }: { legend: Partial<Record<Provenance, string>> }) {
     <section className="erp-panel po-intel-panel" aria-labelledby="po-intel-legend">
       <h3 id="po-intel-legend">Where values come from</h3>
       <dl className="po-prov-legend">
-        {PROVENANCE_ORDER.map((key) => (
+        {PROVENANCE_ORDER.filter((key) => key !== "ai_generated").map((key) => (
           <div key={key}>
             <dt>
               <ProvenanceBadge value={key} />

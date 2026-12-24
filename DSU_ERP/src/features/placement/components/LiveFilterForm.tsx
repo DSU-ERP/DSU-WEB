@@ -52,9 +52,10 @@ export function LiveFilterForm({
       if (!field.name || field.type === "hidden" || field.type === "checkbox" || field === document.activeElement) continue;
       const value = searchParams.get(field.name);
       if (value !== null) field.value = value;
-      // A select without an "All" option keeps its default choice.
+      // A select without an "All" option goes back to its default choice.
       else if (field instanceof HTMLSelectElement) {
-        if (Array.from(field.options).some((o) => o.value === "")) field.value = "";
+        if (field.dataset.default !== undefined) field.value = field.dataset.default;
+        else if (Array.from(field.options).some((o) => o.value === "")) field.value = "";
       } else field.value = "";
     }
   }, [searchParams]);

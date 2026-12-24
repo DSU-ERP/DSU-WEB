@@ -189,12 +189,11 @@ test("activity uses the backend metric keys and formats lines added with coverag
   assert.equal(metricValueText({ metric: "activity.current_streak", value: 5 }), "5");
 });
 
-test("officer sharing follows consent and says when a summary was withheld", () => {
+test("officer sharing follows consent", () => {
   const skills = (onboarding: StudentIntelligence["skills"]["onboarding"]) =>
     ({ skills: { onboarding } as StudentIntelligence["skills"] });
-  assert.deepEqual(officerSharing(skills({ complete: false, consented: false })), { consented: false, summaryWithheld: false });
-  assert.deepEqual(officerSharing({ ...skills({ complete: true, consented: true }), summaryWithheld: true }), { consented: true, summaryWithheld: true });
-  assert.deepEqual(officerSharing({ ...skills({ complete: false, consented: false }), summaryWithheld: true }), { consented: false, summaryWithheld: false });
+  assert.deepEqual(officerSharing(skills({ complete: false, consented: false })), { consented: false });
+  assert.deepEqual(officerSharing(skills({ complete: true, consented: true })), { consented: true });
   assert.equal(officerSharing(skills({ complete: true })).consented, true, "older backends share once complete");
   assert.equal(officerSharing(skills({ complete: false })).consented, false);
   assert.match(skillStatusDetail("complete"), /GitHub, LeetCode, and LinkedIn are linked/);

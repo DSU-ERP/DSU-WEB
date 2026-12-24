@@ -181,6 +181,7 @@ export type Filter = {
   key: string;
   title?: string;
   options?: string[];
+  /** The choice used when the address names none; the list then has no "All". */
   defaultValue?: string;
   /** Text of the blank choice (default "All"). */
   blankLabel?: string;
@@ -218,8 +219,9 @@ export function Filters({
               aria-label={f.title || label(f.key)}
               name={f.key}
               defaultValue={query[f.key] ?? f.defaultValue ?? ""}
+              data-default={f.defaultValue}
             >
-              <option value="">{f.blankLabel ?? "All"}</option>
+              {f.defaultValue === undefined && <option value="">{f.blankLabel ?? "All"}</option>}
               {f.options.map((v) => (
                 <option key={v} value={v}>
                   {f.optionLabels?.[v] ?? label(v)}
